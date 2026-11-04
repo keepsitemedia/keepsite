@@ -432,7 +432,7 @@ const REVIEW_SRC = path.join('src', 'data', 'questionnaires', 'reviews');
 const REVIEW_FORMS = fs.existsSync(REVIEW_SRC)
   ? fs.readdirSync(REVIEW_SRC).filter((f) => f.endsWith('.json')).map((f) => `review/${f.slice(0, -5)}`)
   : [];
-const FORM_PAGES = ['intro', 'brand', 'build', ...REVIEW_FORMS];
+const FORM_PAGES = ['intro', 'brand', 'build', 'discovery', 'voice', ...REVIEW_FORMS];
 const definitionOf = (form) =>
   JSON.parse(fs.readFileSync(path.join('src', 'data', 'questionnaires', form.startsWith('review/') ? `reviews/${form.slice(7)}.json` : `${form}.json`), 'utf8'));
 check('every question renders a labelled control inside a fieldset', () => {
@@ -485,6 +485,8 @@ check('the honeypot is hidden on every page that renders one', () => {
     'questionnaire/intro/index.html',
     'questionnaire/brand/index.html',
     'questionnaire/build/index.html',
+    'questionnaire/discovery/index.html',
+    'questionnaire/voice/index.html',
     ...REVIEW_FORMS.map((form) => `questionnaire/${form}/index.html`),
   ];
   for (const p of FORMS) {

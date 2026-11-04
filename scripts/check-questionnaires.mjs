@@ -9,7 +9,7 @@ import path from 'node:path';
 const DIR = path.join('src', 'data', 'questionnaires');
 const TYPES = ['short', 'paragraph', 'choice', 'checkboxes', 'openChecklist', 'file', 'demoPick'];
 const WITH_OPTIONS = ['choice', 'checkboxes', 'openChecklist'];
-const FORMS = ['intro', 'brand', 'build'];
+const FORMS = ['intro', 'brand', 'build', 'discovery', 'voice'];
 const VERSION = '2026-09-03';
 
 const fail = [];

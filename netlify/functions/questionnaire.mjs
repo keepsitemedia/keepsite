@@ -21,13 +21,15 @@ import { REVIEW, REVIEWS } from './lib/reviews.mjs';
 import intro from '../../src/data/questionnaires/intro.json' with { type: 'json' };
 import brand from '../../src/data/questionnaires/brand.json' with { type: 'json' };
 import build from '../../src/data/questionnaires/build.json' with { type: 'json' };
+import discovery from '../../src/data/questionnaires/discovery.json' with { type: 'json' };
+import voice from '../../src/data/questionnaires/voice.json' with { type: 'json' };
 
 // `__proto__: null` so a form value like "constructor" or "toString" can't
 // resolve to an inherited Object property instead of `undefined`. Harmless
 // today — a forged form name still can't produce a token that verifies,
 // since the token binds (slug, form) together — but it costs nothing to keep
 // the lookup honest.
-const DEFINITIONS = { __proto__: null, intro, brand, build };
+const DEFINITIONS = { __proto__: null, intro, brand, build, discovery, voice };
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const FILE_KEYS = new Set(['logo', 'brandGuide']);

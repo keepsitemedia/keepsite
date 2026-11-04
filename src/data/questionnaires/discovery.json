@@ -1,0 +1,74 @@
+{
+  "formVersion": "2026-09-03",
+  "form": "discovery",
+  "title": "Business & SEO Discovery",
+  "lead": "Before we start researching keywords or making recommendations for your website, we want to understand your business.",
+  "sections": [
+    {
+      "legend": "Your business & where you're headed",
+      "help": "We want your website to support the business you're building, not just describe the business you have today.",
+      "questions": [
+        { "key": "aboutBusiness", "type": "paragraph", "label": "Tell us about your business! What's it called, what do you do, and how would you explain it to someone who's never heard of you?", "help": "Don't worry about making this sound like website copy. We want to hear how you naturally talk about your business." },
+        { "key": "offerings", "type": "paragraph", "label": "Walk us through the services or packages we're including in your website project.", "help": "What do you call each offering, and how would you explain it to someone who's considering working with you? If you already have a service guide, feel free to share it instead." },
+        { "key": "offeringDetails", "type": "paragraph", "label": "Tell us a little more about each of those offerings. Who is it for, what's included, and how does it work?", "help": "For example, is the service in person, online, or something you travel for? Is it a one-time booking or an ongoing relationship? If you already have a pricing guide or client-facing document that covers this, you can send that instead." },
+        { "key": "growOffering", "type": "paragraph", "label": "Of the offerings we're focusing on, which would you most love to grow over the next year?", "help": "They don't necessarily have to be your biggest sellers right now. We're interested in where you'd like to see more demand and why. Why we're asking: We want our research to prioritize opportunities that make the biggest difference to your business, not simply the keywords with the most searches." },
+        { "key": "worthwhileOfferings", "type": "paragraph", "label": "Which of these offerings make the most sense for your business financially and personally?", "help": "Some services are more profitable, some are easier to deliver, and some are simply the work you love doing most. Are there any offerings you have limited availability for, or wouldn't want to grow much further? Why we're asking: More website traffic isn't automatically better. We want to help you attract work that's actually worth taking on." },
+        { "key": "avoidWork", "type": "paragraph", "label": "Is there any work you'd rather not attract?", "help": "Think about services you don't provide, inquiries that aren't a good fit, or customers who frequently misunderstand what you offer." },
+        { "key": "onTheHorizon", "type": "paragraph", "label": "Is there anything on the horizon we should keep in mind while planning your website?", "help": "Maybe you're considering a new service, changing your packages, expanding into another market, or eventually taking your business in a different direction. This is optional, and we're not asking you to plan those additions now. Why we're asking: Even when something isn't part of your current project, knowing where you might want to go can help us avoid decisions that make future growth unnecessarily complicated." }
+      ]
+    },
+    {
+      "legend": "The people behind your bookings",
+      "help": "You know your customers in ways keyword research never could. We want to combine what you've learned from working with them with what we can learn about how they search. For this section, focus on the customers who book the services included in your website project.",
+      "questions": [
+        { "key": "idealCustomers", "type": "paragraph", "label": "Tell us about the customers you'd love to have more of.", "help": "Who are they? What do they value? What makes them a great fit for your business? If different services attract different customers, tell us about those differences." },
+        { "key": "searchTrigger", "type": "paragraph", "label": "What's usually happening in someone's life or business when they start looking for a service like yours?", "help": "For example, are they planning an event, starting a business, feeling frustrated with something, or preparing for a big change? Why we're asking: Understanding what triggers someone to start looking helps us investigate the searches they're likely to make before they know your business exists." },
+        { "key": "customerHopes", "type": "paragraph", "label": "What are your customers really hoping to get out of working with you?", "help": "Think beyond the service itself. What problem are you solving? What are they excited about? What are they hoping to feel when it's done?" },
+        { "key": "customerWords", "type": "paragraph", "label": "How do your customers describe what they're looking for?", "help": "Think about the words they use in inquiry forms, emails, reviews, DMs, or consultations. If you can remember exact phrases, even better! You can also paste examples from real inquiries. Why we're asking: Business owners and customers don't always use the same words. We want to research how your customers actually search, not just the industry terminology." },
+        { "key": "commonQuestions", "type": "paragraph", "label": "What questions do you answer over and over before someone books?", "help": "What do people tend to be confused about, worried about, or hesitant to commit to? Share your three most common questions or objections." },
+        { "key": "whyChosen", "type": "paragraph", "label": "Why do you think your best customers choose you?", "help": "What do you do differently? What do they compliment, mention in reviews, or tell their friends about? And what helps them feel confident in their decision? That might be your portfolio, experience, testimonials, credentials, or something else entirely." }
+      ]
+    },
+    {
+      "legend": "Where your customers are",
+      "help": "Where you work and where your customers search aren't always the same place. Understanding both helps us research the right markets.",
+      "questions": [
+        { "key": "serviceArea", "type": "paragraph", "label": "Where do you currently offer the services we're focusing on?", "help": "List the cities, regions, or areas you serve. If you travel, tell us how far you're willing to go and whether there are additional fees." },
+        { "key": "customerLocations", "type": "paragraph", "label": "Where are your customers usually living when they first start looking for you?", "help": "Are they local? Are they traveling to your area for an event? Are they planning from another state? Can they work with you from anywhere online? Why we're asking: Someone planning a Utah wedding from New York may see different Google results than someone searching from Salt Lake City. We want to account for how your customers actually find you." },
+        { "key": "travelPatterns", "type": "paragraph", "label": "If your business involves travel or destination services, which places are your customers traveling to, and where are they traveling from?", "help": "It's okay if you only know some of the answers. We're looking for patterns we can investigate further." },
+        { "key": "targetAreas", "type": "paragraph", "label": "Are there particular locations you'd love to book more work in?", "help": "This could include cities, neighborhoods, venues, destinations, or regions." },
+        { "key": "avoidAreas", "type": "paragraph", "label": "Are there any areas you'd prefer not to serve?" },
+        { "key": "bookingLead", "type": "paragraph", "label": "How far in advance do people usually start looking for you?", "help": "Do they typically plan months ahead, book at the last minute, or somewhere in between? Does it depend on the service?" }
+      ]
+    },
+    {
+      "legend": "How people find you & decide to book",
+      "help": "We don't just want your website to show up in Google. We want the right people to find it, feel confident that you're a great fit, and know what to do next. Think specifically about the services we're working on together.",
+      "questions": [
+        { "key": "customerSources", "type": "paragraph", "label": "Where do your customers currently come from?", "help": "Google, Instagram, referrals, other vendors, directories, paid advertising, or somewhere else? If you have a sense of which sources bring your best customers, we'd love to know that too." },
+        { "key": "searchTerms", "type": "paragraph", "label": "Imagine someone needs exactly what you offer, but they've never heard of your business. What do you think they'd type into Google?", "help": "Think about each of the services included in your project. There's no need to research this yourself or worry about choosing the right keywords. Why we're asking: Your ideas give us a starting point. We'll test them against actual search results and keyword data rather than assuming they're the best opportunities." },
+        { "key": "alternatives", "type": "paragraph", "label": "What other options might someone consider instead of hiring you?", "help": "This could be another business, a different type of service, doing it themselves, or deciding they don't need the service at all. Why we're asking: Understanding the alternatives helps us see what your customers are comparing and what your website may need to communicate to earn their business." },
+        { "key": "bookingProcess", "type": "paragraph", "label": "Walk us through what happens when someone decides they're interested in working with you.", "help": "Where do they inquire? What happens next? Do you schedule a consultation, send pricing, collect a retainer, or have them sign a contract? Tell us what the experience looks like from their first inquiry to a confirmed booking. If you've already created client-facing documents that explain this process, we'd love to see them!" },
+        { "key": "beforeReachingOut", "type": "paragraph", "label": "What does someone need to know before they're comfortable reaching out?", "help": "Think about the information that helps them decide whether you're a good fit: pricing, availability, process, experience, location, examples of your work, or anything else." },
+        { "key": "busySeason", "type": "paragraph", "label": "Does your business have a busy season or a typical booking window?", "help": "Are there certain months when inquiries increase? Do customers tend to book around particular dates or events? Why we're asking: Search demand can change throughout the year. We want to plan ahead so your website has time to gain visibility before your customers are ready to book." }
+      ]
+    },
+    {
+      "legend": "Your industry, competitors & existing resources",
+      "help": "We're going to do our own research into your market, but your firsthand experience gives us context that Google can't.",
+      "questions": [
+        { "key": "competitors", "type": "paragraph", "label": "Are there businesses you consider competitors, or businesses in your industry you admire?", "help": "Share up to five names or website links, focusing on the services we're researching. They don't have to be direct competitors. What do you think they do particularly well? Is there anything about their approach you wouldn't want for your own business? Why we're asking: We're not looking to copy anyone. We want to understand the competitive landscape, identify opportunities, and help you build on what makes your business different." },
+        { "key": "similarBusiness", "type": "paragraph", "label": "Is there a business you feel is especially similar to yours?", "help": "Think about the services they offer, their price point, the customers they serve, and how they position themselves. If nobody comes to mind, that's completely fine." },
+        { "key": "existingResources", "type": "paragraph", "label": "What have you already created that could help us get to know your business?", "help": "We'd love to see anything relevant to your current website project, including your current website and service pages, pricing guides and service menus, FAQs and client questionnaires, inquiry responses and booking guides, contracts or documents explaining your process, and existing blog content or other helpful resources. Paste links here, or reply to our email with attachments. Why we're asking: You've already invested time into explaining your business and creating a customer experience. We want to build on that work, not ask you to start over." },
+        { "key": "existingData", "type": "paragraph", "label": "Do you have any existing website or marketing data we could review?", "help": "This might include Google Search Console, Google Analytics, Google Ads, website traffic reports, or records of where inquiries come from. Don't worry if you don't know what any of those are. We'll help determine what's available and useful. Why we're asking: Existing data can show us what's already working, where people are finding you, and which opportunities deserve a closer look." },
+        { "key": "successLooksLike", "type": "paragraph", "label": "Let's imagine we're looking back on this project a year from now. What would make you say working with Keepsite was a great decision?", "help": "Maybe you're getting more inquiries, booking a particular service more often, attracting better-fit customers, spending less time answering the same questions, or feeling more confident about where your business is headed. We're interested in what success looks like to you, not just what a traffic report says." }
+      ]
+    },
+    {
+      "legend": "One last thing...",
+      "questions": [
+        { "key": "anythingElse", "type": "paragraph", "label": "Is there anything about your business, your customers, or your goals that we haven't asked about but you think we should know?", "help": "Sometimes the most useful insight is something we didn't know to ask." }
+      ]
+    }
+  ]
+}

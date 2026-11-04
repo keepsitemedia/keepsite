@@ -1,7 +1,7 @@
 import { readForm, redirect, problem, field, checkCsrf, CSRF_REFUSED } from '../http.mjs';
 import { store as defaultStore, SLUG } from '../store.mjs';
 import {
-  PAGE_TYPES, KINDS, emptyStudy, emptyRound, migrateStudy, openRound, touch, newKeywordId, normalizeQuery, splitList, draftFromQuestionnaire,
+  PAGE_TYPES, KINDS, emptyStudy, emptyRound, migrateStudy, openRound, touch, newKeywordId, normalizeQuery, splitList, draftFromQuestionnaire, mergeAnswers,
   validateCapture, findCaptureTargets, applyCapture, decodeCsv, parseVolumeCsv, applyVolume, applyNoVolume, pageList,
 } from '../research.mjs';
 import { renderResearchReport, reportName } from '../research-report.mjs';
@@ -44,8 +44,8 @@ export async function research(request, ctx, s = defaultStore(), now = new Date(
   };
 
   if (op === 'draft') {
-    const drafted = draftFromQuestionnaire(await s.questionnaires.get(slug, 'build'));
-    if (!drafted.keywords.length && !drafted.areas.length) return back(slug, 'no build questionnaire on file yet, so nothing to draft from');
+    const drafted = draftFromQuestionnaire(mergeAnswers([await s.questionnaires.get(slug, 'build'), await s.questionnaires.get(slug, 'discovery')]));
+    if (!drafted.keywords.length && !drafted.areas.length) return back(slug, 'no build or discovery questionnaire on file yet, so nothing to draft from');
     const have = new Set(round.keywords.map((k) => normalizeQuery(k.text)));
     const keywords = drafted.keywords.filter((k) => !have.has(normalizeQuery(k.text)));
     return saveRound({ ...round, keywords: [...round.keywords, ...keywords], areas: round.areas.length ? round.areas : drafted.areas });

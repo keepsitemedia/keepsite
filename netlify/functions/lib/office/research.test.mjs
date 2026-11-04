@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   PAGE_TYPES, normalizeUrl, domainOf, businessOf, classify, comparePair, describePair, pairKey, pageList, pagesOf, studyView, confidenceWords, titleOf, emptyStudy, emptyRound, migrateStudy, openRound, roundOf, touch,
-  pickResults, PICK_SOURCE, bookmarklet, searchUrl, researchSearchUrl, isSearchUrl, uule, localResults, suggestedSearches, normalizeQuery, validateCapture, findCaptureTargets, applyCapture, draftFromQuestionnaire, splitList, isProfile,
+  pickResults, PICK_SOURCE, bookmarklet, searchUrl, researchSearchUrl, isSearchUrl, uule, localResults, suggestedSearches, normalizeQuery, validateCapture, findCaptureTargets, applyCapture, draftFromQuestionnaire, mergeAnswers, splitList, isProfile,
   rankWeight, matrix, similarity, similarities, CUT, cluster, confidence, reasonOf, band, OWN_PAGE_VOLUME,
   KINDS, FLOOR, homeAreas, kindOf, keptApartPairs, decodeCsv, parseVolumeCsv, applyVolume, applyNoVolume, standingOf,
 } from './research.mjs';
@@ -1222,4 +1222,15 @@ test('a page the owner pins stands even when its volume is under the floor', () 
   assert.equal(pageList(round).find((p) => p.keywords.includes('k1')).standing, 'low');
   round.pages = [{ id: 'p9', title: 'Rare search', kind: 'Service page', keywords: ['k1'], note: 'owner wants it', auto: false }];
   assert.equal(pageList(round).find((p) => p.keywords.includes('k1')).standing, 'page');
+});
+
+test('a draft reads the discovery and build answers together', () => {
+  const merged = mergeAnswers([
+    { answers: { searchTerms: 'wedding officiant', services: '' } },
+    null,
+    { answers: { searchTerms: 'elopement utah', serviceArea: 'Utah' } },
+  ]);
+  const { keywords, areas } = draftFromQuestionnaire(merged);
+  assert.deepEqual(keywords.map((k) => k.text), ['wedding officiant', 'elopement utah']);
+  assert.deepEqual(areas, ['Utah']);
 });

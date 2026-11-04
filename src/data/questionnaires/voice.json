@@ -1,0 +1,27 @@
+{
+  "formVersion": "2026-09-03",
+  "form": "voice",
+  "title": "Your voice samples",
+  "lead": "We're starting on your brand tone and voice guide, and the best place to begin is how you already sound.",
+  "sections": [
+    {
+      "legend": "Your writing",
+      "questions": [
+        {
+          "key": "voiceLink",
+          "label": "Paste a link to your samples",
+          "help": "A shared folder or document works well. Include anything that sounds like you: emails to customers, captions, blog posts, client guides. Please make sure anyone with the link can view it.",
+          "type": "short",
+          "input": "url",
+          "required": true
+        },
+        {
+          "key": "voiceNotes",
+          "label": "Anything we should know about these?",
+          "help": "Which feel most like you, and which would you rather leave behind?",
+          "type": "paragraph"
+        }
+      ]
+    }
+  ]
+}

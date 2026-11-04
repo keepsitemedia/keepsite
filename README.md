@@ -509,6 +509,20 @@ client attached to a questionnaire. Every link streams through the office
 behind the admin login; nothing in Blobs has a public URL. Uploads take one
 file at a time, up to 4 MB, and only uploads can be removed.
 
+### Steps
+
+The Tasks tab's **Add step** adds a task whatever stage the client is in, then
+opens its email if it has one. Steps live in `src/data/office/steps.json`:
+the discovery questionnaire, search research, voice samples, and the brand and
+build questionnaires. A step's form appears on the client's Questionnaires tab,
+closes its task when submitted, and gets a Remind button and digest nudges.
+Discovery and voice are not in any pipeline, so other clients never see them.
+A later stage skips any task a step already created.
+
+If emails were ever saved in Settings, the saved list replaces the seed: add
+the `discovery` and `voice-samples` emails there, using `{{links.discovery}}`
+and `{{links.voice}}`.
+
 ### Search research
 
 Growth, Agile and Range clients get a Research tab. It answers one question

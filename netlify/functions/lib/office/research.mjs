@@ -1029,6 +1029,18 @@ export const splitList = (text) => String(text ?? '').split(/[\n,;]+/).map((s) =
 // A trailing s is folded so "Weddings" claims "wedding florist".
 const words = (s) => new Set(normalizeQuery(s).split(' ').filter((w) => w.length > 2).map((w) => w.replace(/s$/, '')));
 
+// The discovery and build questionnaires ask the same search questions under
+// the same keys, so a client may have answered either one or both.
+export function mergeAnswers(envelopes) {
+  const answers = {};
+  for (const e of envelopes) {
+    for (const [key, value] of Object.entries(e?.answers ?? {})) {
+      if (value) answers[key] = answers[key] ? `${answers[key]}\n${value}` : value;
+    }
+  }
+  return { answers };
+}
+
 export function draftFromQuestionnaire(envelope) {
   const a = envelope?.answers;
   if (!a) return { keywords: [], areas: [] };

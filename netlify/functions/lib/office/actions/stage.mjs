@@ -6,6 +6,7 @@ import { stripeConfigured } from '../stripe.mjs';
 import { ensureCustomer } from '../payments.mjs';
 import { loadTemplates, findTemplate, needsSignLink } from '../templates.mjs';
 import { latestSent } from '../agreements.mjs';
+import { withoutStepTasks } from '../steps.mjs';
 
 export async function stage(request, ctx, s = defaultStore(), now = new Date(), fetchFn = fetch) {
   if (request.method !== 'POST') return problem(405, 'POST only');
@@ -34,7 +35,7 @@ export async function stage(request, ctx, s = defaultStore(), now = new Date(), 
   if (write) {
     // Tasks first so a crash between the two writes leaves extra tasks, which
     // the admin can see, rather than a stage with no tasks, which they cannot.
-    for (const t of tasks) await s.tasks.put(slug, t.id, t);
+    for (const t of withoutStepTasks(tasks, await s.tasks.list(slug))) await s.tasks.put(slug, t.id, t);
     await s.clients.put(slug, updated);
   }
   // The Stripe customer exists from the moment there is something to bill,

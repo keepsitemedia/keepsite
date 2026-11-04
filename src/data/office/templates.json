@@ -39,6 +39,32 @@
     ]
   },
   {
+    "id": "discovery",
+    "name": "Discovery questionnaire",
+    "subject": "Let's get to know {{client.business}}",
+    "body": "Hi {{client.firstName}},\n\nBefore we start researching keywords or making recommendations for your website, we want to understand your business. This questionnaire is how we do that:\n\n{{links.discovery}}\n\nShort answers are welcome, it's okay not to know, and your answers save as you go, so you can finish it in more than one sitting.\n\n{{note}}\n\nThanks,\n{{site.brand}}",
+    "fields": [
+      {
+        "key": "note",
+        "label": "Personal note",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "id": "voice-samples",
+    "name": "Voice samples request",
+    "subject": "Your voice samples for {{client.business}}",
+    "body": "Hi {{client.firstName}},\n\nThe research is done, so we're starting on your brand tone and voice guide. The best place to begin is how you already sound. Please share a link to some of your writing here:\n\n{{links.voice}}\n\nA shared folder or document works well.\n\n{{note}}\n\nThanks,\n{{site.brand}}",
+    "fields": [
+      {
+        "key": "note",
+        "label": "Personal note",
+        "default": ""
+      }
+    ]
+  },
+  {
     "id": "layouts",
     "name": "Layouts ready",
     "subject": "Every page of {{client.business}}, laid out",
