@@ -4,7 +4,7 @@
 // many sittings at once, and it stays closed until she asks for it.
 import { matchSitting, sortSittings } from '../../netlify/functions/lib/checklist/filter.mjs';
 import { sittingState, suggested, picks } from '../../netlify/functions/lib/checklist/content.mjs';
-import { saveQueue, timeoutSignal } from '../../netlify/functions/lib/checklist/save-queue.mjs';
+import { saveQueue, timeoutSignal, disagreeing } from '../../netlify/functions/lib/checklist/save-queue.mjs';
 
 type Progress = { steps: Record<string, unknown>; skipped: Record<string, unknown>; updatedAt: string | null };
 type Summary = { done: number; total: number; stages: { id: string; doneSittings: number; totalSittings: number }[] };
@@ -399,16 +399,17 @@ function start(boot: Boot) {
     body: JSON.stringify({ slug: boot.slug, t: boot.t, ...body }),
   });
 
-  // The saves the failure message is about. A later save of something else
-  // working must not clear it, or she may never see that a box reverted; it
-  // goes when she next acts, or when every one of these saves after all.
-  const failed = new Set<string>();
+  // The saves the failure message is about, each with the value she asked
+  // for. A later save of something else working must not clear it, or she
+  // may never see that a box reverted; it goes when she next acts, when each
+  // of these saves after all, or when a poll shows the server holds them.
+  let failed = new Map<string, boolean>();
 
-  function settle(result: Result, key = '') {
+  function settle(result: Result, key = '', value = false) {
     if (result === 'expired') { expired = true; say(EXPIRED); }
     else if (result === 'stale') say(STALE);
     else if (result === 'failed') {
-      failed.add(key);
+      failed.set(key, value);
       // Once for a run of failures, not once each.
       if (status.textContent !== SAVE_FAILED) say(SAVE_FAILED);
     }
@@ -444,7 +445,7 @@ function start(boot: Boot) {
     if (mine) pending.delete(id);
     // Whatever the Done line claimed may no longer be true.
     if (result !== 'ok') after.hidden = true;
-    settle(result, key);
+    settle(result, key, value);
     render();
     return mine && result === 'ok';
   }
@@ -478,6 +479,11 @@ function start(boot: Boot) {
     t.clear();
     if (result === 'expired') settle(result);
     if (result !== 'ok') return;
+    // A save that timed out may have landed; then "tap again" is wrong.
+    if (failed.size) {
+      failed = disagreeing(failed, progress);
+      if (!failed.size && status.textContent === SAVE_FAILED) say('');
+    }
     // Ticked on another device while this one showed "Everything is ticked."
     if (current === null) {
       current = nextOf(view())?.id ?? null;

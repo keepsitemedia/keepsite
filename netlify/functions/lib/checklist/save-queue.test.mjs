@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { saveQueue, timeoutSignal } from './save-queue.mjs';
+import { saveQueue, timeoutSignal, disagreeing } from './save-queue.mjs';
 
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
@@ -90,4 +90,13 @@ test('timeoutSignal aborts without AbortSignal.timeout', async () => {
   } finally {
     AbortSignal.timeout = native;
   }
+});
+
+test('disagreeing keeps only the failed saves the server does not yet hold', () => {
+  const wanted = new Map([['step:a', true], ['step:b', false], ['step:c', true], ['skip:si-x', true]]);
+  const progress = { steps: { a: { at: 't' }, b: { at: 't' } }, skipped: { 'si-x': { at: 't' } }, updatedAt: 't' };
+  assert.deepEqual([...disagreeing(wanted, progress)], [['step:b', false], ['step:c', true]]);
+  assert.equal(wanted.size, 4, 'the input is left alone');
+  assert.equal(disagreeing(new Map([['step:a', true], ['step:b', false]]), { steps: { a: {} }, skipped: {} }).size, 0);
+  assert.equal(disagreeing(new Map([['step:a', false]]), { steps: null }).size, 0);
 });

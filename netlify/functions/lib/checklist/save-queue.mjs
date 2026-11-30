@@ -60,3 +60,20 @@ export function saveQueue(send, { timeoutMs = 15_000, onIdle = () => {} } = {}) 
     return result;
   };
 }
+
+/**
+ * The failed saves the server does not yet hold. A save that timed out may
+ * have landed after all; once none are left, the failure message is wrong.
+ * @param {Map<string, boolean>} wanted `step:<id>` or `skip:<id>` to the value she asked for
+ * @param {{ steps?: Record<string, unknown> | null, skipped?: Record<string, unknown> | null }} progress
+ * @returns {Map<string, boolean>}
+ */
+export function disagreeing(wanted, progress) {
+  const out = new Map();
+  for (const [key, value] of wanted) {
+    const [kind, ...rest] = key.split(':');
+    const held = (kind === 'skip' ? progress.skipped : progress.steps) ?? {};
+    if (Object.hasOwn(held, rest.join(':')) !== value) out.set(key, value);
+  }
+  return out;
+}
