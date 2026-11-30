@@ -47,7 +47,7 @@ const title = r.kind === 'open' ? `${r.content.name} checklist` : 'Enter your PI
         {locked && (
           <p class="message" role="alert">Too many tries. Try again at {lockTime(r.untilMs!)}, or write to <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
         )}
-        {wrong && <p class="message" role="alert">That PIN isn't right. {left} tries left.</p>}
+        {wrong && <p class="message" role="alert">That PIN isn't right. {left} {left === 1 ? 'try' : 'tries'} left.</p>}
         <form method="POST" action="/checklist/api/pin">
           <input type="hidden" name="slug" value={slug} />
           <input type="hidden" name="t" value={t} />

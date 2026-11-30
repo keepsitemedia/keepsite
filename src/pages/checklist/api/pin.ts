@@ -1,7 +1,7 @@
 export const prerender = false;
 import type { APIRoute } from 'astro';
 import { checklistStore } from '../../../../netlify/functions/lib/checklist/store.mjs';
-import { submitPin, notFound } from '../../../../netlify/functions/lib/checklist/gate.mjs';
+import { submitPinRequest, notFound } from '../../../../netlify/functions/lib/checklist/gate.mjs';
 
 type Pin =
   | { kind: 'missing' }
@@ -20,10 +20,7 @@ export const POST: APIRoute = async ({ request }) => {
   const form = await request.formData().catch(() => null);
   const slug = field(form, 'slug');
   const t = field(form, 't');
-  const r = (await submitPin(
-    { slug, token: t, pin: field(form, 'pin'), secret: process.env.KEEPSITE_TOKEN_SECRET, nowMs: Date.now() },
-    checklistStore(),
-  )) as Pin;
+  const r = (await submitPinRequest({ slug, token: t, pin: field(form, 'pin') }, checklistStore())) as Pin;
   if (r.kind === 'missing') return notFound();
   // Past missing, slug has passed checkLink and is safe in a path.
   let location = `/checklist/${slug}/?t=${encodeURIComponent(t)}`;

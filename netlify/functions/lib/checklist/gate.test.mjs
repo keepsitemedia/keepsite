@@ -1,15 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { admit, submitPin, parseStep, lockTime } from './gate.mjs';
+import { admit, submitPin, submitPinRequest, parseStep, lockTime } from './gate.mjs';
 import { checklistStore } from './store.mjs';
-import { linkToken, pinFor, sealCookie, cookieName } from './access.mjs';
+import { linkToken, pinFor, sealCookie, cookieName, COOKIE_DAYS } from './access.mjs';
 import { memoryBackend } from '../office/backends.mjs';
 
 const fixture = JSON.parse(fs.readFileSync(new URL('./fixtures/sample.json', import.meta.url), 'utf8'));
 const secret = 'test-secret';
 const slug = fixture.slug;
 const token = linkToken(secret, slug);
+const W = 15 * 60000;
 const wrongPin = pinFor(secret, slug) === '0000' ? '0001' : '0000';
 
 async function seeded() {
@@ -27,6 +28,11 @@ test('unset secret, bad slug, wrong token, no content are all missing', async ()
   assert.deepEqual(await admit({ ...base, slug: null, secret }, s), { kind: 'missing' });
   assert.deepEqual(await admit({ ...base, token: linkToken(secret, 'other'), secret }, s), { kind: 'missing' });
   assert.deepEqual(await admit({ ...base, token: null, secret }, s), { kind: 'missing' });
+  // base64url decoding is lenient, so a junk suffix would otherwise verify
+  // and be reflected into the redirect and the form.
+  assert.deepEqual(await admit({ ...base, token: `${token}!`, secret }, s), { kind: 'missing' });
+  assert.deepEqual(await admit({ ...base, token: `${token}\r\n`, secret }, s), { kind: 'missing' });
+  assert.deepEqual(await submitPin({ slug, token: `${token}!`, pin: pinFor(secret, slug), secret, nowMs: 0 }, s), { kind: 'missing' });
   const empty = checklistStore(memoryBackend());
   assert.deepEqual(await admit({ ...base, secret }, empty), { kind: 'missing' });
 });
@@ -56,6 +62,22 @@ test('valid link and cookie is open', async () => {
   assert.deepEqual(r.content, fixture);
 });
 
+test('a valid cookie stays open while the PIN lock is engaged', async () => {
+  const s = await seeded();
+  for (let i = 0; i < 5; i++) await submitPin({ slug, token, pin: wrongPin, secret, nowMs: 0 }, s);
+  assert.equal((await s.lockState(slug, 0)).locked, true);
+  const cookieHeader = `${cookieName(slug)}=${sealCookie(secret, slug, 0)}`;
+  assert.equal((await admit({ slug, token, cookieHeader, secret, nowMs: 0 }, s)).kind, 'open');
+});
+
+test('an expired cookie is pin', async () => {
+  const s = await seeded();
+  const cookieHeader = `${cookieName(slug)}=${sealCookie(secret, slug, 0)}`;
+  const expMs = COOKIE_DAYS * 86400000;
+  assert.equal((await admit({ slug, token, cookieHeader, secret, nowMs: expMs }, s)).kind, 'open');
+  assert.equal((await admit({ slug, token, cookieHeader, secret, nowMs: expMs + 1 }, s)).kind, 'pin');
+});
+
 test('a cookie for another slug, or a forged one, is pin', async () => {
   const s = await seeded();
   const other = `${cookieName(slug)}=${sealCookie(secret, 'other', 0)}`;
@@ -68,17 +90,36 @@ test('wrong pin counts down, fifth locks, locked refuses the right pin', async (
   const s = await seeded();
   const at = (pin, nowMs = 0) => submitPin({ slug, token, pin, secret, nowMs }, s);
   for (const left of [4, 3, 2, 1]) assert.deepEqual(await at(wrongPin), { kind: 'wrong', left });
-  const locked = await at(wrongPin);
-  assert.equal(locked.kind, 'locked');
-  assert.equal(typeof locked.untilMs, 'number');
-  assert.deepEqual(await at(pinFor(secret, slug)), { kind: 'locked', untilMs: locked.untilMs });
+  // The lock runs to the end of the fixed window, not fifteen minutes on.
+  assert.deepEqual(await at(wrongPin), { kind: 'locked', untilMs: W });
+  assert.deepEqual(await at(pinFor(secret, slug), W - 1), { kind: 'locked', untilMs: W });
   // The PIN screen shows the lock on first load.
   assert.deepEqual(
-    await admit({ slug, token, cookieHeader: '', secret, nowMs: 0 }, s),
-    { kind: 'pin', locked: true, untilMs: locked.untilMs },
+    await admit({ slug, token, cookieHeader: '', secret, nowMs: W - 1 }, s),
+    { kind: 'pin', locked: true, untilMs: W },
   );
-  // After the lock expires the right PIN works again.
-  assert.equal((await at(pinFor(secret, slug), locked.untilMs)).kind, 'ok');
+  assert.deepEqual(
+    await admit({ slug, token, cookieHeader: '', secret, nowMs: W }, s),
+    { kind: 'pin', locked: false, untilMs: null },
+  );
+  // The next window starts fresh and the right PIN works again.
+  assert.equal((await at(pinFor(secret, slug), W)).kind, 'ok');
+});
+
+test('a burst of parallel wrong pins costs a try each', async () => {
+  const s = await seeded();
+  const rs = await Promise.all(Array.from({ length: 20 }, () => submitPin({ slug, token, pin: wrongPin, secret, nowMs: 0 }, s)));
+  assert.ok(rs.filter((r) => r.kind !== 'locked').length <= 5);
+  assert.ok(rs.every((r) => r.kind === 'wrong' || r.kind === 'locked'));
+  assert.deepEqual(await submitPin({ slug, token, pin: pinFor(secret, slug), secret, nowMs: 0 }, s), { kind: 'locked', untilMs: W });
+});
+
+test('a pin attempt is counted before the pin is checked', async () => {
+  const s = await seeded();
+  for (let i = 0; i < 4; i++) await submitPin({ slug, token, pin: wrongPin, secret, nowMs: 0 }, s);
+  // Four wrong plus one right uses the last slot, and the right PIN still opens.
+  assert.equal((await submitPin({ slug, token, pin: pinFor(secret, slug), secret, nowMs: 0 }, s)).kind, 'ok');
+  assert.deepEqual(await s.lockState(slug, 0), { locked: false, untilMs: null });
 });
 
 test('a malformed pin counts as wrong', async () => {
@@ -98,6 +139,20 @@ test('right pin returns a cookie that admits', async () => {
   assert.equal(a.kind, 'open');
   // The right PIN clears the wrong count.
   assert.deepEqual(await submitPin({ slug, token, pin: wrongPin, secret, nowMs: 0 }, s), { kind: 'wrong', left: 4 });
+});
+
+test('submitPinRequest reads the secret and clock from the server', async () => {
+  const s = await seeded();
+  const prev = process.env.KEEPSITE_TOKEN_SECRET;
+  process.env.KEEPSITE_TOKEN_SECRET = secret;
+  try {
+    const r = await submitPinRequest({ slug, token, pin: pinFor(secret, slug) }, s);
+    assert.equal(r.kind, 'ok');
+    delete process.env.KEEPSITE_TOKEN_SECRET;
+    assert.deepEqual(await submitPinRequest({ slug, token, pin: pinFor(secret, slug) }, s), { kind: 'missing' });
+  } finally {
+    if (prev === undefined) delete process.env.KEEPSITE_TOKEN_SECRET; else process.env.KEEPSITE_TOKEN_SECRET = prev;
+  }
 });
 
 test('parseStep accepts a step tick or a sitting skip, nothing else', () => {

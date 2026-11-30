@@ -1,11 +1,14 @@
-// The only checklist module that knows what a key looks like. Content, tick
-// progress and the wrong-PIN lock are JSON documents behind the office
-// backend shape, one per client.
+// The only checklist module that knows what a key looks like. Content and
+// tick progress are JSON documents, and the wrong-PIN lock is a set of slot
+// keys, all behind the office backend shape and kept per client.
 import { fileBackend, blobsBackend } from '../office/backends.mjs';
 import { ID, emptyProgress } from './content.mjs';
 
-const MAX_WRONG = 5;
-const LOCK_MS = 15 * 60000;
+const TRIES = 5;
+const WINDOW_MS = 15 * 60000;
+// When the lock window holding nowMs ends; the lock lasts up to fifteen
+// minutes, not fifteen from the fifth try.
+export const windowEnd = (nowMs) => (Math.floor(nowMs / WINDOW_MS) + 1) * WINDOW_MS;
 
 export const storeName = (context) => (context === 'production' ? 'checklists' : 'checklists-preview');
 
@@ -31,18 +34,19 @@ export function checklistStore(backend) {
     : blobsBackend(storeName(process.env.CONTEXT)));
   const contentKey = (slug) => `content/${assertSlug(slug)}.json`;
   const progressKey = (slug) => `progress/${assertSlug(slug)}.json`;
-  const lockKey = (slug) => `locks/${assertSlug(slug)}.json`;
+  // Each PIN attempt claims one of five slots in a fixed fifteen-minute
+  // window. A read-then-write counter lets a burst of parallel guesses all
+  // read the same count and cost one try; setTextIfNew (Blobs onlyIfNew)
+  // hands each slot to exactly one request.
+  const lockPrefix = (slug) => `locks/${assertSlug(slug)}/`;
+  const windowOf = (nowMs) => Math.floor(nowMs / WINDOW_MS);
+  const windowPrefix = (slug, w) => `${lockPrefix(slug)}${w}/`;
 
   async function getProgress(slug) {
     const doc = await readJSONOrNull(b, progressKey(slug));
     if (!doc || typeof doc !== 'object') return emptyProgress();
     return { ...emptyProgress(), ...doc, steps: doc.steps ?? {}, skipped: doc.skipped ?? {} };
   }
-  async function readLock(slug) {
-    const doc = await readJSONOrNull(b, lockKey(slug));
-    return { wrong: doc?.wrong ?? 0, untilMs: doc?.untilMs ?? null };
-  }
-
   return {
     async getContent(slug) { return readJSONOrNull(b, contentKey(slug)); },
     async putContent(slug, doc) { await writeJSON(b, contentKey(slug), doc); },
@@ -67,23 +71,22 @@ export function checklistStore(backend) {
       return p;
     },
     async resetProgress(slug) { await b.remove(progressKey(slug)); },
-    async lockState(slug, nowMs) {
-      const { untilMs } = await readLock(slug);
-      return untilMs != null && nowMs < untilMs ? { locked: true, untilMs } : { locked: false, untilMs: null };
-    },
-    async wrongPin(slug, nowMs) {
-      const { wrong, untilMs } = await readLock(slug);
-      if (untilMs != null && nowMs < untilMs) return { locked: true, untilMs, left: 0 };
-      // An expired lock reads as unlocked and counts from zero.
-      const count = (untilMs != null ? 0 : wrong) + 1;
-      if (count >= MAX_WRONG) {
-        const until = nowMs + LOCK_MS;
-        await writeJSON(b, lockKey(slug), { wrong: 0, untilMs: until });
-        return { locked: true, untilMs: until, left: 0 };
+    async claimAttempt(slug, nowMs) {
+      const w = windowOf(nowMs);
+      const prefix = windowPrefix(slug, w);
+      for (let n = 1; n <= TRIES; n++) {
+        if (await b.setTextIfNew(`${prefix}${n}`, String(nowMs))) return { claimed: true, left: TRIES - n, untilMs: null };
       }
-      await writeJSON(b, lockKey(slug), { wrong: count, untilMs: null });
-      return { locked: false, untilMs: null, left: MAX_WRONG - count };
+      return { claimed: false, left: 0, untilMs: windowEnd(nowMs) };
     },
-    async rightPin(slug) { await b.remove(lockKey(slug)); },
+    // Informational, for the PIN screen; claimAttempt is what enforces.
+    async lockState(slug, nowMs) {
+      const w = windowOf(nowMs);
+      const taken = await b.list(windowPrefix(slug, w));
+      return taken.length >= TRIES ? { locked: true, untilMs: windowEnd(nowMs) } : { locked: false, untilMs: null };
+    },
+    async rightPin(slug) {
+      for (const key of await b.list(lockPrefix(slug))) await b.remove(key);
+    },
   };
 }
