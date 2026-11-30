@@ -24,6 +24,10 @@ const left = skipped ? 'Skipped' : minutesLeft === 0 ? 'Done' : taskTime(s.minut
 // The first unticked step is where she is; the page script moves it.
 const here = skipped ? null : steps.find((st) => !ticked.has(st.id))?.id ?? null;
 const skipLabel = s.skipLabel ?? 'Skip this task';
+// Values in the words copy on a click (sitting.ts marks them); say so once
+// per task that has any, since a dotted line alone explains nothing.
+const rendered = [s.context ? block(s.context) : '', ...steps.map((st) => block(st.text))].join('');
+const hasCopyable = /<code[\s>]/.test(rendered.replace(/<pre[\s\S]*?<\/pre>/g, ''));
 const SKIP_NOTE = "Doesn't apply to you? Skipping counts it as done, and you can undo it.";
 const SKIPPED_NOTE = 'You skipped this task, so it counts as done.';
 ---
@@ -63,6 +67,7 @@ const SKIPPED_NOTE = 'You skipped this task, so it counts as done.';
       </ul>
     </div>
   )}
+  {hasCopyable && <p class="copy-hint"><span class="copy-click">Click</span><span class="copy-tap">Tap</span> any dotted-underlined value to copy it.</p>}
   <ol class="steps">
     {steps.map((st) => (
       <li data-step-li={st.id} aria-current={st.id === here ? 'step' : undefined}>
