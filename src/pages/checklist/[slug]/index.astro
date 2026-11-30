@@ -7,36 +7,33 @@ import '@fontsource/montserrat/latin-700.css';
 import '../../../styles/checklist.css';
 import site from '../../../data/site.json';
 import { requestDeps } from '../../../../netlify/functions/lib/checklist/routes.mjs';
-import { admitRequest, notFound, lockTime } from '../../../../netlify/functions/lib/checklist/gate.mjs';
+import { notFound, lockTime } from '../../../../netlify/functions/lib/checklist/gate.mjs';
+import { pageState } from '../../../../netlify/functions/lib/checklist/page.mjs';
 import { summary, nextSitting, alongside, sittingState } from '../../../../netlify/functions/lib/checklist/content.mjs';
 import Sitting from '../../../components/checklist/Sitting.astro';
 import StageRow from '../../../components/checklist/StageRow.astro';
 import Reference from '../../../components/checklist/Reference.astro';
 import Browse from '../../../components/checklist/Browse.astro';
 
-type Admit =
+type Page =
   | { kind: 'missing' }
-  | { kind: 'pin'; locked: boolean; untilMs: number | null }
-  | { kind: 'open'; content: any };
+  | { kind: 'pin'; slug: string; t: string; locked: boolean; untilMs: number | null; wrongLeft: number | null }
+  | { kind: 'open'; slug: string; t: string; content: any; progress: any };
 
 const slug = Astro.params.slug ?? '';
-const t = Astro.url.searchParams.get('t') ?? '';
-const deps = requestDeps(Astro.locals);
-const r = (await admitRequest(Astro.request, slug, t, deps)) as Admit;
+const r = (await pageState(Astro.request, slug, requestDeps(Astro.locals))) as Page;
 if (r.kind === 'missing') return notFound();
-
-// The lock comes from the store, not the URL; e=locked only says a submit
-// was refused, and the store is the truth on whether it still is.
-const locked = r.kind === 'pin' && r.locked && r.untilMs != null;
-const left = Number(Astro.url.searchParams.get('left'));
-const wrong = !locked && Astro.url.searchParams.get('e') === 'wrong' && Number.isInteger(left) && left >= 1 && left <= 4;
+const t = r.t;
+const locked = r.kind === 'pin' && r.locked;
+const left = r.kind === 'pin' ? r.wrongLeft : null;
+const wrong = left != null;
 const title = r.kind === 'open' ? `${r.content.name} checklist` : 'Enter your PIN';
 
 const list = (v: unknown): any[] => (Array.isArray(v) ? v : []);
 let view: any = null;
 if (r.kind === 'open') {
   const content = r.content;
-  const progress = await deps.store.getProgress(slug);
+  const progress = r.progress;
   const sum = summary(content, progress);
   const stages = list(content.stages);
   const all = stages.flatMap((st) => list(st.sittings).map((s) => ({ s, stage: st })));
@@ -153,7 +150,7 @@ if (r.kind === 'open') {
         <p class="label brand">{site.brand}</p>
         <h1>Enter your PIN</h1>
         {locked && (
-          <p class="message" role="alert">Too many tries. Try again at {lockTime(r.untilMs!)}, or write to <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
+          <p class="message" role="alert">Too many tries. Try again at {lockTime((r as any).untilMs)}, or write to <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
         )}
         {wrong && <p class="message" role="alert">That PIN isn't right. {left} {left === 1 ? 'try' : 'tries'} left.</p>}
         <form method="POST" action="/checklist/api/pin">
