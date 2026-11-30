@@ -142,7 +142,7 @@ const view: any = r.kind === 'open' ? dashboardView(r) : null;
           <input type="hidden" name="t" value={t} />
           <fieldset disabled={locked}>
             <label class="field">
-              <span>Your 4-digit PIN</span>
+              <span>Your PIN</span>
               <input name="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="4" pattern="[0-9]{4}" required autofocus={!locked} />
             </label>
             <p><button type="submit" class="btn">Open checklist</button></p>
