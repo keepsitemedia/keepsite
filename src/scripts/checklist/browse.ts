@@ -135,6 +135,8 @@ function runFilter() {
   const ordered = sortSittings(items, filters.sort) as Item[];
   place(ordered);
   browse.dataset.layout = byStage ? 'stages' : 'list';
+  // Plan positions read as gaps once anything is hidden, so they go.
+  browse.toggleAttribute('data-narrowed', narrowed());
 
   if (byStage) {
     const here = hereStage();
@@ -266,13 +268,20 @@ function backToResults(btn: HTMLElement) {
   else heading.focus({ preventScroll: true });
 }
 
+// Where focus falls back to the search box, the box must be in sight.
+function focusSearchBox() {
+  unfoldChoices(true);
+  search.focus();
+}
+
 function showMore() {
   const before = limit;
   limit += PAGE;
   runFilter();
   const shown = all<HTMLElement>('[data-row]:not([hidden])', flat);
   const first = shown.slice(before).map((li) => one<HTMLElement>('.result-open:not([hidden])', li)).find(Boolean);
-  (first ?? search).focus();
+  if (first) first.focus();
+  else focusSearchBox();
 }
 
 function clearFilters() {
@@ -338,7 +347,8 @@ function arrows(e: KeyboardEvent) {
   if (at === -1) return;
   e.preventDefault();
   if (e.key === 'ArrowDown') (open[at + 1] ?? open[at]).focus();
-  else (open[at - 1] ?? search).focus();
+  else if (open[at - 1]) open[at - 1].focus();
+  else focusSearchBox();
 }
 
 // On a phone the choices fold under one button; at any width they open
@@ -351,8 +361,7 @@ function unfoldChoices(open: boolean) {
 
 export function focusSearch() {
   if (!page.browseOpen) openBrowse(null);
-  unfoldChoices(true);
-  search.focus();
+  focusSearchBox();
   search.select();
 }
 
