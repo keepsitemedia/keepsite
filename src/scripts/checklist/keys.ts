@@ -6,6 +6,7 @@ import { moveStep, tickCurrent, goSitting, helpOpen, closeHelp } from './sitting
 import { openBrowse, closeBrowse, focusSearch } from './browse';
 import { openDock, closeDock, dockIsOpen } from './beside';
 import { recallDevice, rememberDevice } from './memory';
+import { moreOpen, closeMore } from './road';
 
 type Focus = 'typing' | 'step' | 'control' | 'scroller' | 'none';
 
@@ -57,6 +58,7 @@ export function initKeys() {
       focus: focusKind(document.activeElement),
       shortcuts,
       sheet: sheet.open,
+      menu: moreOpen(),
       help: helpOpen(),
       browse: page.browseOpen,
       dock: dockIsOpen(),
@@ -68,6 +70,7 @@ export function initKeys() {
     e.preventDefault();
     switch (action) {
       case 'close-sheet': sheet.close(); break;
+      case 'close-menu': closeMore(true); break;
       case 'close-help': closeHelp(true); break;
       case 'close-browse': closeBrowse(); break;
       case 'close-dock': closeDock(); break;

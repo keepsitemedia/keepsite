@@ -1,6 +1,6 @@
 ---
-// What she would otherwise have to hunt for, kept beside the sitting on a
-// desk and folded under it on a narrower window: how long she has, what
+// What she would otherwise have to hunt for, kept beside the sitting from
+// half a screen up and folded under it on a phone: how long she has, what
 // comes next, what runs alongside, and the reference when she opens it.
 // The page script fills the lists; they hold sittings, never steps.
 import Reference from './Reference.astro';
@@ -13,7 +13,7 @@ const { reference, habits } = Astro.props;
 const MINUTES = [5, 15, 30, 45];
 const docked = [reference.length > 0 && 'reference', habits.length > 0 && 'habits'].filter(Boolean);
 ---
-<aside class="beside" aria-label="Beside this sitting" data-beside>
+<aside class="beside" aria-label="What else is open" data-beside>
   <div class="beside-work" data-beside-work>
     <section class="fit" aria-labelledby="h-fit">
       <h2 id="h-fit" class="cue">How long have you got?</h2>
@@ -26,7 +26,7 @@ const docked = [reference.length > 0 && 'reference', habits.length > 0 && 'habit
     </section>
 
     <details class="queue" data-others>
-      <summary>Not this one today</summary>
+      <summary>Not this one today <span class="summary-note">See what is up next</span></summary>
       <h2 class="cue queue-head" id="h-queue">Up next</h2>
       <ol class="run" data-queue aria-labelledby="h-queue"></ol>
       <p class="queue-more"><button type="button" class="link-btn" data-browse-open>Browse all</button></p>
@@ -39,7 +39,7 @@ const docked = [reference.length > 0 && 'reference', habits.length > 0 && 'habit
   </div>
 
   {docked.length > 0 && (
-    <section class="dock" data-dock aria-label="Reference">
+    <section class="dock" data-dock aria-label={reference.length > 0 ? 'Reference' : 'Ongoing habits'}>
       <div class="dock-head">
         <div class="dock-tabs" role="group" aria-label="Show">
           {reference.length > 0 && <button type="button" class="dock-tab" data-dock-tab="reference" aria-pressed="false">Reference</button>}
@@ -55,6 +55,14 @@ const docked = [reference.length > 0 && 'reference', habits.length > 0 && 'habit
         </label>
         <p class="dock-count" data-dock-count aria-live="polite"></p>
       </div>
+      {[['reference', reference], ['habits', habits]].map(([id, items]: any) => items.length > 1 && (
+        <nav class="dock-jump" data-jump={id} aria-label="Jump to">
+          <p class="cue">Jump to</p>
+          <ul>
+            {items.map((x: any, i: number) => <li><a href={`#${id}-${i}`} data-jump-to={`${id}-${i}`}>{x.title}</a></li>)}
+          </ul>
+        </nav>
+      ))}
       <Reference id="reference" heading="Reference" items={reference} />
       <Reference id="habits" heading="Ongoing habits" items={habits} />
     </section>

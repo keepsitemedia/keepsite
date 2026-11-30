@@ -72,11 +72,9 @@
   /* The chosen edge, drawn as a 3px rule along one side. */
   --chosen-under: linear-gradient(var(--control-chosen-edge), var(--control-chosen-edge)) bottom / 100% 3px no-repeat, var(--control-chosen);
   --chosen-beside: linear-gradient(var(--control-chosen-edge), var(--control-chosen-edge)) left / 3px 100% no-repeat, var(--control-chosen);
-  --control-focus: var(--color-brand);
 
   /* The three stripes' meanings. */
   --this-one: var(--color-brand);
-  --this-one-deep: var(--color-brand-deep);
   --settled: var(--color-slate);
   --found: var(--color-mustard);
 
@@ -91,7 +89,7 @@
   /* Measure and columns. */
   --measure: 40rem;
   --road-w: clamp(15rem, 18vw, 18rem);
-  --beside-w: clamp(18rem, 22vw, 22rem);
+  --beside-w: 16rem;
   --gutter: var(--space-2);
   --row-y: 0.75rem;
 }
@@ -131,45 +129,63 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 
 /* Layout ------------------------------------------------------------ */
 
+/* Three widths, each its own layout rather than a squeezed desk:
+   - a phone (under 42.5em, 680px): one column, the road as a strip on top;
+   - half a screen (42.5em up): the road as a strip across the top, the
+     sitting, and beside it a column with how long she has and what comes
+     next, so "where do I go if not this one" is always in view;
+   - a desk (73.75em up): the road as a rail at the left, the sitting, and
+     the beside column taking whatever room is left, so the slack goes to
+     what she reads beside the work (and to the dock) and never to a dead
+     band between them. */
 .cl {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  max-width: 92rem;
+  max-width: 100rem;
   margin: 0 auto;
 }
-.work { min-width: 0; padding: var(--space-1) var(--gutter) var(--space-4); }
+.work { min-width: 0; padding: var(--space-2) var(--gutter) var(--space-4); }
 .beside { min-width: 0; padding: 0 var(--gutter) var(--space-5); }
 
 @media (min-width: 30em) { .cl { --gutter: var(--space-3); } }
 
-/* Half a screen and up: the road becomes a rail at the left. */
-@media (min-width: 60em) {
+@media (min-width: 42.5em) {
   .cl {
-    --gutter: var(--space-4);
-    grid-template-columns: var(--road-w) minmax(0, 1fr);
+    /* The sitting's track is its reading measure and gutters, no more. */
+    --sit-w: calc(var(--measure) + 2 * var(--gutter));
+    --beside-w: clamp(15rem, 28vw, 17rem);
+    grid-template-columns: minmax(0, var(--sit-w)) minmax(var(--beside-w), 1fr);
   }
-  .road {
-    grid-column: 1;
-    grid-row: 1 / span 2;
+  .road { grid-column: 1 / -1; grid-row: 1; }
+  .work { grid-column: 1; grid-row: 2; border-right: 1px solid var(--rule); }
+  .beside {
+    grid-column: 2;
+    grid-row: 2;
     position: sticky;
     top: 0;
     align-self: start;
-    height: 100vh;
-    height: 100dvh;
+    max-height: 100vh;
+    max-height: 100dvh;
     overflow-y: auto;
-    border-right: 1px solid var(--rule);
+    overscroll-behavior: contain;
+    padding: var(--space-4) var(--gutter) var(--space-4) var(--space-3);
   }
-  .work, .beside { grid-column: 2; }
-  .work { padding-top: var(--space-4); }
+  /* Browse takes the sitting's column and the one beside it. */
+  .cl[data-mode="browse"] .work { grid-column: 1 / -1; border-right: 0; }
+  .cl[data-mode="browse"] .beside { display: none; }
+  /* The dock asks for more room than the run list. */
+  .cl[data-dock] { grid-template-columns: minmax(0, 1fr) minmax(var(--beside-w), 0.85fr); }
+  .cl[data-dock-size="wide"] { grid-template-columns: minmax(18rem, 0.8fr) minmax(0, 1.2fr); }
 }
 
-/* A desk: road, sitting, and what stands beside it. */
 @media (min-width: 73.75em) {
-  .cl { grid-template-columns: var(--road-w) minmax(0, 1fr) var(--beside-w); }
-  .road { grid-row: 1; }
-  .work { grid-column: 2; grid-row: 1; }
-  .beside {
-    grid-column: 3;
+  .cl {
+    --gutter: var(--space-4);
+    --beside-w: 16rem;
+    grid-template-columns: var(--road-w) minmax(0, var(--sit-w)) minmax(var(--beside-w), 1fr);
+  }
+  .road {
+    grid-column: 1;
     grid-row: 1;
     position: sticky;
     top: 0;
@@ -177,56 +193,74 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
     height: 100vh;
     height: 100dvh;
     overflow-y: auto;
-    padding: var(--space-4) var(--space-3);
-    border-left: 1px solid var(--rule);
+    overscroll-behavior: contain;
+    border-right: 1px solid var(--rule);
   }
-  /* Browse takes the sitting's column and the one beside it. */
-  .cl[data-mode="browse"] .work { grid-column: 2 / 4; }
-  .cl[data-mode="browse"] .beside { display: none; }
-  /* A big table in the dock: give it the larger share. */
+  /* The three columns start on one line: the road's mark, the sitting's
+     stage line (under the sticky head's own padding) and the beside cue. */
+  .work { grid-column: 2; grid-row: 1; padding-top: calc(var(--space-4) - var(--space-2)); }
+  .beside { grid-column: 3; grid-row: 1; padding: var(--space-4) var(--space-4) var(--space-4) var(--space-3); }
+  .cl[data-mode="browse"] .work { grid-column: 2 / -1; }
+  .cl[data-dock] { grid-template-columns: var(--road-w) minmax(0, var(--sit-w)) minmax(var(--beside-w), 1fr); }
   .cl[data-dock-size="wide"] { grid-template-columns: var(--road-w) minmax(24rem, 1fr) minmax(0, 1.3fr); }
 }
 
 /* The road --------------------------------------------------------- */
 
-.road { padding: var(--space-3) var(--gutter) var(--space-2); }
-@media (min-width: 60em) { .road { padding: var(--space-4) var(--space-3); display: flex; flex-direction: column; } }
+/* A strip across the top, everything that says where she is in three
+   short rows: the name with More, the stage she is in, and the stops. */
+.road {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "name   saved  more"
+    "line   line   line"
+    "route  route  whole"
+    "wholep wholep wholep";
+  column-gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2) var(--gutter) var(--space-1);
+  border-bottom: 1px solid var(--rule);
+}
+.road-name { grid-area: name; }
+.saved { grid-area: saved; }
+.stage-line { grid-area: line; }
+.route { grid-area: route; min-width: 0; }
+.whole { display: contents; }
+.whole > .fold-btn { grid-area: whole; }
+.whole-list { grid-area: wholep; }
+.more { grid-area: more; position: relative; }
 
-.road-head h1 {
+.road-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
   font-size: var(--step-2);
   line-height: 1.15;
   letter-spacing: -0.01em;
-  margin: 0 0 var(--space-1);
 }
-/* The mark opens the road, as it opens every page of the house. */
-.road-head h1::before {
+/* The mark opens the page, as it opens every page of the house. */
+.cl .road-name::before {
   content: "";
+  flex: none;
   display: block;
   width: 14px;
   height: 18px;
-  margin-bottom: var(--space-2);
+  margin: 0;
   background: var(--stripe);
 }
-.tally {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-2);
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--step--1);
-  font-variant-numeric: tabular-nums;
-}
-.today { color: var(--ink-note); }
 
 .saved {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
   gap: 0 0.375rem;
-  margin: var(--space-0) 0 0;
+  margin: 0;
   color: var(--ink-note);
   font-size: 0.8125rem;
   line-height: 1.4;
+  text-align: right;
 }
 .saved-mark {
   flex: none;
@@ -238,68 +272,139 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   align-self: center;
 }
 .saved[data-kind="saving"] .saved-mark { background: transparent; }
+/* Trouble is said in words, in ink and bold; the mark goes hollow. */
 .saved[data-kind="offline"] .saved-mark,
 .saved[data-kind="unsaved"] .saved-mark,
-.saved[data-kind="stopped"] .saved-mark { border-color: var(--this-one); background: transparent; }
+.saved[data-kind="stopped"] .saved-mark { border-color: var(--ink); background: transparent; }
 .saved[data-kind="offline"],
 .saved[data-kind="unsaved"],
-.saved[data-kind="stopped"] { color: var(--ink); }
+.saved[data-kind="stopped"] { color: var(--ink); font-weight: 700; }
 
-.route { margin-top: var(--space-3); }
-.route > .cue { margin-bottom: var(--space-1); }
-.stops { list-style: none; margin: 0; padding: 0; }
-.stop { position: relative; }
+/* Where she is: the stage, its count and its time. */
+.stage-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  margin: var(--space-1) 0 0;
+  color: var(--ink);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+.today { color: var(--ink-note); }
 
+/* A quiet fold: a word, and a sign that says it opens. */
+.fold-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fold-btn::after { content: "+"; color: var(--ink-note); font-size: 1rem; line-height: 1; }
+.fold-btn[aria-expanded="true"]::after { content: "\2212"; }
+.fold-btn:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
+.whole-list { margin: 0 0 var(--space-1); color: var(--ink-note); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.whole-list p { margin: 0; }
+
+/* More: the tools, folded into one control below the desk. */
+.more-btn {
+  padding: 0 0.75rem;
+  border: 1.5px solid var(--control-edge);
+  border-radius: var(--r-control);
+  color: var(--ink);
+  font-weight: 700;
+}
+.more-btn:hover { border-color: var(--control-edge-hover); background: var(--control-ground-hover); text-decoration: none; }
+.more-btn[aria-expanded="true"] { background: var(--control-chosen); border-color: var(--control-chosen-edge); }
+.road-tools {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.25rem);
+  z-index: 5;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 2 * var(--gutter)));
+  margin: 0;
+  padding: var(--space-0) var(--space-2);
+  list-style: none;
+  border: 1px solid var(--rule-firm);
+  border-radius: var(--r-sheet);
+  background: var(--sheet);
+}
+.road-tools li + li { border-top: 1px solid var(--rule-faint); }
+.tool {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--step--1);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tool:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
+.tool:active { text-decoration-thickness: 2px; }
+@media (pointer: coarse) { .tool { min-height: 44px; } .tool-keys { display: none; } }
+
+/* The stops along one line, each under its mark. */
+.stops { list-style: none; display: flex; margin: 0; padding: 0; overflow-x: auto; }
+.stop { position: relative; flex: 1 1 0; min-width: 4.5rem; }
 .stop-btn {
   display: grid;
-  grid-template-columns: var(--stop) minmax(0, 1fr) auto;
-  column-gap: 0.75rem;
-  align-items: baseline;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  row-gap: 0.125rem;
   width: 100%;
-  padding: var(--space-1) var(--space-1) var(--space-1) 0;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-0);
   border: 0;
   border-radius: var(--r-control);
   background: none;
   color: var(--ink-soft);
   font: inherit;
-  font-size: var(--step--1);
-  line-height: 1.35;
-  text-align: left;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  text-align: center;
   cursor: pointer;
 }
 .stop-btn:hover { background: var(--sheet-hover); }
 .stop-btn:active { background: var(--sheet-press); }
 .stop-btn:hover .stop-title { text-decoration: underline; text-underline-offset: 0.2em; }
-
 .stop-mark {
-  grid-row: 1 / 3;
-  align-self: start;
   position: relative;
   z-index: 1;
   width: var(--stop);
   height: var(--stop);
-  margin-top: 0.2em;
   border: var(--track) solid var(--rule-firm);
   border-radius: 50%;
   background: var(--sheet);
 }
-.stop-title { grid-column: 2 / 4; color: var(--ink); }
-.stop-count, .stop-left { color: var(--ink-note); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
-.stop-count { grid-column: 2; }
-.stop-left { grid-column: 3; text-align: right; }
+.stop-title, .stop-count { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stop-title { color: var(--ink); }
+.stop-count { color: var(--ink-note); font-variant-numeric: tabular-nums; }
 
 /* The track between one stop and the next: travelled is a solid slate
    line, ahead is a dashed one. */
 .stop:not(:last-child)::before {
   content: "";
   position: absolute;
-  left: calc(var(--stop) / 2 - var(--track) / 2);
-  top: calc(var(--space-1) + 0.2em + var(--stop) / 2);
-  height: 100%;
-  border-left: var(--track) dashed var(--rule-firm);
+  left: 50%;
+  top: calc(var(--space-1) + var(--stop) / 2 - var(--track) / 2);
+  width: 100%;
+  border-top: var(--track) dashed var(--rule-firm);
 }
-.stop[data-state="done"]:not(:last-child)::before { border-left-style: solid; border-color: var(--settled); }
-
+.stop[data-state="done"]:not(:last-child)::before { border-top-style: solid; border-color: var(--settled); }
 .stop[data-state="done"] .stop-mark { border-color: var(--settled); background: var(--settled); }
 .stop[data-state="begun"] .stop-mark { border-color: var(--settled); }
 .stop[data-state="here"] .stop-mark { border-color: var(--this-one); }
@@ -311,86 +416,76 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   background: var(--this-one);
 }
 .stop[data-state="here"] .stop-title { font-weight: 700; }
-.stop[data-state="here"] .stop-left { color: var(--ink-soft); }
-.stop[data-state="done"] .stop-left { color: var(--settled); }
 
-.road-total { margin: var(--space-1) 0 0; color: var(--ink-note); font-size: 0.8125rem; }
+/* A phone: the name and More share a line, the saved line sits under it,
+   and the strip keeps only its marks; the stage line names the one she
+   is at, and each mark still names its stage to a screen reader. */
+@media (max-width: 29.99em) {
+  .road {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name   more"
+      "saved  saved"
+      "line   line"
+      "route  whole"
+      "wholep wholep";
+  }
+  .road-name { font-size: var(--step-1); }
+  .saved { justify-content: flex-start; text-align: left; }
+  .stage-line { margin-top: var(--space-0); }
+  .stop { min-width: 2.75rem; }
+  .stop-title, .stop-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 
-.road-tools {
-  list-style: none;
-  margin: var(--space-2) 0 0;
-  padding: var(--space-1) 0 0;
-  border-top: 1px solid var(--rule-faint);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-2);
-}
-@media (min-width: 60em) {
-  .road-tools { display: block; margin-top: auto; padding-top: var(--space-2); }
-  .route { margin-bottom: var(--space-3); }
-}
-.tool {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.25rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-soft);
-  font: inherit;
-  font-size: var(--step--1);
-  text-decoration: none;
-  cursor: pointer;
-}
-.tool:hover { color: var(--this-one-deep); text-decoration: underline; text-underline-offset: 0.2em; }
-.tool:active { color: var(--this-one); }
-@media (pointer: coarse) { .tool { min-height: 44px; } .tool-keys { display: none; } }
-
-/* Under half a screen the road lies across the top: stops along one line,
-   the stop she is at named with its time. */
-@media (max-width: 59.99em) {
-  .road { padding-bottom: 0; border-bottom: 1px solid var(--rule); }
-  .road-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); align-items: baseline; }
-  .road-head h1 { display: flex; align-items: center; gap: var(--space-1); margin: 0; }
-  .road-head h1::before { flex: none; margin: 0; }
-  .tally { grid-column: 1 / -1; }
-  .saved { grid-row: 1; grid-column: 2; margin: 0; justify-content: flex-end; text-align: right; }
-  .route { margin-top: var(--space-1); }
-  .road-total { margin: 0; }
-  .road-tools { margin-top: var(--space-1); padding: 0; border-top: 0; }
-  .route > .cue { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .stops { display: flex; overflow-x: auto; padding-bottom: var(--space-0); }
-  .stop { flex: 1 0 4rem; min-width: 0; }
+/* A desk: the road stands at the left as a rail, the stops down it, and
+   the tools at its foot with no fold. */
+@media (min-width: 73.75em) {
+  .road { display: flex; flex-direction: column; align-items: stretch; padding: var(--space-4) var(--space-3); border-bottom: 0; }
+  .road-name { display: block; margin-bottom: var(--space-1); }
+  .road-name::before { margin-bottom: var(--space-2); }
+  .saved { justify-content: flex-start; text-align: left; }
+  .stage-line { margin-top: var(--space-2); flex-direction: column; }
+  .route { margin-top: var(--space-2); }
+  .stops { display: block; overflow: visible; }
   .stop-btn {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    row-gap: 0.125rem;
-    padding: var(--space-1) var(--space-0);
-    text-align: center;
+    grid-template-columns: var(--stop) minmax(0, 1fr);
+    column-gap: 0.75rem;
+    justify-items: start;
+    align-items: baseline;
+    padding: var(--space-1) var(--space-1) var(--space-1) 0;
+    font-size: var(--step--1);
+    line-height: 1.35;
+    text-align: left;
   }
-  .stop-mark { grid-row: auto; margin: 0; }
-  .stop-title, .stop-count, .stop-left { grid-column: 1; text-align: center; font-size: 0.8125rem; overflow-wrap: anywhere; }
-  .stop-left { display: none; }
-  .stop[data-state="here"] .stop-left { display: block; }
+  .stop-mark { grid-row: 1 / 3; align-self: start; margin-top: 0.2em; }
+  .stop-title, .stop-count { white-space: normal; overflow: visible; }
+  .stop-count { font-size: 0.8125rem; }
   .stop:not(:last-child)::before {
-    left: 50%;
-    top: calc(var(--space-1) + var(--stop) / 2 - var(--track) / 2);
-    width: 100%;
-    height: 0;
-    border-left: 0;
-    border-top: var(--track) dashed var(--rule-firm);
+    left: calc(var(--stop) / 2 - var(--track) / 2);
+    top: calc(var(--space-1) + 0.2em + var(--stop) / 2);
+    width: 0;
+    height: 100%;
+    border-top: 0;
+    border-left: var(--track) dashed var(--rule-firm);
   }
-  .stop[data-state="done"]:not(:last-child)::before { border-top-style: solid; border-color: var(--settled); }
-  .road-total { text-align: center; }
+  .stop[data-state="done"]:not(:last-child)::before { border-left-style: solid; border-color: var(--settled); }
+  .whole > .fold-btn { align-self: flex-start; margin-top: var(--space-1); }
+  .more { margin-top: auto; padding-top: var(--space-3); }
+  .more-btn { display: none; }
+  .road-tools { position: static; width: auto; max-width: none; padding: var(--space-1) 0 0; border: 0; border-top: 1px solid var(--rule-faint); border-radius: 0; background: none; }
+  .road-tools li + li { border-top: 0; }
+  .tool { min-height: 2.25rem; color: var(--ink-soft); }
 }
 
 /* Status and the first-visit note ------------------------------------ */
 
+.status:empty { margin: 0; }
 .status:not(:empty) {
   max-width: var(--measure);
   margin: 0 0 var(--space-3);
   padding: var(--space-1) var(--space-2);
-  border-left: 3px solid var(--this-one);
+  border-left: 3px solid var(--rule-ink);
+  font-weight: 700;
 }
 
 .welcome {
@@ -444,8 +539,6 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .sitting-left { color: var(--ink-note); font-size: 0.8125rem; }
 @media (max-width: 29.99em) {
   .sitting h3 { font-size: 1.3rem; }
-  /* A phone: the name gets the line to itself, the saved line sits under it. */
-  .road-head .saved { grid-row: auto; grid-column: 1 / -1; justify-content: flex-start; text-align: left; }
 }
 
 .md > :last-child { margin-bottom: 0; }
@@ -469,11 +562,15 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .steps:has(.code) .step { max-width: var(--measure); }
 .md th,
 .md td { padding: 0.375rem 0.75rem 0.375rem 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
-.md th { font-weight: 700; border-bottom-color: var(--rule-ink); }
+.md th { font-weight: 700; border-bottom-color: var(--rule-firm); }
+/* Links in the content are ink with a firm underline: rust is kept for
+   the one thing she is on. */
+:where(.cl) a { color: var(--ink); text-decoration-color: var(--rule-firm); }
+:where(.cl) a:hover { color: var(--ink); text-decoration-color: currentColor; }
 .md pre { max-width: 100%; overflow-x: auto; }
 
-/* Inline values (a title, an address, a setting): calm text that copies
-   on click. It only looks pressable when pointed at or focused. */
+/* Inline values (a title, an address, a setting): text that copies on
+   click. A dotted rule under it says so at rest, on touch as well. */
 .md code {
   padding: 0 0.15em;
   border-radius: 3px;
@@ -481,8 +578,14 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   font-size: 0.9em;
   overflow-wrap: anywhere;
 }
-.copyable { cursor: copy; transition: background-color 120ms ease; }
-.copyable:hover { background: var(--sheet-press); text-decoration: underline dotted var(--ink-note); text-underline-offset: 0.25em; }
+.copyable {
+  cursor: copy;
+  text-decoration: underline dotted var(--rule-firm);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.25em;
+  transition: background-color 120ms ease;
+}
+.copyable:hover { background: var(--sheet-press); text-decoration-color: var(--ink-note); }
 .copyable:active { background: var(--rule); }
 .copyable:focus-visible { background: var(--sheet-hover); }
 .copyable[data-copied]::after {
@@ -511,7 +614,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   min-width: 0;
   scroll-margin-top: calc(var(--head-h, 0px) + var(--space-1));
 }
-.steps > li:last-child { border-bottom-color: var(--rule); }
+.steps > li:last-child { border-bottom: 0; }
 .steps > li > .code, .steps > li > .help-panel { grid-column: 1 / -1; }
 .step {
   display: flex;
@@ -552,7 +655,8 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   background: var(--this-one);
 }
 
-/* Help on one step: there when pointed at or tabbed to. */
+/* Help on one step: there at rest on the step she is on and on a touch
+   screen; elsewhere when the row is pointed at or the button tabbed to. */
 .step-help {
   align-self: start;
   margin-top: calc(var(--row-y) - 0.25rem);
@@ -568,11 +672,12 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   opacity: 0;
 }
 .steps > li:hover .step-help,
+.steps > li[aria-current="step"] .step-help,
 .step-help:focus-visible,
 .step-help[aria-expanded="true"] { opacity: 1; }
 .step-help:hover { border-color: var(--control-edge); color: var(--ink); }
 .step-help:active { background: var(--control-ground-press); }
-@media (hover: none) { .step-help { opacity: 1; } }
+@media (hover: none), (any-pointer: coarse) { .step-help { opacity: 1; } }
 
 .help-panel {
   margin: 0 0 var(--space-2) calc(1.375rem + 0.875rem);
@@ -632,7 +737,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   text-underline-offset: 0.2em;
   cursor: pointer;
 }
-.link-btn:hover { color: var(--this-one-deep); text-decoration-color: currentColor; }
+.link-btn:hover { color: var(--ink); text-decoration-color: currentColor; }
 .link-btn:active { text-decoration-thickness: 2px; }
 .link-btn:disabled { color: var(--ink-faint); cursor: default; text-decoration: none; }
 @media (pointer: coarse) { .link-btn { min-height: 44px; } }
@@ -648,8 +753,9 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 
 .all-done-line { font-size: var(--step-3); font-weight: 700; line-height: 1.15; margin-bottom: var(--space-2); }
 
-/* The foot of a sitting: where the road goes either side, then help. */
-.sitting-foot { max-width: var(--measure); margin-top: var(--space-4); }
+/* The foot of a sitting: where the road goes either side, then help.
+   Quiet and in ink; the run list beside it is where she chooses. */
+.sitting-foot { max-width: var(--measure); margin-top: var(--space-3); }
 .goes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -671,41 +777,39 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 }
 .go-next { grid-column: 2; padding: var(--space-2) 0 var(--space-2) var(--space-2); text-align: right; border-left: 1px solid var(--rule-faint); }
 .go-prev { grid-column: 1; }
-.go-prev[hidden] + .go-next { border-left: 0; }
+/* Alone, either one takes the row and reads from the left. */
+.go-prev[hidden] + .go-next { grid-column: 1 / -1; padding-left: 0; text-align: left; border-left: 0; }
+.go-prev:has(+ .go-next[hidden]) { grid-column: 1 / -1; }
+.go { min-width: 0; }
 .go-cue { font-family: var(--font-label); font-weight: 700; font-size: 0.8125rem; color: var(--ink-note); }
-.go-title { font-weight: 700; overflow-wrap: anywhere; }
-.go-next .go-title { color: var(--this-one); }
+.go-title { min-width: 0; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .go-min { color: var(--ink-note); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 .go:hover { background: var(--sheet-hover); }
-.go:hover .go-title { text-decoration: underline; text-underline-offset: 0.2em; }
+.go:hover .go-title { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
 .go:active { background: var(--sheet-press); }
 
-.asides { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 var(--space-4); margin-top: var(--space-2); }
-.aside { margin: 0; }
-.aside > summary {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.25rem;
-  color: var(--ink);
-  text-decoration-color: var(--rule-firm);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-  list-style: none;
-}
-.aside > summary::-webkit-details-marker { display: none; }
-.aside > summary:hover { color: var(--this-one-deep); text-decoration-color: currentColor; }
-.aside[open] { flex-basis: 100%; order: 1; }
-.aside[open] > summary { margin-bottom: var(--space-1); }
+.foot-help { margin: var(--space-1) 0 0; font-size: var(--step--1); }
+.sitting-foot > .help-panel { margin-left: 0; }
 .select { user-select: all; font-weight: 700; }
 
 /* Beside ----------------------------------------------------------- */
 
 .beside > * + * { margin-top: var(--space-4); }
 .beside-work > * + * { margin-top: var(--space-4); }
-@media (max-width: 73.74em) {
+/* A phone: under the sitting, ruled off from it. */
+@media (max-width: 42.49em) {
   .beside { padding-top: var(--space-2); }
   .beside-work { max-width: var(--measure); padding-top: var(--space-3); border-top: 1px solid var(--rule); }
+}
+/* Beside the sitting the column is tighter, and its run list a short one,
+   so how long she has and the next three stay in view together. */
+@media (min-width: 42.5em) {
+  .beside-work { max-width: 24rem; }
+  .beside .fit-choices, .beside .fit-answer { max-width: none; }
+  .beside-work > * + * { margin-top: var(--space-3); }
+}
+@media (max-width: 73.74em) {
+  [data-queue] > li:nth-child(n+4) { display: none; }
 }
 
 /* Four time slots, like the blocks on a run sheet. */
@@ -747,10 +851,11 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   list-style: none;
 }
 .queue > summary::-webkit-details-marker { display: none; }
-.queue > summary:hover { color: var(--this-one-deep); text-decoration-color: currentColor; }
+.queue > summary:hover { text-decoration-color: currentColor; }
+.summary-note { margin-left: var(--space-1); color: var(--ink-note); font-size: var(--step--1); text-decoration: none; }
 .queue[open] > summary { margin-bottom: var(--space-1); }
 .queue-more { margin: var(--space-1) 0 0; font-size: var(--step--1); }
-@media (min-width: 73.75em) {
+@media (min-width: 42.5em) {
   .queue > summary { display: none; }
 }
 
@@ -777,7 +882,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .run-min { color: var(--ink-note); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .run-where { grid-column: 1; color: var(--ink-note); font-size: 0.8125rem; }
 .run-row:hover { background: var(--sheet-hover); }
-.run-row:hover .run-title { color: var(--this-one-deep); text-decoration: underline; text-underline-offset: 0.2em; }
+.run-row:hover .run-title { text-decoration: underline; text-underline-offset: 0.2em; }
 .run-row:active { background: var(--sheet-press); }
 
 /* The dock: reference beside the sitting. Narrower, the same panels sit
@@ -799,10 +904,13 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .panel > summary:hover .panel-title { text-decoration: underline; text-underline-offset: 0.2em; }
 .panel-title { margin: 0; font-size: var(--step-1); }
 .panel-item { padding-bottom: var(--space-2); }
-.panel-item h3 { font-size: var(--step-0); margin-bottom: var(--space-1); }
+.panel-item h3 { font-size: var(--step-1); margin-bottom: var(--space-1); }
+.panel-item h3:focus { outline: none; }
+.panel-item h3:focus-visible { box-shadow: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.dock-jump { display: none; }
 ::highlight(ref-match) { background-color: var(--color-mustard); color: #111111; }
 
-@media (min-width: 73.75em) {
+@media (min-width: 42.5em) {
   .dock { display: none; }
   .cl[data-dock] .beside-work { display: none; }
   .cl[data-dock] .dock { display: block; }
@@ -832,7 +940,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
     cursor: pointer;
   }
   .dock-tab:hover { color: var(--ink); }
-  .dock-tab[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--this-one); }
+  .dock-tab[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--rule-ink); }
   .dock-tools { display: flex; gap: var(--space-1); }
   .dock-filter { grid-column: 1 / -1; }
   .dock-filter input { width: 100%; }
@@ -842,7 +950,17 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   .dock .panel > summary { display: none; }
   .cl[data-dock="reference"] [data-panel="habits"],
   .cl[data-dock="habits"] [data-panel="reference"] { display: none; }
-  .dock .panel-item { padding: var(--space-2) 0; border-bottom: 1px solid var(--rule-faint); }
+  /* Each entry a place to land: a firm rule above a larger title. */
+  .dock .panel-item { padding: var(--space-3) 0 var(--space-2); border-top: 1px solid var(--rule-firm); }
+  .dock .panel-item:first-child { border-top: 0; }
+  .dock .panel-item[hidden] + .panel-item { border-top-color: var(--rule-firm); }
+  .cl[data-dock="reference"] [data-jump="reference"],
+  .cl[data-dock="habits"] [data-jump="habits"] { display: block; }
+  .dock-jump { padding: var(--space-2) 0 var(--space-1); border-bottom: 1px solid var(--rule); }
+  .dock-jump .cue { margin-bottom: var(--space-0); }
+  .dock-jump ul { list-style: none; margin: 0; padding: 0; columns: 2 11rem; column-gap: var(--space-3); }
+  .dock-jump li { break-inside: avoid; }
+  .dock-jump a { display: inline-block; padding: 0.25rem 0; font-size: var(--step--1); line-height: 1.3; text-decoration-color: var(--rule-firm); }
 }
 
 /* Fields ------------------------------------------------------------- */
@@ -854,9 +972,10 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .cl .field input:hover,
 .cl .field select:hover,
 .dock-filter input:hover { border-color: var(--control-edge-hover); }
+/* A field in focus takes the same ink ring as every other control. */
 .cl .field input:focus,
 .cl .field select:focus,
-.dock-filter input:focus { border-color: var(--control-focus); }
+.dock-filter input:focus { border-color: var(--control-edge-hover); border-width: 1.5px; }
 .pin .field input:focus { border-color: var(--color-brand); }
 .dock-filter input {
   min-height: 2.5rem;
@@ -870,8 +989,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .cl .field input, .cl .field select { border-radius: var(--r-control); }
 .cl .field input:focus-visible,
 .cl .field select:focus-visible,
-.dock-filter input:focus-visible { box-shadow: none; outline: 2px solid transparent; }
-.dock-filter input:focus { border-width: 2px; }
+.dock-filter input:focus-visible { outline: 2px solid transparent; }
 .cl input::placeholder { color: var(--ink-faint); }
 /* The browser's own clear button, out of the page's one accent. */
 .cl input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1); cursor: pointer; }
@@ -944,7 +1062,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .result-open { cursor: pointer; }
 .result-open:hover { background: var(--sheet-hover); }
 .result-open:active { background: var(--sheet-press); }
-.result-open:hover .result-title { color: var(--this-one-deep); text-decoration: underline; text-underline-offset: 0.2em; }
+.result-open:hover .result-title { text-decoration: underline; text-underline-offset: 0.2em; }
 .result-title { grid-column: 2; min-width: 0; overflow-wrap: anywhere; }
 .result-min { grid-column: 3; grid-row: 1; color: var(--ink-note); font-size: var(--step--1); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .result-meta { grid-column: 2; font-size: 0.8125rem; color: var(--ink-note); }

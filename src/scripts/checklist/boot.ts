@@ -4,7 +4,7 @@
 import { startSitting } from '../../../netlify/functions/lib/checklist/order.mjs';
 import { initState, page, render, view, nextOf, stateById, type Boot } from './state';
 import { initSaves, tick, skip } from './saves';
-import { initSitting, openSitting } from './sitting';
+import { initSitting, openSitting, hashId } from './sitting';
 import { initBrowse } from './browse';
 import { initRoad } from './road';
 import { initBeside } from './beside';
@@ -31,9 +31,8 @@ export function start(boot: Boot, dataEl: HTMLElement) {
   });
 
   const p = view();
-  const hash = decodeURIComponent(location.hash.slice(1));
   const start = startSitting({
-    hash: hash || null,
+    hash: hashId(),
     remembered: recall<string>('last'),
     suggestedId: nextOf(p)?.id ?? null,
     stateOf: stateById(p),

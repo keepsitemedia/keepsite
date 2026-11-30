@@ -1,6 +1,6 @@
 // Browse: the one way to see many sittings at once, closed until she asks.
 // Rows are rendered once on the server; filtering only toggles hidden.
-import { matchSitting, sortSittings, facetCounts } from '../../../netlify/functions/lib/checklist/filter.mjs';
+import { matchSitting, sortSittings, facetCounts, wordStart } from '../../../netlify/functions/lib/checklist/filter.mjs';
 import { snippet } from '../../../netlify/functions/lib/checklist/snippet.mjs';
 import { page, one, all, render, onRender, view, stateOf, returnFocus, type Item, type State } from './state';
 import { recall, remember } from './memory';
@@ -100,9 +100,9 @@ function drawSnippet(li: HTMLElement, id: string) {
   const el = one<HTMLElement>('[data-snippet]', li);
   if (!el) return;
   const m = page.byId.get(id)!;
-  const head = (page.boot.texts?.[id]?.head ?? m.title).toLowerCase();
+  const head = page.boot.texts?.[id]?.head ?? m.title;
   const r = filters.q.trim()
-    ? snippet(m.steps, filters.q, { skip: words(filters.q).filter((w) => head.includes(w)) }) as { text: string; marks: [number, number][] } | null
+    ? snippet(m.steps, filters.q, { skip: words(filters.q).filter((w) => (wordStart(w) as RegExp).test(head)) }) as { text: string; marks: [number, number][] } | null
     : null;
   const key = r ? `${filters.q}|${r.text}` : '';
   if (el.dataset.key === key) return;
@@ -140,11 +140,17 @@ function runFilter() {
     if (!hide) drawSnippet(li, i.id);
   }
   if (n !== lastCount) {
-    countEl.textContent = `${n} ${n === 1 ? 'sitting' : 'sittings'}`;
+    countEl.textContent = `${n} ${n === 1 ? 'piece' : 'pieces'}`;
     lastCount = n;
   }
   results.hidden = n === 0;
   emptyEl.hidden = n !== 0;
+  if (n === 0) {
+    const q = filters.q.trim();
+    one('[data-empty-text]', emptyEl)!.textContent = q
+      ? `Nothing matches “${q}”. Try fewer words, or the start of a word.`
+      : 'Nothing matches these filters.';
+  }
   // The empty message carries its own Clear filters.
   barClear.hidden = n === 0;
   moreBtn.hidden = n <= limit;
@@ -179,6 +185,11 @@ export function openBrowse(from: HTMLElement | null, preset?: Partial<Filters>) 
   // On a narrow window browse opens below the road; bring it into view.
   if (browse.getBoundingClientRect().top < 0) browse.scrollIntoView();
   search.focus();
+}
+
+/** Leaves browse without moving focus, for something else taking its place. */
+export function leaveBrowse() {
+  if (page.browseOpen) hideBrowse();
 }
 
 function hideBrowse() {

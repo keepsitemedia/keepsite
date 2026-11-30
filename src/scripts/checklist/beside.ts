@@ -2,14 +2,17 @@
 // alongside, and the reference docked next to the sitting on a desk.
 import { upNext, fitSitting } from '../../../netlify/functions/lib/checklist/order.mjs';
 import { sittingLeft } from '../../../netlify/functions/lib/checklist/estimate.mjs';
+import { wordStart } from '../../../netlify/functions/lib/checklist/filter.mjs';
 import { page, one, all, onRender, view, stateOf, stateById, returnFocus, type Meta } from './state';
 import { openSitting } from './sitting';
 import { recall, remember } from './memory';
+import { leaveBrowse } from './browse';
 
+// Five on a desk; the stylesheet shows three at half a screen.
 const QUEUE = 5;
-// The width at which the beside column stands on its own; matches the
-// three-column breakpoint in checklist.css.
-const desk = matchMedia('(min-width: 73.75em)');
+// The width from which the beside column stands on its own, at half a
+// screen and up; matches the two-column breakpoint in checklist.css.
+const desk = matchMedia('(min-width: 42.5em)');
 
 const left = (m: Meta) => sittingLeft(m.sk, view()) as number;
 
@@ -103,12 +106,16 @@ let docked: Panel | null = null;
 let filterBox: HTMLInputElement | null;
 let dockOpener: HTMLElement | null = null;
 
+const PANELS: Panel[] = ['reference', 'habits'];
+// Only the two names it can be: a stored value goes into a selector.
+const isPanel = (v: unknown): v is Panel => PANELS.includes(v as Panel);
 const panelOf = (which: Panel) => one<HTMLDetailsElement>(`[data-panel="${which}"]`);
+const TITLES: Record<Panel, string> = { reference: 'Reference', habits: 'Ongoing habits' };
 
 export const dockIsOpen = () => docked !== null && desk.matches;
 
 export function openDock(which: Panel | null, from: HTMLElement | null = null) {
-  const saved = recall<{ panel?: Panel; wide?: boolean }>('dock') ?? {};
+  const saved = stored();
   const want = which ?? (saved.panel && panelOf(saved.panel) ? saved.panel : panelOf('reference') ? 'reference' : 'habits');
   const panel = panelOf(want);
   if (!panel) return;
@@ -120,8 +127,13 @@ export function openDock(which: Panel | null, from: HTMLElement | null = null) {
     return;
   }
   dockOpener = from ?? dockOpener ?? (document.activeElement as HTMLElement | null);
+  // Browse takes the dock's column; the sitting comes back beside it.
+  leaveBrowse();
   docked = want;
   page.root.dataset.dock = want;
+  dock?.setAttribute('aria-label', TITLES[want]);
+  // Each panel starts at its head, not wherever the last one was left.
+  one<HTMLElement>('[data-beside]')!.scrollTop = 0;
   if (saved.wide) page.root.dataset.dockSize = 'wide';
   panel.open = true;
   for (const b of all<HTMLButtonElement>('[data-dock-tab]')) b.setAttribute('aria-pressed', String(b.dataset.dockTab === want));
@@ -148,8 +160,26 @@ function toggleWide(btn: HTMLButtonElement) {
   else delete page.root.dataset.dockSize;
   btn.setAttribute('aria-pressed', String(wide));
   btn.textContent = wide ? 'Narrow' : 'Widen';
-  const saved = recall<{ panel?: Panel; wide?: boolean }>('dock') ?? {};
-  remember('dock', { ...saved, wide });
+  remember('dock', { ...stored(), wide });
+}
+
+// What this device remembers of the dock, kept only if it still makes sense.
+function stored(): { panel?: Panel; wide?: boolean } {
+  const raw = recall<{ panel?: unknown; wide?: unknown }>('dock');
+  if (!raw || typeof raw !== 'object') return {};
+  return { ...(isPanel(raw.panel) ? { panel: raw.panel } : {}), ...(raw.wide === true ? { wide: true } : {}) };
+}
+
+// A title in the Jump to list: bring that entry to the top of the column,
+// just under the dock's sticky head, and put focus on its title.
+function jump(id: string) {
+  const entry = document.getElementById(id);
+  const column = one<HTMLElement>('[data-beside]');
+  const head = one<HTMLElement>('.dock-head');
+  if (!entry || !column) return;
+  const under = head ? head.getBoundingClientRect().bottom : column.getBoundingClientRect().top;
+  column.scrollTop += entry.getBoundingClientRect().top - under - 8;
+  one<HTMLElement>('h3', entry)?.focus({ preventScroll: true });
 }
 
 // The filter hides what does not match, down to a table row or a list
@@ -162,7 +192,9 @@ function filterDock() {
   const panel = panelOf(docked);
   if (!panel) return;
   const ws = (filterBox?.value ?? '').toLowerCase().split(/\s+/).filter(Boolean);
-  const hits = (el: Element) => { const t = (el.textContent ?? '').toLowerCase(); return ws.every((w) => t.includes(w)); };
+  // Words match where a word starts, as browse matches them.
+  const res = ws.map((w) => wordStart(w) as RegExp);
+  const hits = (el: Element) => { const t = el.textContent ?? ''; return res.every((re) => { re.lastIndex = 0; return re.test(t); }); };
   let shown = 0;
   const items = all<HTMLElement>('[data-panel-item]', panel);
   for (const item of items) {
@@ -177,8 +209,14 @@ function filterDock() {
     }
     if (!item.hidden) shown += 1;
   }
+  for (const a of all<HTMLElement>(`[data-jump="${docked}"] [data-jump-to]`)) {
+    a.parentElement!.hidden = document.getElementById(a.dataset.jumpTo ?? '')?.hidden ?? false;
+  }
   const count = one<HTMLElement>('[data-dock-count]')!;
-  count.textContent = !ws.length ? '' : shown === 0 ? 'Nothing matches.' : `${shown} of ${items.length} ${items.length === 1 ? 'entry' : 'entries'}`;
+  const q = filterBox?.value.trim() ?? '';
+  count.textContent = !ws.length ? ''
+    : shown === 0 ? `Nothing in ${TITLES[docked]} has “${q}”. Try one word, or clear the filter.`
+    : `${shown} of ${items.length} ${items.length === 1 ? 'entry' : 'entries'}`;
   mark(panel, ws);
 }
 
@@ -191,12 +229,12 @@ function mark(panel: HTMLElement, ws: string[]) {
   const walk = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n && ranges.length < 500; n = walk.nextNode()) {
     if ((n.parentElement as HTMLElement | null)?.closest('[hidden], summary')) continue;
-    const t = (n.textContent ?? '').toLowerCase();
+    const t = n.textContent ?? '';
     for (const w of ws) {
-      for (let i = t.indexOf(w); i !== -1; i = t.indexOf(w, i + w.length)) {
+      for (const m of t.matchAll(wordStart(w) as RegExp)) {
         const r = new Range();
-        r.setStart(n, i);
-        r.setEnd(n, i + w.length);
+        r.setStart(n, m.index ?? 0);
+        r.setEnd(n, (m.index ?? 0) + m[0].length);
         ranges.push(r);
       }
     }
@@ -231,5 +269,11 @@ export function initBeside() {
     else if (d.dockTab === 'reference' || d.dockTab === 'habits') openDock(d.dockTab);
     else if (d.dockWide !== undefined) toggleWide(btn);
     else if (d.dockClose !== undefined) closeDock();
+  });
+  document.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('[data-jump-to]');
+    if (!a) return;
+    e.preventDefault();
+    jump(a.dataset.jumpTo ?? '');
   });
 }

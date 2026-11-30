@@ -95,16 +95,22 @@ light and dark both.
 ### Direction
 
 A run sheet on a desk. The person works with another window open beside
-this one (her site builder, her footage folder) and glances back. The page
-answers at a glance: where she is, the next small thing, how much is left,
-and where to go if this one is not for today. Calm, ordered, a little
-warm; never busy. Nothing ever shows every step at once.
+this one (her site builder, her footage folder), so the page is most often
+half a screen wide, and she glances back. Without scrolling, at half width
+as much as full, it answers: where she is, the next small thing, how much
+is left here, and where to go if this one is not for today. Calm, ordered,
+a little warm; never busy. Nothing ever shows every step at once, and the
+whole list's size is never the first thing she sees.
 
 The mark's three stripes each carry one meaning on this page and nowhere
-else: rust is "this one" (the stop she is at, the step she is on, the next
-sitting), slate is "settled" (road travelled, stages done, ticks in
-browse), mustard is "found" (words a search matched, always under ink).
-Ink does the work.
+else: rust is "this one" (the stop she is at and the step she is on, and
+nothing else), slate is "settled" (road travelled, stages done, ticks in
+browse, the saved dot), mustard is "found" (words a search matched, always
+under ink). Ink does the work, including every link, hover, focus ring,
+chosen tab and warning.
+
+Words: the house calls a block of work a "sitting"; she never reads that
+word. Visible text says "piece" where a noun is needed, or "this one".
 
 ### Tokens
 
@@ -115,13 +121,14 @@ Defined on `.cl`:
 | `--sheet` / `--sheet-inset` | site bg / surface-alt | the page; code blocks |
 | `--sheet-hover` / `--sheet-press` | ink at 4% / 8% over the sheet | row hover, press |
 | `--ink` / `--ink-soft` / `--ink-note` / `--ink-faint` | ink, 80% ink, muted, control border | work, support, margin notes, out of play |
-| `--rule-faint` / `--rule` / `--rule-firm` / `--rule-ink` | border at 60%, border, ink at 24%, ink | step rows, section rules, ahead track, table heads |
-| `--control-*` | ground, hover, press, edge, edge-hover, focus | every button and field |
+| `--rule-faint` / `--rule` / `--rule-firm` / `--rule-ink` | border at 60%, border, ink at 24%, ink | step rows, section rules, link underlines and table heads, warnings |
+| `--control-*` | ground, hover, press, edge, edge-hover | every button and field |
 | `--control-chosen` / `--chosen-under` / `--chosen-beside` | pressed-in ground with a 3px ink rule | a chosen filter or time slot |
 | `--this-one` / `--settled` / `--found` | rust / slate / mustard | the three meanings above |
 | `--track` / `--stop` | 2px / 0.875rem | the road's line and stops |
-| `--measure` | 40rem | reading measure; tables and code may run wider |
-| `--road-w` / `--beside-w` | clamp 15 to 18rem / 18 to 22rem | the desk's side columns |
+| `--measure` | 40rem | reading measure |
+| `--sit-w` | measure plus two gutters | the sitting's grid track: never wider |
+| `--road-w` / `--beside-w` | clamp 15 to 18rem / 15 to 17rem (16rem on a desk) | the rail; the beside column's least width |
 | `--r-control` / `--r-sheet` | 6px / site radius | controls / panels that float |
 
 Spacing on the site's `--space-*` steps; `--row-y` (0.75rem) for step and
@@ -133,46 +140,87 @@ all-caps eyebrows.
 
 ### Layout
 
-- At 1180px and wider: road (sticky) | sitting | beside (sticky).
-- From 960px: road as a rail | sitting, with the beside column folded
-  under the sitting.
-- Below 960px: the road lies across the top as a strip; one column.
+Three layouts, each its own, not one squeezed:
+
+- Under 42.5em (680px), a phone: the road as a strip on top (name and
+  More, the saved line, the stage line, the stops as marks only), the
+  sitting, then the beside column ruled off under it with Up next folded
+  into "Not this one today".
+- From 42.5em, half a screen: the road as a strip across the top (name,
+  saved line and More; the stage line; the stops with title and count,
+  and Whole list at the strip's end), then two columns: the sitting in a
+  track of `--sit-w`, and a sticky beside column (`--beside-w` to 1fr)
+  with the time slots, three Up next rows and Also open. The dock opens
+  in that column and takes a larger share.
+- From 73.75em (1180px), a desk: road rail | sitting | beside. The
+  sitting's track never grows past `--sit-w`; the slack goes to the beside
+  column (its run list caps at 24rem, the dock takes all of it) and, past
+  100rem, to the page's own margins. The three column tops share one line.
+
+Tables and paste-in code stay inside the sitting's column and scroll
+inside themselves; the page never scrolls sideways.
 
 ### Patterns
 
-- **Road** (`Road.astro`, `.road`, `.stops`): the stages as one route.
-  Each stop is a button that opens browse at that stage; a mark on the
-  track (filled slate done, slate ring begun, rust ring with a dot here,
-  hollow ahead), the stage name, "3 of 21" and its time left. Solid slate
-  track behind finished stages, dashed ahead. The head carries the count,
-  "Today: n steps" (hidden at zero) and the saved line; the whole list's
-  time sits quietly at the foot, never at the top. Vertical as a rail,
-  horizontal as a strip.
+- **Road** (`Road.astro`, a `<header>` holding the h1, the saved line and
+  `<nav aria-label="Stages">`): the stages as one route. Each stop is a
+  button that opens browse at that stage (its title says so); a mark on
+  the track (filled slate done, slate ring begun, rust ring with a dot
+  here, hollow ahead), the stage name and "3 of 21". The head leads with
+  the stage line, "Cleanup sprint: 0 of 21 done, about 5 h": hours appear
+  for the current stage only. The whole list's count and time wait behind
+  "Whole list" at the route's foot, closed by default and remembered per
+  device. "Today: n steps" shows beside the stage line once above zero.
+- **More** (`.more`): below the desk the tools (Browse all, Reference,
+  Ongoing habits, the client's links, Copy a link back to this one,
+  Keyboard shortcuts) fold behind one bordered More button; Escape or a
+  click elsewhere folds them. On the rail they are a plain list at its
+  foot.
 - **Sitting** (`Sitting.astro`): a sticky head with the stage, the title
   and the tally ("2 of 5" over "10 min left") in a column of its own. The
   step she is on carries a rust mark in the margin, the same rust as her
-  stop. Ticked steps go to `--ink-note`, never struck through. Previous
-  and next close the sitting as two named halves.
+  stop. Ticked steps go to `--ink-note`, never struck through. The last
+  step has no rule; the foot's rule closes the list.
+- **Foot**: Previous and Next, quiet and in ink, as two named halves; one
+  alone spans the row from the left, its title cut with an ellipsis and
+  given whole in `title`. Then "Stuck on a step?".
+- **Stuck?**: one panel for every "Stuck?" (each step's, and the foot's),
+  moved under whichever asked; the subject is "{title}: {step's first
+  line}" or the title alone, cut to 120 characters (`help.mjs`). The
+  per-step button is visible at rest on the current step and on touch,
+  elsewhere on hover or focus; it is named "Stuck on this step" and
+  described by the step's own text, never a copy of it.
 - **Run rows** (`.run-row`, browse results): what on the left, minutes in
   a right-hand column, where underneath. Used for Up next, Also open and
   browse; reuse them for any short list of things to open.
-- **Beside** (`Beside.astro`): the four time slots, Up next (five, in
-  suggested order, carrying on from the top), Also open. Narrower, Up
-  next folds back into "Not this one today".
+- **Beside** (`Beside.astro`): the four time slots, Up next (five on a
+  desk, three narrower, in suggested order), Also open.
 - **Dock** (`.dock`): Reference and Ongoing habits open in the beside
-  column on a desk, with tabs, a filter that hides down to a table row
-  and marks matches, a Widen/Narrow toggle that gives the dock the larger
-  share, and Close. Narrower, the same panels sit folded at the foot.
-- **Copyable** (`code.copyable`): an inline value copies on click or
-  Enter and says "Copied"; it only looks pressable when pointed at or
-  focused.
+  column from half a screen up, with tabs (region named after the open
+  one), a filter that hides down to a table row and marks matches, a Jump
+  to list of entry titles, a Widen/Narrow toggle and Close. It opens at
+  its top. Entries are landing places: a firm rule above a `--step-1`
+  title. On a phone the panels sit folded at the foot of the page.
+- **Copyable** (`code.copyable`): a dotted `--rule-firm` underline at
+  rest and "Click to copy" as its title; it copies on click, Enter or
+  Space and says "Copied".
+- **Search**: a word matches where a word of the text starts with it
+  (`wordStart` in `filter.mjs`), in browse, its snippets and the dock's
+  filter alike.
 
 ### Rules
 
-- Rust only for the current thing or the next sitting. Secondary links
-  are ink with a firm underline and turn rust on hover.
-- Every control has hover, active, focus-visible and disabled states.
+- Rust only for the current stop and the current step. Links are ink with
+  a `--rule-firm` underline; hover underlines in ink. Warnings ("Not
+  saved", the status line) are an ink rule with bold text.
+- Every control has hover, active, focus-visible and disabled states; the
+  focus ring is the same ink double ring everywhere, fields included.
+- Keys: Space and the arrows are never the page's except on a step's box;
+  `j`/`k`/`x`/`n`/`p`/`b`/`r`/`/`/`?` can be turned off in the ? sheet
+  (remembered per device), leaving only Escape.
 - Motion only in answer to her, 300ms or less, none under reduced motion.
 - Sticky regions never cover the step she is on: the sitting head sets
   `--head-h`, which drives `scroll-padding-top` and each row's
   `scroll-margin-top`.
+- Empty and end states say what happened and what to do next in one
+  plain sentence.

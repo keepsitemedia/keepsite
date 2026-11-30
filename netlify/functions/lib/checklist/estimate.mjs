@@ -57,3 +57,14 @@ export function totalLabel(minutes) {
   const left = leftLabel(minutes);
   return left === 'Done' ? 'Nothing left to do.' : `In all, ${left.replace(/ left$/, '')} of work left.`;
 }
+
+/**
+ * The head of the road: the stage she is in, how many of its pieces are
+ * done, and its time left. "Cleanup sprint: 0 of 21 done, about 5 h".
+ */
+export function stageLine(title, done, total, minutes) {
+  const left = leftLabel(minutes);
+  if (total > 0 && done >= total) return `${title}: all ${total} done`;
+  const time = left === 'Done' ? '' : `, ${left.replace(/ left$/, '')}`;
+  return `${title}: ${done} of ${total} done${time}`;
+}

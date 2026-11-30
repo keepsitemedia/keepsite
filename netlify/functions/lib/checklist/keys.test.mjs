@@ -46,7 +46,8 @@ test('nothing but Escape fires while she is typing in a field', () => {
 });
 
 test('Escape closes the innermost open thing, one at a time', () => {
-  assert.equal(act('Escape', { sheet: true, help: true, browse: true, dock: true }), 'close-sheet');
+  assert.equal(act('Escape', { sheet: true, menu: true, help: true, browse: true, dock: true }), 'close-sheet');
+  assert.equal(act('Escape', { menu: true, help: true, browse: true, dock: true }), 'close-menu');
   assert.equal(act('Escape', { help: true, browse: true, dock: true }), 'close-help');
   assert.equal(act('Escape', { browse: true, dock: true }), 'close-browse');
   assert.equal(act('Escape', { dock: true }), 'close-dock');

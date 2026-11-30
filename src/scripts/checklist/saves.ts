@@ -3,8 +3,8 @@
 // and the "All saved" line, which reads the same facts the message does.
 import { saveQueue, timeoutSignal, disagreeing, nextStatus } from '../../../netlify/functions/lib/checklist/save-queue.mjs';
 import { savedState } from '../../../netlify/functions/lib/checklist/saved.mjs';
-import { page, one, render, onRender, stateOf, view, nextOf, type Meta, type Reply } from './state';
-import { showAfter, hideAfter, stepDone } from './sitting';
+import { page, one, render, onRender, stateOf, view, nextOf, has, type Meta, type Reply } from './state';
+import { showAfter, hideAfter, stepDone, forgetStep } from './sitting';
 
 const SAVE_FAILED = "Couldn't save. Check your connection and tap again.";
 const STALE = 'This checklist was updated. Reload the page.';
@@ -140,6 +140,9 @@ export async function tick(box: HTMLInputElement) {
   if (!value && m?.id === page.current) hideAfter();
   if (value) stepDone(id);
   const saved = await save(page.pendingSteps, id, value, { id, done: value });
+  // The tick did not hold and nothing newer is on its way: the marker that
+  // moved past it comes back to the first step not ticked.
+  if (!saved && value && m && !page.pendingSteps.has(id) && !has(view().steps, id)) { forgetStep(m.id); render(); }
   // Done is what the server holds, not what is still in flight: a second
   // quick tick that later fails must not have announced it.
   if (saved && value && m && m.id === page.current && stateOf(m, page.progress) === 'done') showAfter(m, true);
@@ -190,8 +193,8 @@ function drawSaved() {
     now: Date.now(),
   });
   savedEl.dataset.kind = s.kind;
-  one('[data-saved-text]', savedEl)!.textContent = s.detail ? `${s.text},` : s.text;
-  one('[data-saved-when]', savedEl)!.textContent = s.detail;
+  // One run of text, so the comma sits against its word.
+  one('[data-saved-text]', savedEl)!.textContent = s.detail ? `${s.text}, ${s.detail}` : s.text;
 }
 
 // Copying -------------------------------------------------------------
@@ -233,7 +236,8 @@ export function initSaves() {
   heardAt = Date.now();
   addEventListener('online', () => { drawSaved(); poll(); });
   addEventListener('offline', drawSaved);
-  setInterval(drawSaved, 30_000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+  // "Checked n min ago" moves on while she looks; a hidden tab waits.
+  setInterval(() => { if (!document.hidden) drawSaved(); }, 30_000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { drawSaved(); poll(); } });
   setInterval(() => { if (!document.hidden) poll(); }, POLL_MS);
 }

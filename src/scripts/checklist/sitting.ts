@@ -2,6 +2,7 @@
 // the way to the sittings either side, and the small helps around the
 // steps (copy a value, ask about a step, copy a link to the sitting).
 import { neighbours } from '../../../netlify/functions/lib/checklist/order.mjs';
+import { helpSubject } from '../../../netlify/functions/lib/checklist/help.mjs';
 import { sittingLeft, leftLabel } from '../../../netlify/functions/lib/checklist/estimate.mjs';
 import { page, one, all, render, onRender, view, has, stateOf, stateById, nextOf, type Meta } from './state';
 import { copyText, say } from './saves';
@@ -35,6 +36,20 @@ export function stepDone(id: string) {
   const next = [...ids.slice(at + 1), ...ids.slice(0, at)].find((s) => s !== id && !has(p.steps, s));
   if (next) chosenStep.set(m.id, next);
   else chosenStep.delete(m.id);
+}
+
+/** After a save that failed: the box went back, so the step is hers again. */
+export function forgetStep(sittingId: string) {
+  chosenStep.delete(sittingId);
+}
+
+/** The sitting named in the address, or null; a malformed one is no name. */
+export function hashId(): string | null {
+  try {
+    return decodeURIComponent(location.hash.slice(1)) || null;
+  } catch {
+    return null;
+  }
 }
 
 const boxOf = (stepId: string) => one<HTMLInputElement>(`input[data-step="${CSS.escape(stepId)}"]`);
@@ -156,10 +171,6 @@ function drawSitting() {
 
   one<HTMLElement>('[data-foot]')!.hidden = page.current === null;
   one<HTMLElement>('[data-all-done]')!.hidden = nextOf(p) !== null;
-  const help = one<HTMLAnchorElement>('[data-help]');
-  const cur = page.current ? page.byId.get(page.current) : null;
-  if (help && cur) help.href = `mailto:${help.dataset.email}?subject=${encodeURIComponent(cur.title)}`;
-
   // Previous and next, named, with their minutes.
   const n = neighbours(page.order, page.current, stateById(p)) as { prev: string | null; next: string | null };
   for (const dir of ['prev', 'next'] as const) {
@@ -168,6 +179,7 @@ function drawSitting() {
     btn.hidden = !to;
     if (!to) continue;
     btn.dataset.target = to.id;
+    btn.title = to.title;
     one('[data-go-title]', btn)!.textContent = to.title;
     one('[data-go-min]', btn)!.textContent = `${minLeft(to)} min`;
   }
@@ -223,7 +235,7 @@ function markCopyable() {
     code.classList.add('copyable');
     code.tabIndex = 0;
     code.setAttribute('role', 'button');
-    code.setAttribute('aria-label', `Copy ${code.textContent ?? ''}`);
+    code.title = 'Click to copy';
   }
 }
 
@@ -241,15 +253,25 @@ export function closeHelp(refocus = false) {
   helpFor = null;
 }
 
+// The step's words as she reads them, from the page: its first block.
+function stepWords(stepId: string) {
+  const text = stepId ? document.getElementById(`step-${stepId}-text`) : null;
+  return (text?.firstElementChild ?? text)?.textContent ?? '';
+}
+
+// Every "Stuck?" (a step's own, or the one at the sitting's foot) opens
+// the same panel and writes the same subject: the sitting, then the step
+// if one was chosen.
 function openHelp(btn: HTMLButtonElement) {
   if (helpFor === btn) return closeHelp(true);
   closeHelp();
-  const m = page.byId.get(btn.closest<HTMLElement>('article.sitting')?.dataset.sitting ?? '');
-  const line = (btn.dataset.stepHelp ?? '').slice(0, 120);
+  const m = page.current ? page.byId.get(page.current) : null;
+  const subject = helpSubject(m?.title ?? '', stepWords(btn.dataset.stepHelp ?? '')) as string;
   const mail = one<HTMLAnchorElement>('[data-help-mail]', helpPanel)!;
   const email = one<HTMLElement>('[data-help-copy]', helpPanel)!.dataset.email ?? '';
-  mail.href = `mailto:${email}?subject=${encodeURIComponent(`${m?.title ?? 'Checklist'}: ${line}`)}`;
-  btn.after(helpPanel);
+  mail.href = `mailto:${email}?subject=${encodeURIComponent(subject)}`;
+  // Under a step, after the step; at the foot, after its line.
+  (btn.closest('.foot-help') ?? btn).after(helpPanel);
   helpPanel.hidden = false;
   btn.setAttribute('aria-expanded', 'true');
   helpFor = btn;
@@ -295,11 +317,11 @@ export function initSitting() {
     else if (d.goSuggested !== undefined) { const n = nextOf(view()); if (n) openSitting(n.id); }
     else if (btn.classList.contains('copy')) copyCode(btn);
     else if (d.stepHelp !== undefined) openHelp(btn);
-    else if (d.helpCopy !== undefined) copyText(d.email ?? '', one('[data-help-panel] .select')!, () => flash(btn, 'Copied'));
+    else if (d.helpCopy !== undefined) copyText(d.email ?? '', one('[data-help-address]')!, () => flash(btn, 'Copied'));
     else if (d.copyLink !== undefined) copyLink(btn);
     else if (d.welcomeClose !== undefined) {
       one<HTMLElement>('[data-welcome]')!.hidden = true;
-      if (page.current) one<HTMLElement>('h3', page.byId.get(page.current)!.el)?.focus();
+      if (page.current) one<HTMLElement>('h3', page.byId.get(page.current)!.el)?.focus({ preventScroll: true });
     }
   });
 
@@ -331,7 +353,7 @@ export function initSitting() {
 
   // A link pasted into this tab's address bar.
   addEventListener('hashchange', () => {
-    const id = decodeURIComponent(location.hash.slice(1));
+    const id = hashId();
     if (id && id !== page.current) openSitting(id, { how: 'link' });
   });
 }

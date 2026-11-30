@@ -1,5 +1,5 @@
 ---
-import { block, inline, plain } from './markdown.mjs';
+import { block, inline } from './markdown.mjs';
 import { sittingLeft, leftLabel } from '../../../netlify/functions/lib/checklist/estimate.mjs';
 
 interface Props {
@@ -20,7 +20,6 @@ const done = steps.filter((st) => ticked.has(st.id)).length;
 const left = skipped ? 'Skipped' : leftLabel(sittingLeft(s, progress));
 // The first unticked step is where she is; the page script moves it.
 const here = skipped ? null : steps.find((st) => !ticked.has(st.id))?.id ?? null;
-const firstLine = (text: unknown) => plain(String(text ?? '').split(/\n\s*\n/)[0]);
 ---
 <article
   class="sitting"
@@ -63,11 +62,13 @@ const firstLine = (text: unknown) => plain(String(text ?? '').split(/\n\s*\n/)[0
           <input type="checkbox" id={`step-${st.id}`} data-step={st.id} value={st.id} autocomplete="off" checked={ticked.has(st.id)} aria-labelledby={`step-${st.id}-text`} />
           <div class="step-text md" id={`step-${st.id}-text`} set:html={block(st.text)} />
         </div>
-        <button type="button" class="step-help" data-step-help={firstLine(st.text)} aria-expanded="false" aria-label={`Stuck on: ${firstLine(st.text)}`}>Stuck?</button>
+        {/* Named once, described by the step's own text: the words are
+            never repeated in an attribute. */}
+        <button type="button" class="step-help" data-step-help={st.id} aria-expanded="false" aria-label="Stuck on this step" aria-describedby={`step-${st.id}-text`}>Stuck?</button>
         {st.code && (
           <div class="code">
-            <pre tabindex="0"><code>{st.code}</code></pre>
-            <button type="button" class="copy" aria-label={`Copy the text for: ${firstLine(st.text)}`}>Copy</button>
+            <pre tabindex="0" aria-label="Text to paste"><code>{st.code}</code></pre>
+            <button type="button" class="copy" aria-describedby={`step-${st.id}-text`}>Copy</button>
           </div>
         )}
       </li>

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sittingLeft, stageLeft, overallLeft, leftLabel, todayCount, totalLabel } from './estimate.mjs';
+import { sittingLeft, stageLeft, overallLeft, leftLabel, todayCount, totalLabel, stageLine } from './estimate.mjs';
 
 const sk = (id, minutes, steps, extra = {}) => ({
   id, minutes, alongside: false, skippable: false, waitsOn: [],
@@ -99,4 +99,11 @@ test('the whole-list line reads as a sentence, and says when nothing is left', (
   assert.equal(totalLabel(3060), 'In all, about 51 h of work left.');
   assert.equal(totalLabel(20), 'In all, 20 min of work left.');
   assert.equal(totalLabel(0), 'Nothing left to do.');
+});
+
+test('the stage line leads with the stage, its count and its time', () => {
+  assert.equal(stageLine('Cleanup sprint', 0, 21, 290), 'Cleanup sprint: 0 of 21 done, about 5 h');
+  assert.equal(stageLine('Tracking', 2, 6, 25), 'Tracking: 2 of 6 done, 25 min');
+  assert.equal(stageLine('Tracking', 6, 6, 0), 'Tracking: all 6 done');
+  assert.equal(stageLine('Waiting', 0, 3, 0), 'Waiting: 0 of 3 done');
 });

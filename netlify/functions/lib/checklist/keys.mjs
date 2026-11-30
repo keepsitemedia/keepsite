@@ -32,6 +32,7 @@ export function keyAction(ev, ctx) {
 
   if (ev.key === 'Escape') {
     if (ctx.sheet) return 'close-sheet';
+    if (ctx.menu) return 'close-menu';
     if (ctx.help) return 'close-help';
     if (ctx.browse) return 'close-browse';
     if (ctx.dock) return 'close-dock';
