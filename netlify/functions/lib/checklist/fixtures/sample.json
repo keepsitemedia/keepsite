@@ -1,0 +1,140 @@
+{
+  "slug": "sample-bakery",
+  "name": "Sample Bakery",
+  "helpEmail": "help@example.com",
+  "sharedLinks": [
+    {
+      "label": "Sample Bakery site",
+      "url": "https://example.com"
+    }
+  ],
+  "reference": [
+    {
+      "id": "ref-glossary",
+      "title": "Glossary",
+      "body": "**Sitting**: one block of work."
+    }
+  ],
+  "habits": [
+    {
+      "id": "hab-monthly",
+      "title": "Monthly check",
+      "body": "Review last month's orders."
+    }
+  ],
+  "stages": [
+    {
+      "id": "st-cleanup",
+      "title": "Cleanup sprint",
+      "sittings": [
+        {
+          "id": "si-first",
+          "title": "Footer and menu",
+          "minutes": 15,
+          "alongside": false,
+          "skippable": false,
+          "haveReady": [
+            "Your portal URL"
+          ],
+          "context": "Start here.",
+          "steps": [
+            {
+              "id": "s-footer",
+              "text": "Add the hours to the footer."
+            },
+            {
+              "id": "s-menu",
+              "text": "Reorder the menu."
+            }
+          ]
+        },
+        {
+          "id": "si-photos",
+          "title": "Gather photos",
+          "minutes": 30,
+          "alongside": true,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-photos",
+              "text": "Collect ten product photos."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "st-listings",
+      "title": "Listings",
+      "sittings": [
+        {
+          "id": "si-verify",
+          "title": "Verify your listing",
+          "minutes": 10,
+          "alongside": false,
+          "skippable": true,
+          "steps": [
+            {
+              "id": "s-claim",
+              "text": "Claim the listing."
+            },
+            {
+              "id": "s-postcard",
+              "text": "Enter the postcard code."
+            }
+          ]
+        },
+        {
+          "id": "si-hours",
+          "title": "Update listing hours",
+          "minutes": 10,
+          "alongside": false,
+          "skippable": false,
+          "waitsOn": [
+            "si-verify"
+          ],
+          "waitsNote": "Waits for the listing to be verified.",
+          "steps": [
+            {
+              "id": "s-hours",
+              "text": "Copy the hours into the listing.",
+              "code": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "st-launch",
+      "title": "Launch",
+      "sittings": [
+        {
+          "id": "si-review",
+          "title": "Final read-through",
+          "minutes": 20,
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-read",
+              "text": "Read every page once."
+            }
+          ]
+        },
+        {
+          "id": "si-announce",
+          "title": "Announce it",
+          "minutes": 15,
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-post",
+              "text": "Post the announcement."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
