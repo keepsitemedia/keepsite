@@ -216,19 +216,22 @@ Client content must never be committed to this repository, which is public. Keep
 |---|---|
 | `alongside` | Takes the sitting out of the main line: it is listed separately and never offered as the next sitting. |
 | `skippable` | Lets the client mark the whole sitting as not applicable. |
-| `skipLabel` | The wording of that skip control. |
+| `skipLabel` | The wording of that skip control. Needs `skippable: true`. |
 | `waitsOn` | A list of sitting ids that must finish first. Needs a `waitsNote`. |
 | `waitsNote` | The note shown while the sitting waits. |
 | `where` | Where the work happens, such as "Google profile". |
 | `kind` | The type of work, such as "Photos and alt text". |
 | `haveReady` | A list of things to have to hand before starting. |
-| `context` | A paragraph of background shown above the steps. |
+| `context` | Background shown above the steps, in Markdown. |
 
 ### Commands
 
 ```bash
 # Print the client's link and 4-digit PIN. Needs only the secret.
 KEEPSITE_TOKEN_SECRET=... node scripts/checklist.mjs link sample-bakery
+
+# The same link on a deploy preview (the host must start with https://).
+KEEPSITE_TOKEN_SECRET=... node scripts/checklist.mjs link sample-bakery --host https://deploy-preview-12--SITE.netlify.app
 
 # Validate a content file without uploading. Needs no credentials.
 node scripts/checklist.mjs push --check ../sample-bakery/checklist.json
@@ -239,7 +242,7 @@ NETLIFY_SITE_ID=... NETLIFY_AUTH_TOKEN=... node scripts/checklist.mjs push ../sa
 # Read progress: JSON on stdout, a one-line summary on stderr.
 NETLIFY_SITE_ID=... NETLIFY_AUTH_TOKEN=... node scripts/checklist.mjs pull sample-bakery
 
-# Clear progress and the PIN lock. Without --yes it only says what it would clear.
+# Clear progress and every PIN lock window. Without --yes it only says what it would clear.
 NETLIFY_SITE_ID=... NETLIFY_AUTH_TOKEN=... node scripts/checklist.mjs reset sample-bakery --yes
 ```
 
