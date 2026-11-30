@@ -353,7 +353,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 }
 .tool:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
 .tool:active { text-decoration-thickness: 2px; }
-@media (pointer: coarse) { .tool { min-height: 44px; } .tool-keys { display: none; } }
+@media (pointer: coarse) { .tool { min-height: 44px; } }
 
 /* The stops along one line, each under its mark. */
 .stops { list-style: none; display: flex; margin: 0; padding: 0; overflow-x: auto; }

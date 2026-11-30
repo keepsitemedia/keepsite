@@ -80,7 +80,7 @@ const line = headLine(at === -1 ? null : {
       {hasHabits && <li><button type="button" class="tool" data-dock-open="habits">Ongoing habits</button></li>}
       {sharedLinks.map((l) => <li><a class="tool" href={l.url} target="_blank" rel="noopener noreferrer">{l.label || l.url}</a></li>)}
       <li><button type="button" class="tool" data-copy-link>Copy a link back to this one</button></li>
-      <li class="tool-keys"><button type="button" class="tool" data-sheet-open aria-haspopup="dialog">Keyboard shortcuts</button></li>
+      <li><button type="button" class="tool" data-sheet-open aria-haspopup="dialog">Keyboard shortcuts</button></li>
     </ul>
   </div>
 </header>
