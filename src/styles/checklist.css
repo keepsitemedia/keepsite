@@ -936,7 +936,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .queue-back { margin: 0 0 var(--space-1); font-size: var(--step--1); }
 .queue-back .link-btn { min-height: 0; }
 .run-now { grid-column: 1 / -1; color: var(--ink); font-size: 0.8125rem; font-weight: 700; }
-.queue-more .link-btn + .link-btn { margin-left: var(--space-2); }
+.queue-more [data-fit-all]:not([hidden]) + .link-btn { margin-left: var(--space-2); }
 .fit-answer { margin: var(--space-1) 0 0; font-size: var(--step--1); color: var(--ink-soft); max-width: 22rem; }
 /* One line under a heading, saying what the control does: small, quiet,
    never a box. */
