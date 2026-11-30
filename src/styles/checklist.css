@@ -469,7 +469,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   }
   /* Numbered marks alone would need explaining: one line names her stage. */
   .plan-hint, .stage-summary, .stops { display: none; }
-  .stage-now { display: block; }
+  .stage-now:not([hidden]) { display: block; }
   .road-name { font-size: var(--step-1); }
   .saved { justify-content: flex-start; text-align: left; }
 }
@@ -662,7 +662,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 /* Said once above the steps of a task that has any copyable value. */
 .copy-hint { max-width: var(--measure); margin: 0 0 var(--space-1); color: var(--ink-note); font-size: 0.8125rem; }
 .copy-tap { display: none; }
-@media (hover: none), (any-pointer: coarse) {
+@media (hover: none) and (pointer: coarse) {
   .copy-click { display: none; }
   .copy-tap { display: inline; }
 }
@@ -1154,6 +1154,8 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .facets { margin-bottom: var(--space-2); padding-bottom: var(--space-1); border-bottom: 1px solid var(--rule); }
 .selects { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0 var(--space-2); align-items: start; }
 .browse-search, .status-group, .order-field { grid-column: span 2; }
+/* On a phone a column is too narrow for "15 minutes or less". */
+@media (max-width: 42.49em) { .time-field { grid-column: 1 / -1; } }
 .browse .field input, .browse .field select { font-size: max(16px, var(--step--1)); }
 .find-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); }
 .find-head .cue { margin: 0 0 var(--space-1); }
