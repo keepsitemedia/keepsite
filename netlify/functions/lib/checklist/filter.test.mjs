@@ -40,6 +40,16 @@ test('q matches when every word appears in text, any case, any order', () => {
   assert.equal(matchSitting(x, 'open', f({ q: '   ' })), true);
 });
 
+test('a query word matches at the start of a word only, as the snippet marks it', () => {
+  const x = s('a', { text: 'salted rim\nwrite the alt text. e-mail the café' });
+  assert.equal(matchSitting(x, 'open', f({ q: 'alt' })), true, 'alt text');
+  assert.equal(matchSitting(s('b', { text: 'salted rim' }), 'open', f({ q: 'alt' })), false, 'not inside Salted');
+  assert.equal(matchSitting(x, 'open', f({ q: 'mail' })), true, 'after a hyphen');
+  assert.equal(matchSitting(x, 'open', f({ q: 'caf' })), true, 'any script');
+  assert.equal(matchSitting(x, 'open', f({ q: 'ext' })), false);
+  assert.equal(matchSitting(s('c', { text: 'price (£40)' }), 'open', f({ q: '(£4' })), true, 'symbols are matched as typed');
+});
+
 test('two filters combine with and', () => {
   const x = s('a', { where: 'Home page', minutes: 30 });
   assert.equal(matchSitting(x, 'open', f({ where: 'Home page', status: 'todo' })), true);

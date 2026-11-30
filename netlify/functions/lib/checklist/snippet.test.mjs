@@ -63,13 +63,19 @@ test('a markdown link in the step is searched by its words, not its address', ()
   assert.equal(snippet(['See [the page](https://example.com/zebra).'], 'zebra'), null);
 });
 
-test('a step holding the word as a word beats one holding it inside another word', () => {
+test('a word matches at the start of a word, never inside one', () => {
   const r = snippet(['Salted Rim and other drinks.', 'Write the alt text for each photo.'], 'alt');
   assert.equal(r.step, 1);
   assert.deepEqual(marked(r), ['alt']);
+  assert.equal(snippet(['Salted Rim.'], 'alt'), null, 'inside a word is no match');
 });
 
-test('inside a word still counts when nothing holds it whole', () => {
-  const r = snippet(['Salted Rim.'], 'alt');
-  assert.equal(r.step, 0);
+test('the start of a word is the start of a longer word too, and is marked as typed', () => {
+  const r = snippet(['Photograph the Alt-tags and the menu.'], 'alt photo');
+  assert.deepEqual(marked(r), ['Photo', 'Alt']);
+});
+
+test('the step with the most query words is quoted', () => {
+  const r = snippet(['Footer only.', 'Footer and the TikTok link.'], 'footer tiktok');
+  assert.equal(r.step, 1);
 });

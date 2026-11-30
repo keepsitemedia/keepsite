@@ -1,5 +1,7 @@
 // The one line of a matching step that browse shows under a result. Runs in
-// the browser as well as under node --test, so it imports nothing.
+// the browser as well as under node --test; it imports only filter.mjs,
+// whose word rule it shares.
+import { wordStart } from './filter.mjs';
 
 // Enough markdown to read a step as a sentence: emphasis, code ticks,
 // links (their words, not their address), list and heading markers, table
@@ -18,12 +20,12 @@ export function plainText(src) {
 
 const words = (q) => [...new Set(String(q ?? '').toLowerCase().split(/\s+/).filter(Boolean))];
 
-// Every place any word occurs, merged where they touch or overlap.
+// Every place a word of the text starts with a query word, merged where
+// they touch or overlap: the same rule browse matches by.
 function findMarks(text, ws) {
-  const lower = text.toLowerCase();
   const spans = [];
   for (const w of ws) {
-    for (let i = lower.indexOf(w); i !== -1; i = lower.indexOf(w, i + w.length)) spans.push([i, i + w.length]);
+    for (const m of text.matchAll(wordStart(w))) spans.push([m.index, m.index + m[0].length]);
   }
   spans.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
   const out = [];
@@ -43,22 +45,16 @@ function findMarks(text, ws) {
  * @returns {{ step: number, text: string, marks: [number, number][] } | null}
  */
 export function snippet(steps, q, { width = 90, skip = [] } = {}) {
-  const all = words(q);
-  const need = all.filter((w) => !skip.includes(w));
+  const need = words(q).filter((w) => !skip.includes(w));
   if (need.length === 0) return null;
-  // Browse matches inside words ("alt" finds "Salted"), but a step that
-  // holds the word as a word is the one worth quoting.
-  const starts = need.map((w) => new RegExp(`(?:^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu'));
   const texts = (Array.isArray(steps) ? steps : []).map(plainText);
-  const whole = texts.map((t) => starts.filter((re) => re.test(t)).length);
-  const best = Math.max(0, ...whole);
-  const step = best > 0 ? whole.indexOf(best) : texts.findIndex((t) => need.some((w) => t.toLowerCase().includes(w)));
-  if (step === -1) return null;
+  // The step holding the most query words wins; the first, on a tie.
+  const held = texts.map((t) => need.filter((w) => wordStart(w).test(t)).length);
+  const best = Math.max(0, ...held);
+  if (best === 0) return null;
+  const step = held.indexOf(best);
   const full = texts[step];
-  const lower = full.toLowerCase();
-  const wordAt = starts.map((re, i) => { const m = re.exec(full); return m ? m.index + m[0].length - need[i].length : -1; });
-  const at = (best > 0 ? wordAt : need.map((w) => lower.indexOf(w))).filter((i) => i !== -1);
-  const first = Math.min(...at);
+  const first = Math.min(...findMarks(full, need).map(([a]) => a));
   let start = 0;
   let end = full.length;
   if (full.length > width) {

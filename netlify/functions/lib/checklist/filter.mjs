@@ -3,6 +3,15 @@
 
 const words = (q) => String(q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
 
+const ESC = /[.*+?^${}()|[\]\\]/g;
+/**
+ * A query word matches where a word of the text starts with it: "alt"
+ * finds "alt text" and "Alt-tag", never "Salted". Letters and digits of
+ * any script count as inside a word. Shared with the snippet, so what
+ * browse finds is what it marks.
+ */
+export const wordStart = (w) => new RegExp(`(?<![\\p{L}\\p{N}])${w.replace(ESC, '\\$&')}`, 'giu');
+
 const STATUS = {
   todo: ['open', 'waiting'],
   done: ['done', 'skipped'],
@@ -17,7 +26,7 @@ export function matchSitting(sitting, state, filters) {
   if (f.stage != null && sitting.stage !== f.stage) return false;
   if (f.maxMinutes != null && !(sitting.minutes <= f.maxMinutes)) return false;
   const text = String(sitting.text ?? '');
-  return words(f.q).every((w) => text.includes(w));
+  return words(f.q).every((w) => wordStart(w).test(text));
 }
 
 // Array.prototype.sort is stable, so equal minutes keep document order.
