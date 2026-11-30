@@ -1,18 +1,18 @@
 // The beside column: how long she has, the short queue, what runs
 // alongside, and the reference docked next to the sitting on a desk.
-import { upNext, fitSitting } from '../../../netlify/functions/lib/checklist/order.mjs';
+import { upNext, fitSitting, queueRows, alsoOpen, nextQueued } from '../../../netlify/functions/lib/checklist/order.mjs';
 import { sittingLeft } from '../../../netlify/functions/lib/checklist/estimate.mjs';
 import { wordStart } from '../../../netlify/functions/lib/checklist/filter.mjs';
-import { page, one, all, onRender, view, stateOf, stateById, returnFocus, type Meta } from './state';
+import { page, one, all, onRender, render, view, stateOf, stateById, returnFocus, type Meta } from './state';
 import { openSitting } from './sitting';
 import { recall, remember } from './memory';
 import { leaveBrowse } from './browse';
 
-// Five on a desk; the stylesheet shows three at half a screen.
-const QUEUE = 5;
 // The width from which the beside column stands on its own, at half a
-// screen and up; matches the two-column breakpoint in checklist.css.
-const desk = matchMedia('(min-width: 42.5em)');
+// screen and up, and the desk, where Up next has room for more rows; both
+// match the breakpoints in checklist.css.
+const halfUp = matchMedia('(min-width: 42.5em)');
+const deskUp = matchMedia('(min-width: 73.75em)');
 
 const left = (m: Meta) => sittingLeft(m.sk, view()) as number;
 
@@ -53,14 +53,20 @@ let fitFor: string | null = null;
 function drawBeside() {
   const p = view();
   const states = stateById(p);
-  const queue = upNext(page.order, page.current, states, QUEUE) as string[];
+  const queue = upNext(page.order, page.current, states, queueRows(deskUp.matches)) as string[];
   fill(one<HTMLElement>('[data-queue]')!, queue);
   one<HTMLElement>('[data-others]')!.hidden = queue.length === 0;
 
   // Alongside work she might forget while the main line has her attention.
-  const along = page.meta.filter((m) => m.sk.alongside && m.id !== page.current && stateOf(m, p) === 'open' && !queue.includes(m.id));
-  fill(one<HTMLElement>('[data-also-list]')!, along.map((m) => m.id));
+  const isAlongside = (id: string) => page.byId.get(id)?.sk.alongside === true;
+  const along = alsoOpen(page.order, page.current, states, isAlongside, queue) as string[];
+  fill(one<HTMLElement>('[data-also-list]')!, along);
   one<HTMLElement>('[data-also]')!.hidden = along.length === 0;
+
+  // Beside the sitting, Up next's first row already names the foot's Next;
+  // the stylesheet drops the repeat wherever that row is in view.
+  const go = one<HTMLElement>('[data-go="next"]');
+  go?.toggleAttribute('data-queued', nextQueued(go.hidden ? null : go.dataset.target ?? null, queue));
 
   // With nothing open there is nothing to fit into her time.
   const open = page.meta.some((m) => stateOf(m, p) === 'open');
@@ -117,14 +123,14 @@ const isPanel = (v: unknown): v is Panel => PANELS.includes(v as Panel);
 const panelOf = (which: Panel) => one<HTMLDetailsElement>(`[data-panel="${which}"]`);
 const TITLES: Record<Panel, string> = { reference: 'Reference', habits: 'Ongoing habits' };
 
-export const dockIsOpen = () => docked !== null && desk.matches;
+export const dockIsOpen = () => docked !== null && halfUp.matches;
 
 export function openDock(which: Panel | null, from: HTMLElement | null = null) {
   const saved = stored();
   const want = which ?? (saved.panel && panelOf(saved.panel) ? saved.panel : panelOf('reference') ? 'reference' : 'habits');
   const panel = panelOf(want);
   if (!panel) return;
-  if (!desk.matches) {
+  if (!halfUp.matches) {
     // No room beside the sitting: open it where it sits, below.
     panel.open = true;
     panel.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -255,15 +261,17 @@ export function initBeside() {
   filterBox = one<HTMLInputElement>('[data-dock-filter]');
   onRender(drawBeside);
 
-  // On a desk the queue is always open under its own heading; narrower,
+  // Beside the sitting the queue is always open under its own heading; on a phone,
   // it folds back into "Not this one today".
   const queue = one<HTMLDetailsElement>('[data-others]')!;
   const fold = () => {
-    queue.open = desk.matches;
-    if (!desk.matches && docked) closeDock();
+    queue.open = halfUp.matches;
+    if (!halfUp.matches && docked) closeDock();
   };
   fold();
-  desk.addEventListener('change', fold);
+  halfUp.addEventListener('change', fold);
+  // Up next grows or shrinks across the desk line, and Also open with it.
+  deskUp.addEventListener('change', render);
 
   filterBox?.addEventListener('input', filterDock);
 

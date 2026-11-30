@@ -183,7 +183,10 @@ inside themselves; the page never scrolls sideways.
   step has no rule; the foot's rule closes the list.
 - **Foot**: Previous and Next, quiet and in ink, as two named halves; one
   alone spans the row from the left, its title cut with an ellipsis and
-  given whole in `title`. Then "Stuck on a step?".
+  given whole in `title`. Beside the sitting (half a screen up, dock
+  closed) Next is left out, because Up next's first row names the same
+  piece; on a phone, or with the dock open, it stays. Then "Stuck on a
+  step?".
 - **Stuck?**: one panel for every "Stuck?" (each step's, and the foot's),
   moved under whichever asked; the subject is "{title}: {step's first
   line}" or the title alone, cut to 120 characters (`help.mjs`). The
@@ -194,7 +197,9 @@ inside themselves; the page never scrolls sideways.
   a right-hand column, where underneath. Used for Up next, Also open and
   browse; reuse them for any short list of things to open.
 - **Beside** (`Beside.astro`): the four time slots, Up next (five on a
-  desk, three narrower, in suggested order), Also open.
+  desk, three narrower, in suggested order), Also open: every open
+  alongside piece Up next does not list at that width (`alsoOpen` in
+  `order.mjs`), so none is listed twice or drops out of sight.
 - **Dock** (`.dock`): Reference and Ongoing habits open in the beside
   column from half a screen up, with tabs (region named after the open
   one), a filter that hides down to a table row and marks matches, a Jump

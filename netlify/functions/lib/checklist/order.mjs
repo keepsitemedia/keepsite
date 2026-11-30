@@ -38,6 +38,25 @@ export function upNext(order, current, stateOf, n) {
   return around.filter((id) => id !== current && stateOf(id) === 'open').slice(0, n);
 }
 
+/** Up next rows the page shows: five on a desk, three where room is short. */
+export function queueRows(desk) {
+  return desk ? 5 : 3;
+}
+
+/**
+ * The open alongside sittings to list under Also open: every one but the
+ * sitting she has open and those Up next already shows, so none is listed
+ * twice and none drops out of sight.
+ */
+export function alsoOpen(order, current, stateOf, isAlongside, shown) {
+  return order.filter((id) => isAlongside(id) && id !== current && stateOf(id) === 'open' && !shown.includes(id));
+}
+
+/** Whether the foot's Next names the piece already first in Up next. */
+export function nextQueued(next, shown) {
+  return next != null && shown[0] === next;
+}
+
 /**
  * The first open sitting, in order, whose minutes left fit in `have`. With
  * nothing that fits, the shortest open one (the first of equals) with

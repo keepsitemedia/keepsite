@@ -797,6 +797,13 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 
 /* Neither side to go to: no empty pair of rules. */
 .goes:not(:has(.go:not([hidden]))) { display: none; }
+/* Beside the sitting, Up next's first row is the same piece as Next, so
+   Next goes; Previous stays. With the dock open that row is out of view. */
+@media (min-width: 42.5em) {
+  .cl:not([data-dock]) .go-next[data-queued] { display: none; }
+  .cl:not([data-dock]) .go-prev:has(+ .go-next[data-queued]) { grid-column: 1 / -1; }
+  .cl:not([data-dock]) .goes:has(> .go-prev[hidden]):has(> .go-next[data-queued]) { display: none; }
+}
 .nothing { margin: 0; color: var(--ink-note); font-size: var(--step--1); }
 .foot-help { margin: var(--space-1) 0 0; font-size: var(--step--1); }
 .sitting-foot > .help-panel { margin-left: 0; }
@@ -819,9 +826,6 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   .beside-work { max-width: 24rem; }
   .beside .fit-choices, .beside .fit-answer { max-width: none; }
   .beside-work > * + * { margin-top: var(--space-3); }
-}
-@media (max-width: 73.74em) {
-  [data-queue] > li:nth-child(n+4) { display: none; }
 }
 
 /* Four time slots, like the blocks on a run sheet. */

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { suggestedOrder, neighbours, upNext, fitSitting, startSitting } from './order.mjs';
+import { suggestedOrder, neighbours, upNext, fitSitting, startSitting, queueRows, alsoOpen, nextQueued } from './order.mjs';
 
 const s = (id, alongside = false) => ({ id, alongside });
 const skeleton = {
@@ -84,4 +84,42 @@ test('start: a link wins, then the remembered sitting, then the suggestion', () 
 test('start: an unknown id is no sitting', () => {
   const stateOf = (id) => (id === 'a1' ? 'open' : undefined);
   assert.deepEqual(startSitting({ suggestedId: 'a1', stateOf, hash: 'zz', remembered: 'yy' }), { id: 'a1', reason: 'suggested' });
+});
+
+test('Up next shows five rows on a desk and three narrower', () => {
+  assert.equal(queueRows(true), 5);
+  assert.equal(queueRows(false), 3);
+});
+
+test('also open leaves out only the alongside pieces Up next shows', () => {
+  const isAlong = (id) => id === 'a2' || id === 'b2';
+  // From a1 the queue runs a3 b1 b3 a2 b2: the alongside pieces are 4th and 5th.
+  const five = upNext(order, 'a1', states(), queueRows(true));
+  assert.deepEqual(alsoOpen(order, 'a1', states(), isAlong, five), []);
+  const three = upNext(order, 'a1', states(), queueRows(false));
+  assert.deepEqual(alsoOpen(order, 'a1', states(), isAlong, three), ['a2', 'b2'], 'beyond the three shown, they stay in view');
+});
+
+test('also open holds only open alongside pieces, never the open one', () => {
+  const isAlong = (id) => id === 'a2' || id === 'b2';
+  assert.deepEqual(alsoOpen(order, 'a2', states(), isAlong, []), ['b2']);
+  assert.deepEqual(alsoOpen(order, 'a1', states({ a2: 'done', b2: 'waiting' }), isAlong, []), []);
+});
+
+test('Next repeats the first Up next row only when that row is the same piece', () => {
+  assert.equal(nextQueued('a3', ['a3', 'b1']), true);
+  assert.equal(nextQueued('a3', []), false, 'no queue in view');
+  assert.equal(nextQueued(null, ['a1']), false, 'no Next at all');
+  assert.equal(nextQueued('b1', ['a3', 'b1']), false);
+});
+
+test('wherever there is a Next, it is the first Up next row', () => {
+  const kinds = ['open', 'done', 'skipped', 'waiting'];
+  for (let mask = 0; mask < 4 ** order.length; mask += 7) {
+    const over = Object.fromEntries(order.map((id, i) => [id, kinds[Math.floor(mask / 4 ** i) % 4]]));
+    for (const current of [null, ...order]) {
+      const { next } = neighbours(order, current, states(over));
+      if (next) assert.equal(upNext(order, current, states(over), 3)[0], next, `${current} ${JSON.stringify(over)}`);
+    }
+  }
 });
