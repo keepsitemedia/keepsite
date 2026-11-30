@@ -12,7 +12,7 @@
     {
       "id": "ref-glossary",
       "title": "Glossary",
-      "body": "**Sitting**: one block of work."
+      "body": "**Sitting**: one block of work.\n\n| Page | Title | Words | Photos | Owner | Key |\n|---|---|---|---|---|---|\n| Home | Welcome | 250 | 3 | You | x9Q2kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk |\n| Menu | Our bakes | 400 | 12 | Us | short |\n"
     }
   ],
   "habits": [
@@ -38,7 +38,7 @@
           "haveReady": [
             "Your portal URL"
           ],
-          "context": "Start here.",
+          "context": "Start here.\n\n| Page | Title | Words | Photos | Owner | Key |\n|---|---|---|---|---|---|\n| Home | Welcome | 250 | 3 | You | x9Q2kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk |\n| Menu | Our bakes | 400 | 12 | Us | short |\n",
           "steps": [
             {
               "id": "s-footer",
@@ -47,6 +47,18 @@
             {
               "id": "s-menu",
               "text": "Reorder the menu."
+            },
+            {
+              "id": "s-hours-check",
+              "text": "Check the opening hours.\n\nThen fix any that are wrong:\n\n- weekday hours\n- weekend hours\n- holiday closures"
+            },
+            {
+              "id": "s-phone",
+              "text": "Check the phone number in the header."
+            },
+            {
+              "id": "s-email",
+              "text": "Check the email address in the footer."
             }
           ]
         },
@@ -142,6 +154,132 @@
             {
               "id": "s-post",
               "text": "Post the announcement."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "st-extras",
+      "title": "Extras",
+      "sittings": [
+        {
+          "id": "si-extra-1",
+          "title": "Write the about page",
+          "minutes": 20,
+          "where": "Whole site",
+          "kind": "Words",
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-extra-1",
+              "text": "Write the about page."
+            }
+          ]
+        },
+        {
+          "id": "si-extra-2",
+          "title": "Pick a hero photo",
+          "minutes": 10,
+          "where": "Whole site",
+          "kind": "Words",
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-extra-2",
+              "text": "Pick a hero photo."
+            }
+          ]
+        },
+        {
+          "id": "si-extra-3",
+          "title": "List your best sellers",
+          "minutes": 15,
+          "where": "Whole site",
+          "kind": "Words",
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-extra-3",
+              "text": "List your best sellers."
+            }
+          ]
+        },
+        {
+          "id": "si-extra-4",
+          "title": "Write three product blurbs",
+          "minutes": 25,
+          "where": "Whole site",
+          "kind": "Words",
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-extra-4",
+              "text": "Write three product blurbs."
+            }
+          ]
+        },
+        {
+          "id": "si-extra-5",
+          "title": "Add a contact form note",
+          "minutes": 10,
+          "where": "Whole site",
+          "kind": "Words",
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-extra-5",
+              "text": "Add a contact form note."
+            }
+          ]
+        },
+        {
+          "id": "si-extra-6",
+          "title": "Check the menu prices",
+          "minutes": 15,
+          "where": "Whole site",
+          "kind": "Words",
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-extra-6",
+              "text": "Check the menu prices."
+            }
+          ]
+        },
+        {
+          "id": "si-extra-7",
+          "title": "Proofread the footer",
+          "minutes": 5,
+          "where": "Whole site",
+          "kind": "Words",
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-extra-7",
+              "text": "Proofread the footer."
+            }
+          ]
+        },
+        {
+          "id": "si-extra-8",
+          "title": "Name your seasonal range",
+          "minutes": 10,
+          "where": "Whole site",
+          "kind": "Words",
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-extra-8",
+              "text": "Name your seasonal range."
             }
           ]
         }

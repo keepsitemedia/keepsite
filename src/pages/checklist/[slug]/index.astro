@@ -8,8 +8,7 @@ import '../../../styles/checklist.css';
 import site from '../../../data/site.json';
 import { requestDeps } from '../../../../netlify/functions/lib/checklist/routes.mjs';
 import { notFound, lockTime } from '../../../../netlify/functions/lib/checklist/gate.mjs';
-import { pageState } from '../../../../netlify/functions/lib/checklist/page.mjs';
-import { summary, nextSitting, alongside, sittingState } from '../../../../netlify/functions/lib/checklist/content.mjs';
+import { pageState, dashboardView } from '../../../../netlify/functions/lib/checklist/page.mjs';
 import Sitting from '../../../components/checklist/Sitting.astro';
 import StageRow from '../../../components/checklist/StageRow.astro';
 import Reference from '../../../components/checklist/Reference.astro';
@@ -30,31 +29,7 @@ const wrong = left != null;
 const title = r.kind === 'open' ? `${r.content.name} checklist` : 'Enter your PIN';
 
 const list = (v: unknown): any[] => (Array.isArray(v) ? v : []);
-let view: any = null;
-if (r.kind === 'open') {
-  const content = r.content;
-  const progress = r.progress;
-  const sum = summary(content, progress);
-  const stages = list(content.stages);
-  const all = stages.flatMap((st) => list(st.sittings).map((s) => ({ s, stage: st })));
-  const states: Record<string, string> = Object.fromEntries(all.map(({ s }) => [s.id, sittingState(s, content, progress)]));
-  const along: string[] = alongside(content, progress);
-  // With the main line finished, an open alongside sitting is still work to do.
-  const current: string | null = nextSitting(content, progress) ?? along[0] ?? null;
-  const ticked = new Set(Object.keys(progress.steps ?? {}));
-  const byId = new Map(all.map((x) => [x.s.id, x.s]));
-  const others = all.filter(({ s }) => states[s.id] === 'open' && s.id !== current);
-  const sharedLinks = list(content.sharedLinks).filter((l) => typeof l?.url === 'string' && l.url.startsWith('https://'));
-  // What search looks through, built here so the browser never needs the
-  // step HTML twice. Markdown syntax stays; it rarely gets in a word's way.
-  const texts = Object.fromEntries(all.map(({ s }) => [s.id, [
-    s.title, s.where, s.kind,
-    ...list(s.steps).flatMap((st) => [st?.text, st?.code]),
-  ].filter((x) => typeof x === 'string').join('\n').toLowerCase()]));
-  // "<" escaped so a title holding "</script>" cannot close the block.
-  const boot = JSON.stringify({ slug, t, progress, summary: sum, texts }).replace(/</g, '\\u003c');
-  view = { content, progress, sum, stages, all, states, along, current, ticked, byId, others, sharedLinks, boot };
-}
+const view: any = r.kind === 'open' ? dashboardView(r) : null;
 ---
 <!doctype html>
 <html lang="en">
@@ -74,8 +49,11 @@ if (r.kind === 'open') {
           <progress data-bar max={Math.max(view.sum.total, 1)} value={view.sum.done} aria-label="Steps done"></progress>
         </header>
 
+        {/* At main level so a message is still announced while browse hides Next up. */}
+        <p class="status" data-status aria-live="polite"></p>
+
         <section class="next" aria-labelledby="h-next">
-          <h2 id="h-next" class="label">Next up</h2>
+          <h2 id="h-next" class="label" data-eyebrow>Next up</h2>
           <p class="back" data-back-row hidden><button type="button" class="link-btn" data-back>Back to results</button></p>
           {view.all.map(({ s, stage }: any) => (
             <Sitting
@@ -85,10 +63,8 @@ if (r.kind === 'open') {
               ticked={view.ticked}
               skipped={view.states[s.id] === 'skipped'}
               shown={s.id === view.current}
-              sharedLinks={view.sharedLinks}
             />
           ))}
-          <p class="status" data-status aria-live="polite"></p>
           <div class="after" data-after hidden>
             <p class="done-line" data-done-line hidden></p>
             <p><button type="button" class="btn" data-next hidden></button></p>
@@ -103,11 +79,11 @@ if (r.kind === 'open') {
               <p>Write to <span class="select">{view.content.helpEmail}</span>, or <a data-help data-email={view.content.helpEmail} href={`mailto:${view.content.helpEmail}?subject=${encodeURIComponent(view.current ? view.byId.get(view.current).title : 'Checklist')}`}>send an email about this sitting</a>.</p>
               <p>You won't be bothering us.</p>
             </details>
-            <details class="aside" data-others hidden={view.others.length === 0}>
+            <details class="aside" data-others hidden={view.pickIds.length === 0}>
               <summary>Not this one today</summary>
               <ul class="pick-list">
                 {view.all.map(({ s }: any) => (
-                  <li data-pick={s.id} hidden={!view.others.some((o: any) => o.s.id === s.id)}>
+                  <li data-pick={s.id} hidden={!view.pickIds.includes(s.id)}>
                     <button type="button" class="pick" data-open={s.id}>{s.title}<span class="pick-meta"> · {s.minutes} min</span></button>
                   </li>
                 ))}
@@ -137,6 +113,15 @@ if (r.kind === 'open') {
             <StageRow stage={st} row={view.sum.stages[i]} />
           ))}
         </section>
+
+        {view.sharedLinks.length > 0 && (
+          <section class="links" aria-labelledby="h-links">
+            <h2 id="h-links" class="label">Useful links</h2>
+            <ul>
+              {view.sharedLinks.map((l: any) => <li><a href={l.url} target="_blank" rel="noopener noreferrer">{l.label || l.url}</a></li>)}
+            </ul>
+          </section>
+        )}
 
         <div class="panels">
           <Reference heading="Ongoing habits" items={list(view.content.habits)} />

@@ -3,17 +3,19 @@
 // at a time in the order she ticked them, and ticked on her other devices. Browse is the one way to see
 // many sittings at once, and it stays closed until she asks for it.
 import { matchSitting, sortSittings } from '../../netlify/functions/lib/checklist/filter.mjs';
+import { sittingState, suggested, picks } from '../../netlify/functions/lib/checklist/content.mjs';
 
 type Progress = { steps: Record<string, unknown>; skipped: Record<string, unknown>; updatedAt: string | null };
 type Summary = { done: number; total: number; stages: { id: string; doneSittings: number; totalSittings: number }[] };
 type Reply = { progress: Progress; summary: Summary };
-type Boot = Reply & { slug: string; t: string; texts: Record<string, string> };
+// The shape of every sitting, so the state rules in content.mjs run here
+// on the same input the server gives them.
+type SkSitting = { id: string; stage: string; alongside: boolean; skippable: boolean; waitsOn: string[]; steps: { id: string }[] };
+type Skeleton = { stages: { id: string; sittings: SkSitting[] }[] };
+type Boot = Reply & { slug: string; t: string; texts: Record<string, string>; skeleton: Skeleton };
 type State = 'open' | 'done' | 'skipped' | 'waiting';
 type Item = { id: string; title: string; stage: string; where: string | null; kind: string | null; minutes: number; text: string };
-type Meta = {
-  id: string; el: HTMLElement; title: string; minutes: string;
-  alongside: boolean; skippable: boolean; waits: string[]; steps: string[]; item: Item;
-};
+type Meta = { id: string; el: HTMLElement; title: string; minutes: string; sk: SkSitting; item: Item };
 type Status = 'todo' | 'done' | 'all';
 type Sort = 'suggested' | 'shortest';
 type Filters = {
@@ -22,9 +24,10 @@ type Filters = {
 };
 
 const SAVE_FAILED = "Couldn't save. Check your connection and tap again.";
+const STALE = 'This checklist was updated. Reload the page.';
 const EXPIRED = 'Your PIN expired on this device. Reload the page to enter it again.';
 const POLL_MS = 60_000;
-const PAGE = 30;
+const PAGE = 10;
 const DEFAULTS: Filters = { q: '', status: 'todo', where: null, kind: null, stage: null, maxMinutes: null, sort: 'suggested' };
 
 const dataEl = document.getElementById('checklist-data');
@@ -34,16 +37,15 @@ function start(boot: Boot) {
   const all = <T extends Element>(sel: string, root: ParentNode = document) => [...root.querySelectorAll<T>(sel)];
   const one = <T extends Element>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel);
 
-  const meta: Meta[] = all<HTMLElement>('article.sitting').map((el) => {
+  const skeleton = boot.skeleton;
+  const skById = new Map(skeleton.stages.flatMap((st) => st.sittings).map((s) => [s.id, s]));
+  const meta: Meta[] = all<HTMLElement>('article.sitting').filter((el) => skById.has(el.dataset.sitting ?? '')).map((el) => {
     const id = el.dataset.sitting ?? '';
     const title = el.dataset.title ?? '';
     const minutes = el.dataset.minutes ?? '';
     return {
       id, el, title, minutes,
-      alongside: el.dataset.alongside === 'true',
-      skippable: el.dataset.skippable === 'true',
-      waits: (el.dataset.waits ?? '').split(' ').filter(Boolean),
-      steps: all<HTMLInputElement>('input[type=checkbox]', el).map((i) => i.value),
+      sk: skById.get(id)!,
       item: {
         id, title, minutes: Number(minutes),
         stage: el.dataset.stage ?? '',
@@ -54,11 +56,17 @@ function start(boot: Boot) {
     };
   });
   const byId = new Map(meta.map((m) => [m.id, m]));
-  const sittingOfStep = new Map(meta.flatMap((m) => m.steps.map((s) => [s, m] as const)));
+  const sittingOfStep = new Map(meta.flatMap((m) => m.sk.steps.map((s) => [s.id, m] as const)));
+  // Only boxes the server rendered for a step; a task list inside a
+  // context's markdown is not one.
+  const stepBoxes = all<HTMLInputElement>('article.sitting input[data-step]');
 
   let progress = boot.progress;
   let summary = boot.summary;
   let current: string | null = meta.find((m) => !m.el.hidden)?.id ?? null;
+  // Whether she chose the open sitting herself rather than taking the
+  // suggestion; it sets the eyebrow above it.
+  let picked = false;
   let expired = false;
   // Boxes and skips with a save in flight: what she asked for wins over
   // whatever a poll or another save reports until its own save answers.
@@ -71,8 +79,8 @@ function start(boot: Boot) {
   const nextBtn = one<HTMLButtonElement>('[data-next]')!;
   const nextSection = one<HTMLElement>('section.next')!;
   const backRow = one<HTMLElement>('[data-back-row]')!;
+  const eyebrow = one<HTMLElement>('[data-eyebrow]')!;
 
-  const has = (o: Record<string, unknown> | undefined, k: string) => o != null && Object.hasOwn(o, k);
   const overlay = (base: Record<string, unknown>, pending: Map<string, boolean>) => {
     const out = { ...base };
     for (const [k, v] of pending) if (v) out[k] = true; else delete out[k];
@@ -84,22 +92,12 @@ function start(boot: Boot) {
     skipped: overlay(progress.skipped ?? {}, pendingSkips),
   });
 
-  // Mirrors sittingState in content.mjs.
-  const isSkipped = (m: Meta, p: Progress) => m.skippable && has(p.skipped, m.id);
-  const isDone = (m: Meta, p: Progress) => m.steps.every((s) => has(p.steps, s));
-  const stateOf = (m: Meta, p: Progress): State => {
-    if (isSkipped(m, p)) return 'skipped';
-    if (isDone(m, p)) return 'done';
-    const blocked = m.waits.some((id) => {
-      const dep = byId.get(id);
-      return dep && !isSkipped(dep, p) && !isDone(dep, p);
-    });
-    return blocked ? 'waiting' : 'open';
-  };
-  // nextSitting first, then the alongside sittings, as the server chooses.
-  const nextAfter = (p: Progress, except: string | null) => {
-    const open = meta.filter((m) => m.id !== except && stateOf(m, p) === 'open');
-    return open.find((m) => !m.alongside) ?? open[0] ?? null;
+  const has = (o: Record<string, unknown> | undefined, k: string) => o != null && Object.hasOwn(o, k);
+  const stateOf = (m: Meta, p: Progress) => sittingState(m.sk, skeleton, p) as State;
+  // The sitting the server would open: the main line, then alongside.
+  const nextOf = (p: Progress) => {
+    const id = suggested(skeleton, p) as string | null;
+    return id ? byId.get(id) ?? null : null;
   };
 
   // Status messages ---------------------------------------------------
@@ -271,7 +269,7 @@ function start(boot: Boot) {
     const p = view();
     const states = new Map(meta.map((m) => [m.id, stateOf(m, p)]));
 
-    for (const box of all<HTMLInputElement>('article.sitting input[type=checkbox]')) box.checked = has(p.steps, box.value);
+    for (const box of stepBoxes) box.checked = has(p.steps, box.dataset.step ?? '');
     for (const m of meta) {
       m.el.hidden = m.id !== current;
       const skip = one<HTMLButtonElement>('button.skip', m.el);
@@ -306,12 +304,15 @@ function start(boot: Boot) {
     for (const li of alsoItems) li.hidden = !pickable(li.dataset.alsoItem ?? '');
     // While browsing, the results are the list; Also open would repeat them.
     one<HTMLElement>('[data-also]')!.hidden = browseOpen || alsoItems.every((li) => li.hidden);
-    const picks = all<HTMLElement>('[data-pick]');
-    for (const li of picks) li.hidden = !pickable(li.dataset.pick ?? '');
-    one<HTMLElement>('[data-others]')!.hidden = picks.every((li) => li.hidden);
+    // A handful, not every open sitting; Browse all is the way to the rest.
+    const offered = new Set(picks(meta.map((m) => m.id), (id: string) => states.get(id), current) as string[]);
+    const pickItems = all<HTMLElement>('[data-pick]');
+    for (const li of pickItems) li.hidden = !offered.has(li.dataset.pick ?? '');
+    one<HTMLElement>('[data-others]')!.hidden = offered.size === 0;
 
+    eyebrow.textContent = picked ? 'Your pick' : 'Next up';
     one<HTMLElement>('[data-asides]')!.hidden = current === null;
-    one<HTMLElement>('[data-all-done]')!.hidden = nextAfter(p, null) !== null;
+    one<HTMLElement>('[data-all-done]')!.hidden = nextOf(p) !== null;
     const help = one<HTMLAnchorElement>('[data-help]');
     if (help && current) {
       help.href = `mailto:${help.dataset.email}?subject=${encodeURIComponent(byId.get(current)?.title ?? '')}`;
@@ -324,6 +325,7 @@ function start(boot: Boot) {
     after.hidden = true;
     backRow.hidden = !fromResults;
     current = id;
+    picked = id !== nextOf(view())?.id;
     render();
     one<HTMLElement>('h3', m.el)?.focus();
   }
@@ -338,7 +340,8 @@ function start(boot: Boot) {
   // After a sitting finishes or is skipped: say so and offer the next one,
   // but leave Next up where it is until she asks.
   function showAfter(m: Meta, finished: boolean) {
-    const next = nextAfter(view(), m.id);
+    const n = nextOf(view());
+    const next = n && n.id !== m.id ? n : null;
     doneLine.hidden = !finished;
     doneLine.textContent = `Done: ${m.title}.`;
     nextBtn.hidden = !next;
@@ -365,11 +368,16 @@ function start(boot: Boot) {
     summary = r.summary;
   }
 
-  type Result = 'ok' | 'failed' | 'expired';
+  type Result = 'ok' | 'failed' | 'expired' | 'stale';
   async function call(url: string, init?: RequestInit): Promise<Result> {
     try {
       const res = await fetch(url, { credentials: 'same-origin', ...init });
       if (res.status === 401) return 'expired';
+      // The step was removed by a content upload after this page loaded.
+      if (res.status === 400) {
+        const body = await res.json().catch(() => null);
+        return body?.error === 'unknown step' ? 'stale' : 'failed';
+      }
       if (!res.ok) return 'failed';
       accept((await res.json()) as Reply);
       return 'ok';
@@ -386,6 +394,7 @@ function start(boot: Boot) {
 
   function settle(result: Result) {
     if (result === 'expired') { expired = true; say(EXPIRED); }
+    else if (result === 'stale') say(STALE);
     else if (result === 'failed') say(SAVE_FAILED);
     else if (status.textContent && !expired) say('');
   }
@@ -416,21 +425,21 @@ function start(boot: Boot) {
   }
 
   async function tick(box: HTMLInputElement) {
-    const id = box.value;
+    const id = box.dataset.step ?? '';
     const value = box.checked;
     const m = sittingOfStep.get(id);
     if (!value && m?.id === current) after.hidden = true;
     const saved = await save(pendingSteps, id, value, { id, done: value });
     // Done is what the server holds, not what is still in flight: a second
     // quick tick that later fails must not have announced it.
-    if (saved && value && m && m.id === current && isDone(m, progress)) showAfter(m, true);
+    if (saved && value && m && m.id === current && stateOf(m, progress) === 'done') showAfter(m, true);
   }
 
   async function skip(m: Meta) {
-    const value = !isSkipped(m, view());
+    const value = stateOf(m, view()) !== 'skipped';
     if (!value) after.hidden = true;
     const saved = await save(pendingSkips, m.id, value, { sitting: m.id, skipped: value });
-    if (saved && value && m.id === current && isSkipped(m, progress)) showAfter(m, false);
+    if (saved && value && m.id === current && stateOf(m, progress) === 'skipped') showAfter(m, false);
   }
 
   async function poll() {
@@ -440,7 +449,10 @@ function start(boot: Boot) {
     if (result === 'expired') settle(result);
     if (result !== 'ok') return;
     // Ticked on another device while this one showed "Everything is ticked."
-    if (current === null) current = nextAfter(view(), null)?.id ?? null;
+    if (current === null) {
+      current = nextOf(view())?.id ?? null;
+      picked = false;
+    }
     render();
   }
 
@@ -469,7 +481,7 @@ function start(boot: Boot) {
 
   document.addEventListener('change', (e) => {
     const el = e.target as HTMLElement;
-    if (el instanceof HTMLInputElement && el.type === 'checkbox' && el.closest('article.sitting')) tick(el);
+    if (el instanceof HTMLInputElement && el.dataset.step && el.closest('article.sitting')) tick(el);
     if (el instanceof HTMLSelectElement && el.dataset.f) {
       const v = el.value;
       if (el.dataset.f === 'where' || el.dataset.f === 'kind' || el.dataset.f === 'stage') filters[el.dataset.f] = v || null;
@@ -485,6 +497,14 @@ function start(boot: Boot) {
   });
 
   document.addEventListener('click', (e) => {
+    // The step text is not a label (it can hold lists), so a click on it is
+    // handed to its box: links, a text selection and the box itself excepted.
+    const target = e.target as HTMLElement;
+    const row = target.closest<HTMLElement>('[data-step-row]');
+    if (row && !(target instanceof HTMLInputElement) && !target.closest('a') && !getSelection()?.toString()) {
+      one<HTMLInputElement>('input[data-step]', row)?.click();
+      return;
+    }
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
     if (!btn) return;
     const d = btn.dataset;
@@ -510,7 +530,7 @@ function start(boot: Boot) {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !browseOpen) return;
+    if (e.key !== 'Escape' || !browseOpen || e.isComposing || e.defaultPrevented) return;
     // In a search field Escape would also clear the words she typed.
     e.preventDefault();
     closeBrowse();
