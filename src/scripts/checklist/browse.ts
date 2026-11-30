@@ -206,9 +206,10 @@ function changed() {
 
 export const browseIsOpen = () => page.browseOpen;
 
-// The plan's own button says where it goes: to the plan, or back from it.
+// The plan's button shows pressed while the plan is the view; the plan's
+// own "Back to my task" is the one way back named as such.
 function markPlanButtons() {
-  for (const b of all<HTMLElement>('[data-plan-toggle]')) b.textContent = page.browseOpen ? 'Back to my task' : 'See the whole plan';
+  for (const b of all<HTMLElement>('[data-plan-toggle]')) b.setAttribute('aria-pressed', String(page.browseOpen));
 }
 
 function showBrowse() {

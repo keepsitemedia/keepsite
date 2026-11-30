@@ -47,7 +47,7 @@ const now = hereAt === -1 ? '' : stageNow({ stage: hereAt + 1, stages: stages.le
     </div>
     {/* Straight under the heading, so it stays near the top however many stages there are. */}
     <div class="plan-actions">
-      <button type="button" class="quiet-btn plan-open" data-browse-open data-plan-toggle>See the whole plan</button>
+      <button type="button" class="quiet-btn plan-open" data-browse-open data-plan-toggle aria-pressed="false">See the whole plan</button>
       <button type="button" class="fold-btn" data-whole-btn aria-expanded="false" aria-controls="whole-list">Overall progress</button>
     </div>
     <div class="whole-list" id="whole-list" data-whole hidden>
