@@ -228,10 +228,10 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   grid-template-areas:
-    "head   whole-btn open"
-    "stops  stops     stops"
-    "summ   summ      summ"
-    "whole  whole     whole";
+    "head   open   whole-btn"
+    "stops  stops  stops"
+    "summ   summ   summ"
+    "whole  whole  whole";
   column-gap: var(--space-3);
   align-items: center;
   margin-top: var(--space-1);
@@ -239,6 +239,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .plan-head { grid-area: head; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); min-width: 0; }
 .stops { grid-area: stops; }
 .stage-summary { grid-area: summ; }
+.stage-now { grid-area: now; display: none; margin: 0; color: var(--ink); font-size: var(--step--1); }
 .plan-actions { display: contents; }
 .plan-open { grid-area: open; }
 .plan-actions > .fold-btn { grid-area: whole-btn; }
@@ -462,16 +463,15 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "head      open"
-      "stops     stops"
+      "now       now"
       "whole-btn whole-btn"
       "whole     whole";
   }
-  .plan-hint, .stage-summary { display: none; }
+  /* Numbered marks alone would need explaining: one line names her stage. */
+  .plan-hint, .stage-summary, .stops { display: none; }
+  .stage-now { display: block; }
   .road-name { font-size: var(--step-1); }
   .saved { justify-content: flex-start; text-align: left; }
-  .stop { min-width: 2.75rem; }
-  .stop-name, .stop-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .stop-here { font-size: 0.75rem; white-space: normal; line-height: 1.15; }
 }
 
 /* A desk: the plan stands at the left as a rail, the stages down it with
@@ -515,7 +515,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
     border-left: var(--track) dashed var(--rule-firm);
   }
   .stop[data-state="done"]:not(:last-child)::before { border-left-style: solid; border-color: var(--settled); }
-  .plan-actions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); margin-top: var(--space-2); }
+  .plan-actions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-0); margin: var(--space-1) 0 var(--space-1); }
   .more { margin-top: auto; padding-top: var(--space-3); }
   .more-btn { display: none; }
   .road-tools { position: static; width: auto; max-width: none; padding: var(--space-2) 0 0; border: 0; border-top: 1px solid var(--rule-faint); border-radius: 0; background: none; }

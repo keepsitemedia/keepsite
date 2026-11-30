@@ -5,7 +5,7 @@
 // narrower it lies across the top as a strip, with the tools folded behind
 // one button. The page script keeps the counts and marks current.
 import { stageLeft, overallLeft, totalLabel, leftLabel } from '../../../netlify/functions/lib/checklist/estimate.mjs';
-import { overallLine, stopCount } from '../../../netlify/functions/lib/checklist/plan.mjs';
+import { overallLine, stopCount, stageNow } from '../../../netlify/functions/lib/checklist/plan.mjs';
 
 interface Props {
   name: string;
@@ -30,6 +30,8 @@ const summaryOf = (st: { summary?: unknown }) => (typeof st.summary === 'string'
 const here = stages.find((st) => st.id === currentStage);
 const tasksDone = sum.stages.reduce((n, r) => n + r.doneSittings, 0);
 const tasksAll = sum.stages.reduce((n, r) => n + r.totalSittings, 0);
+const hereAt = stages.findIndex((st) => st.id === currentStage);
+const now = hereAt === -1 ? '' : stageNow({ stage: hereAt + 1, stages: stages.length, title: stages[hereAt].title, done: sum.stages[hereAt].doneSittings, total: sum.stages[hereAt].totalSittings });
 ---
 <header class="road" data-road>
   <h1 class="road-name">{name} checklist</h1>
@@ -43,6 +45,19 @@ const tasksAll = sum.stages.reduce((n, r) => n + r.totalSittings, 0);
       <h2 id="h-plan" class="cue plan-cue">The plan, in order</h2>
       <p class="plan-hint">Click a stage to see its tasks.</p>
     </div>
+    {/* Straight under the heading, so it stays near the top however many stages there are. */}
+    <div class="plan-actions">
+      <button type="button" class="quiet-btn plan-open" data-browse-open data-plan-toggle>See the whole plan</button>
+      <button type="button" class="fold-btn" data-whole-btn aria-expanded="false" aria-controls="whole-list">Overall progress</button>
+    </div>
+    <div class="whole-list" id="whole-list" data-whole hidden>
+      <p data-count>{overallLine(tasksDone, tasksAll)}</p>
+      <p data-total>{totalLabel(overallLeft(skeleton, progress))}</p>
+      {/* Worked out in her own day by the page script; the server's clock is not hers. */}
+      <p data-today hidden></p>
+    </div>
+    {/* A phone has no room for the stages side by side: one line names hers. */}
+    <p class="stage-now" data-stage-now hidden={!here}>{now}</p>
     <ol class="stops">
       {stages.map((st, i) => {
         const row = sum.stages[i];
@@ -50,7 +65,7 @@ const tasksAll = sum.stages.reduce((n, r) => n + r.totalSittings, 0);
         const summary = summaryOf(st);
         return (
           <li class="stop" data-stop={st.id} data-state={stateOf(i)}>
-            <button type="button" class="stop-btn" data-browse-stage={st.id} title="Open the whole plan at this stage" aria-current={isHere ? 'step' : undefined} aria-describedby={summary ? `stop-sum-${st.id}` : undefined}>
+            <button type="button" class="stop-btn" data-browse-stage={st.id} aria-current={isHere ? 'step' : undefined} aria-describedby={summary ? `stop-sum-${st.id}` : undefined}>
               <span class="stop-mark" aria-hidden="true"></span>
               <span class="stop-title"><span class="stop-n">{i + 1}.</span> <span class="stop-name">{st.title}</span></span>
               <span class="stop-here" data-stop-here hidden={!isHere}><span class="visually-hidden">, </span>You are here</span>
@@ -64,17 +79,6 @@ const tasksAll = sum.stages.reduce((n, r) => n + r.totalSittings, 0);
     </ol>
     {/* Narrower than a desk there is room for one summary: the stage she is in. */}
     <p class="stage-summary" data-stage-summary hidden={!here || !summaryOf(here)}>{here ? summaryOf(here) : ''}</p>
-
-    <div class="plan-actions">
-      <button type="button" class="quiet-btn plan-open" data-browse-open>See the whole plan</button>
-      <button type="button" class="fold-btn" data-whole-btn aria-expanded="false" aria-controls="whole-list">Overall progress</button>
-    </div>
-    <div class="whole-list" id="whole-list" data-whole hidden>
-      <p data-count>{overallLine(tasksDone, tasksAll)}</p>
-      <p data-total>{totalLabel(overallLeft(skeleton, progress))}</p>
-      {/* Worked out in her own day by the page script; the server's clock is not hers. */}
-      <p data-today hidden></p>
-    </div>
   </nav>
 
   <div class="more">

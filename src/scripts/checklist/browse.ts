@@ -204,8 +204,14 @@ function changed() {
 
 export const browseIsOpen = () => page.browseOpen;
 
+// The plan's own button says where it goes: to the plan, or back from it.
+function markPlanButtons() {
+  for (const b of all<HTMLElement>('[data-plan-toggle]')) b.textContent = page.browseOpen ? 'Back to my task' : 'See the whole plan';
+}
+
 function showBrowse() {
   page.browseOpen = true;
+  markPlanButtons();
   browse.hidden = false;
   page.root.dataset.mode = 'browse';
   one<HTMLElement>('section.next')!.hidden = true;
@@ -238,6 +244,7 @@ export function leaveBrowse() {
 
 function hideBrowse() {
   page.browseOpen = false;
+  markPlanButtons();
   browse.hidden = true;
   page.root.dataset.mode = 'sitting';
   one<HTMLElement>('section.next')!.hidden = false;
@@ -389,6 +396,7 @@ export function initBrowse() {
     const d = btn.dataset;
     if (d.openResult) chooseResult(d.openResult);
     else if (d.open) openSitting(d.open);
+    else if (d.planToggle !== undefined && page.browseOpen) closeBrowse();
     else if (d.browseOpen !== undefined) openBrowse(btn);
     else if (d.browseStage) openBrowse(btn, d.browseStage);
     else if (d.stageToggle) toggleStage(d.stageToggle);

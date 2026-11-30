@@ -3,7 +3,7 @@
 // their fold, and the two folds themselves (Overall progress, and the
 // tools where they fold below the desk).
 import { stageLeft, overallLeft, todayCount, totalLabel, leftLabel } from '../../../netlify/functions/lib/checklist/estimate.mjs';
-import { overallLine, stopCount } from '../../../netlify/functions/lib/checklist/plan.mjs';
+import { overallLine, stopCount, stageNow } from '../../../netlify/functions/lib/checklist/plan.mjs';
 import { page, one, onRender, view } from './state';
 import { recallDevice, rememberDevice } from './memory';
 
@@ -28,6 +28,7 @@ function drawRoad() {
   // "You are here" is the stage of the task on screen.
   const here = page.current ? page.byId.get(page.current)?.sk.stage ?? null : null;
   let hereSummary = '';
+  let nowLine = '';
   for (const [i, st] of page.skeleton.stages.entries()) {
     const li = one<HTMLElement>(`[data-stop="${CSS.escape(st.id)}"]`);
     const row = summary.stages.find((r) => r.id === st.id) ?? summary.stages[i];
@@ -46,8 +47,12 @@ function drawRoad() {
     if (isHere) {
       btn.setAttribute('aria-current', 'step');
       hereSummary = one('.stop-summary', li)?.textContent ?? '';
+      nowLine = stageNow({ stage: i + 1, stages: page.skeleton.stages.length, title: one('.stop-name', li)?.textContent ?? '', done: row.doneSittings, total: row.totalSittings }) as string;
     } else btn.removeAttribute('aria-current');
   }
+  const nowEl = one<HTMLElement>('[data-stage-now]')!;
+  nowEl.textContent = nowLine;
+  nowEl.hidden = nowLine === '';
   const sumEl = one<HTMLElement>('[data-stage-summary]')!;
   sumEl.textContent = hereSummary;
   sumEl.hidden = hereSummary === '';
