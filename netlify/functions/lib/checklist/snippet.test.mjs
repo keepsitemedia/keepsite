@@ -62,3 +62,14 @@ test('marks never overlap when one query word holds another', () => {
 test('a markdown link in the step is searched by its words, not its address', () => {
   assert.equal(snippet(['See [the page](https://example.com/zebra).'], 'zebra'), null);
 });
+
+test('a step holding the word as a word beats one holding it inside another word', () => {
+  const r = snippet(['Salted Rim and other drinks.', 'Write the alt text for each photo.'], 'alt');
+  assert.equal(r.step, 1);
+  assert.deepEqual(marked(r), ['alt']);
+});
+
+test('inside a word still counts when nothing holds it whole', () => {
+  const r = snippet(['Salted Rim.'], 'alt');
+  assert.equal(r.step, 0);
+});

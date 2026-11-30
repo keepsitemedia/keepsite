@@ -46,26 +46,32 @@ export function snippet(steps, q, { width = 90, skip = [] } = {}) {
   const all = words(q);
   const need = all.filter((w) => !skip.includes(w));
   if (need.length === 0) return null;
-  for (const [step, src] of (Array.isArray(steps) ? steps : []).entries()) {
-    const full = plainText(src);
-    const lower = full.toLowerCase();
-    const first = Math.min(...need.map((w) => lower.indexOf(w)).filter((i) => i !== -1));
-    if (!Number.isFinite(first)) continue;
-    let start = 0;
-    let end = full.length;
-    if (full.length > width) {
-      // A third of the window before the match, so it reads in context.
-      start = Math.max(0, first - Math.floor(width / 3));
-      end = Math.min(full.length, start + width);
-      start = Math.max(0, end - width);
-      // Cut on spaces so no word is split.
-      if (start > 0) start = full.indexOf(' ', start) + 1 || start;
-      if (end < full.length) end = full.lastIndexOf(' ', end) > start ? full.lastIndexOf(' ', end) : end;
-    }
-    const pre = start > 0 ? '…' : '';
-    const text = `${pre}${full.slice(start, end)}${end < full.length ? '…' : ''}`;
-    const marks = findMarks(full.slice(start, end), need).map(([a, b]) => [a + pre.length, b + pre.length]);
-    return { step, text, marks };
+  // Browse matches inside words ("alt" finds "Salted"), but a step that
+  // holds the word as a word is the one worth quoting.
+  const starts = need.map((w) => new RegExp(`(?:^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu'));
+  const texts = (Array.isArray(steps) ? steps : []).map(plainText);
+  const whole = texts.map((t) => starts.filter((re) => re.test(t)).length);
+  const best = Math.max(0, ...whole);
+  const step = best > 0 ? whole.indexOf(best) : texts.findIndex((t) => need.some((w) => t.toLowerCase().includes(w)));
+  if (step === -1) return null;
+  const full = texts[step];
+  const lower = full.toLowerCase();
+  const wordAt = starts.map((re, i) => { const m = re.exec(full); return m ? m.index + m[0].length - need[i].length : -1; });
+  const at = (best > 0 ? wordAt : need.map((w) => lower.indexOf(w))).filter((i) => i !== -1);
+  const first = Math.min(...at);
+  let start = 0;
+  let end = full.length;
+  if (full.length > width) {
+    // A third of the window before the match, so it reads in context.
+    start = Math.max(0, first - Math.floor(width / 3));
+    end = Math.min(full.length, start + width);
+    start = Math.max(0, end - width);
+    // Cut on spaces so no word is split.
+    if (start > 0) start = full.indexOf(' ', start) + 1 || start;
+    if (end < full.length) end = full.lastIndexOf(' ', end) > start ? full.lastIndexOf(' ', end) : end;
   }
-  return null;
+  const pre = start > 0 ? '…' : '';
+  const text = `${pre}${full.slice(start, end)}${end < full.length ? '…' : ''}`;
+  const marks = findMarks(full.slice(start, end), need).map(([a, b]) => [a + pre.length, b + pre.length]);
+  return { step, text, marks };
 }

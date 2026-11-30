@@ -125,7 +125,9 @@ export function openDock(which: Panel | null, from: HTMLElement | null = null) {
   if (saved.wide) page.root.dataset.dockSize = 'wide';
   panel.open = true;
   for (const b of all<HTMLButtonElement>('[data-dock-tab]')) b.setAttribute('aria-pressed', String(b.dataset.dockTab === want));
-  one('[data-dock-wide]')?.setAttribute('aria-pressed', String(page.root.dataset.dockSize === 'wide'));
+  const wideBtn = one<HTMLElement>('[data-dock-wide]');
+  wideBtn?.setAttribute('aria-pressed', String(page.root.dataset.dockSize === 'wide'));
+  if (wideBtn) wideBtn.textContent = page.root.dataset.dockSize === 'wide' ? 'Narrow' : 'Widen';
   remember('dock', { ...saved, panel: want });
   filterDock();
   filterBox?.focus();
@@ -145,6 +147,7 @@ function toggleWide(btn: HTMLButtonElement) {
   if (wide) page.root.dataset.dockSize = 'wide';
   else delete page.root.dataset.dockSize;
   btn.setAttribute('aria-pressed', String(wide));
+  btn.textContent = wide ? 'Narrow' : 'Widen';
   const saved = recall<{ panel?: Panel; wide?: boolean }>('dock') ?? {};
   remember('dock', { ...saved, wide });
 }

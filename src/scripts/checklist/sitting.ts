@@ -58,10 +58,14 @@ export function moveStep(by: 1 | -1) {
 export function tickCurrent() {
   const m = page.current ? page.byId.get(page.current) : null;
   const here = m ? currentStep(m) : null;
-  if (!here) return;
-  // Through the box, so the tick takes the same path as a click.
-  boxOf(here)?.click();
-  boxOf(here)?.focus({ preventScroll: true });
+  if (!here || !m) return;
+  // Through the box, so the tick takes the same path as a click; focus
+  // goes first, so it cannot pull the current step back afterwards.
+  const box = boxOf(here);
+  box?.focus({ preventScroll: true });
+  box?.click();
+  const next = currentStep(m);
+  if (next && next !== here) boxOf(next)?.focus({ preventScroll: true });
 }
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

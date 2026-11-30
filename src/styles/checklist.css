@@ -65,8 +65,13 @@
   --control-ground-press: var(--sheet-press);
   --control-edge: var(--color-control-border);
   --control-edge-hover: var(--color-ink);
-  --control-on: var(--color-ink);
-  --control-on-text: var(--sheet);
+  /* A chosen option is pressed in, not lit up: a darker ground and an ink
+     edge, so the choice reads without outshouting the sitting. */
+  --control-chosen: var(--sheet-press);
+  --control-chosen-edge: var(--color-ink);
+  /* The chosen edge, drawn as a 3px rule along one side. */
+  --chosen-under: linear-gradient(var(--control-chosen-edge), var(--control-chosen-edge)) bottom / 100% 3px no-repeat, var(--control-chosen);
+  --chosen-beside: linear-gradient(var(--control-chosen-edge), var(--control-chosen-edge)) left / 3px 100% no-repeat, var(--control-chosen);
   --control-focus: var(--color-brand);
 
   /* The three stripes' meanings. */
@@ -109,7 +114,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .cl h1, .cl h2, .cl h3 { max-width: none; }
 /* global.css holds lists and paragraphs to a prose measure; here each
    column sets its own. */
-.cl ul, .cl ol, .cl p { max-width: none; }
+.cl :where(ul, ol, p) { max-width: none; }
 
 /* The small structural labels: the house label face, sentence case. */
 .cue {
@@ -439,6 +444,8 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .sitting-left { color: var(--ink-note); font-size: 0.8125rem; }
 @media (max-width: 29.99em) {
   .sitting h3 { font-size: 1.3rem; }
+  /* A phone: the name gets the line to itself, the saved line sits under it. */
+  .road-head .saved { grid-row: auto; grid-column: 1 / -1; justify-content: flex-start; text-align: left; }
 }
 
 .md > :last-child { margin-bottom: 0; }
@@ -610,7 +617,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .quiet-btn:active,
 .copy:active { background: var(--control-ground-press); }
 .quiet-btn:disabled { color: var(--ink-faint); border-color: var(--rule); cursor: default; }
-.quiet-btn[aria-pressed="true"] { background: var(--control-on); border-color: var(--control-on); color: var(--control-on-text); }
+.quiet-btn[aria-pressed="true"] { background: var(--control-chosen); border-color: var(--control-chosen-edge); }
 @media (pointer: coarse) { .quiet-btn, .copy { min-height: 44px; } }
 
 .link-btn {
@@ -662,6 +669,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 }
 .go-next { grid-column: 2; padding: var(--space-2) 0 var(--space-2) var(--space-2); text-align: right; border-left: 1px solid var(--rule-faint); }
 .go-prev { grid-column: 1; }
+.go-prev[hidden] + .go-next { border-left: 0; }
 .go-cue { font-family: var(--font-label); font-weight: 700; font-size: 0.8125rem; color: var(--ink-note); }
 .go-title { font-weight: 700; overflow-wrap: anywhere; }
 .go-next .go-title { color: var(--this-one); }
@@ -719,8 +727,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .fit-n { font-size: var(--step-1); font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .fit-btn:hover { background: var(--control-ground-hover); }
 .fit-btn:active { background: var(--control-ground-press); }
-.fit-btn[aria-pressed="true"] { background: var(--control-on); border-color: var(--control-on); color: var(--control-on-text); }
-.fit-btn[aria-pressed="true"] .fit-n { color: var(--control-on-text); }
+.fit-btn[aria-pressed="true"] { background: var(--chosen-under); color: var(--ink); }
 .fit-answer { margin: var(--space-1) 0 0; font-size: var(--step--1); color: var(--ink-soft); max-width: 22rem; }
 .fit-answer:empty { display: none; }
 
@@ -857,7 +864,13 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   font-size: max(16px, var(--step--1));
 }
 .cl .field input, .cl .field select { border-radius: var(--r-control); }
+.cl .field input:focus-visible,
+.cl .field select:focus-visible,
+.dock-filter input:focus-visible { box-shadow: none; outline: 2px solid transparent; }
+.dock-filter input:focus { border-width: 2px; }
 .cl input::placeholder { color: var(--ink-faint); }
+/* The browser's own clear button, out of the page's one accent. */
+.cl input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1); cursor: pointer; }
 
 /* Browse ---------------------------------------------------------- */
 
@@ -888,7 +901,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .segmented button + button { border-left: 0; }
 .segmented button:first-child { border-radius: var(--r-control) 0 0 var(--r-control); }
 .segmented button:last-child { border-radius: 0 var(--r-control) var(--r-control) 0; }
-.segmented button[aria-pressed="true"] { background: var(--control-on); border-color: var(--control-on); color: var(--control-on-text); font-weight: 700; }
+.segmented button[aria-pressed="true"] { background: var(--chosen-under); font-weight: 700; }
 
 .selects { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); column-gap: var(--space-2); }
 .facet { display: none; }
@@ -907,6 +920,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 }
 .browse-count { margin: 0; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 
+.found { max-width: 48rem; }
 .results { list-style: none; margin: 0 0 var(--space-2); padding: 0; border-top: 1px solid var(--rule); }
 .result { border-bottom: 1px solid var(--rule-faint); }
 .result-open,
@@ -971,8 +985,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   }
   .facet-opt:hover { background: var(--sheet-hover); color: var(--ink); }
   .facet-opt:active { background: var(--sheet-press); }
-  .facet-opt[aria-pressed="true"] { background: var(--control-on); color: var(--control-on-text); font-weight: 700; }
-  .facet-opt[aria-pressed="true"] .facet-n { color: var(--control-on-text); }
+  .facet-opt[aria-pressed="true"] { background: var(--chosen-beside); color: var(--ink); font-weight: 700; }
   .facet-opt.is-empty { color: var(--ink-faint); }
   .facet-n { color: var(--ink-note); font-variant-numeric: tabular-nums; }
 }
