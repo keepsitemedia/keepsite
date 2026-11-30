@@ -13,7 +13,7 @@ type Reply = { progress: Progress; summary: Summary };
 // on the same input the server gives them.
 type SkSitting = { id: string; stage: string; alongside: boolean; skippable: boolean; waitsOn: string[]; steps: { id: string }[] };
 type Skeleton = { stages: { id: string; sittings: SkSitting[] }[] };
-type Boot = Reply & { slug: string; t: string; texts: Record<string, string>; skeleton: Skeleton };
+type Boot = Reply & { slug: string; t: string; texts: Record<string, { head: string; steps: string[] }>; skeleton: Skeleton };
 type State = 'open' | 'done' | 'skipped' | 'waiting';
 type Item = { id: string; title: string; stage: string; where: string | null; kind: string | null; minutes: number; text: string };
 type Meta = { id: string; el: HTMLElement; title: string; minutes: string; sk: SkSitting; item: Item };
@@ -55,7 +55,7 @@ function start(boot: Boot) {
         stage: el.dataset.stage ?? '',
         where: el.dataset.where ?? null,
         kind: el.dataset.kind ?? null,
-        text: boot.texts?.[id] ?? title.toLowerCase(),
+        text: boot.texts?.[id] ? [boot.texts[id].head, ...boot.texts[id].steps].join('\n').toLowerCase() : title.toLowerCase(),
       },
     };
   });
