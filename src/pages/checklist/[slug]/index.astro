@@ -1,0 +1,75 @@
+---
+export const prerender = false;
+import '../../../styles/global.css';
+import '@fontsource/arimo/latin-400.css';
+import '@fontsource/arimo/latin-700.css';
+import '@fontsource/montserrat/latin-700.css';
+import site from '../../../data/site.json';
+import { checklistStore } from '../../../../netlify/functions/lib/checklist/store.mjs';
+import { admitRequest, notFound, lockTime } from '../../../../netlify/functions/lib/checklist/gate.mjs';
+
+type Admit =
+  | { kind: 'missing' }
+  | { kind: 'pin'; locked: boolean; untilMs: number | null }
+  | { kind: 'open'; content: { name: string } };
+
+const slug = Astro.params.slug ?? '';
+const t = Astro.url.searchParams.get('t') ?? '';
+const r = (await admitRequest(Astro.request, slug, t, checklistStore())) as Admit;
+if (r.kind === 'missing') return notFound();
+
+// The lock comes from the store, not the URL; e=locked only says a submit
+// was refused, and the store is the truth on whether it still is.
+const locked = r.kind === 'pin' && r.locked && r.untilMs != null;
+const left = Number(Astro.url.searchParams.get('left'));
+const wrong = !locked && Astro.url.searchParams.get('e') === 'wrong' && Number.isInteger(left) && left >= 1 && left <= 4;
+const title = r.kind === 'open' ? `${r.content.name} checklist` : 'Enter your PIN';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>{title} | {site.brand}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    {r.kind === 'open' ? (
+      <main id="main">
+        <h1>{r.content.name}</h1>
+        <p>Checklist</p>
+      </main>
+    ) : (
+      <main id="main" class="pin">
+        <p class="label brand">{site.brand}</p>
+        <h1>Enter your PIN</h1>
+        {locked && (
+          <p class="message" role="alert">Too many tries. Try again at {lockTime(r.untilMs!)}, or write to <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
+        )}
+        {wrong && <p class="message" role="alert">That PIN isn't right. {left} tries left.</p>}
+        <form method="POST" action="/checklist/api/pin">
+          <input type="hidden" name="slug" value={slug} />
+          <input type="hidden" name="t" value={t} />
+          <fieldset disabled={locked}>
+            <label class="field">
+              <span>Your 4-digit PIN</span>
+              <input name="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="4" pattern="[0-9]{4}" required autofocus={!locked} />
+            </label>
+            <p><button type="submit" class="btn">Open checklist</button></p>
+          </fieldset>
+        </form>
+        <p class="field-hint">You only need to enter it once on this device.</p>
+      </main>
+    )}
+    <style>
+      .pin { max-width: 22rem; margin: 0 auto; padding: var(--space-5) var(--space-3); }
+      .brand { color: var(--color-muted); margin-bottom: var(--space-3); }
+      .pin fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+      .pin input[name='pin'] { font-size: 1.5rem; letter-spacing: 0.4em; text-align: center; font-variant-numeric: tabular-nums; }
+      .pin .btn { width: 100%; }
+      .pin fieldset:disabled { opacity: 0.5; }
+      .message { padding: var(--space-2) var(--space-3); border: 1.5px solid var(--color-brand); border-radius: var(--radius); }
+    </style>
+  </body>
+</html>

@@ -16,3 +16,6 @@ keepsite-packages-and-voice.*
 
 # Written by `npm run handler` with this machine's own paths.
 scripts/research-search/*.reg
+
+# Local checklist store for `astro dev`.
+.checklist-data/
