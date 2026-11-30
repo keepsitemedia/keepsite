@@ -3,8 +3,8 @@
 // steps (copy a value, ask about a step, copy a link to the sitting).
 import { neighbours } from '../../../netlify/functions/lib/checklist/order.mjs';
 import { helpSubject } from '../../../netlify/functions/lib/checklist/help.mjs';
-import { roleLabel } from '../../../netlify/functions/lib/checklist/plan.mjs';
-import { sittingLeft, leftLabel, minutesLabel } from '../../../netlify/functions/lib/checklist/estimate.mjs';
+import { roleLabel, taskTime } from '../../../netlify/functions/lib/checklist/plan.mjs';
+import { sittingLeft } from '../../../netlify/functions/lib/checklist/estimate.mjs';
 import { page, one, all, render, onRender, view, has, stateOf, stateById, nextOf, type Meta } from './state';
 import { copyText, say } from './saves';
 import { remember, recallDevice, rememberDevice } from './memory';
@@ -119,7 +119,7 @@ export function showAfter(m: Meta, finished: boolean) {
   doneLine.textContent = `Done: ${m.title}.`;
   nextBtn.hidden = !next;
   if (next) {
-    nextBtn.textContent = `Next task: ${next.title}, ${minutesLabel(next.minutes)}`;
+    nextBtn.textContent = `Next task: ${next.title}, ${timeOf(next)}`;
     nextBtn.dataset.target = next.id;
   }
   after.hidden = !finished && !next;
@@ -139,6 +139,8 @@ export function goSitting(dir: 'prev' | 'next') {
 // Drawing -------------------------------------------------------------
 
 const minLeft = (m: Meta) => sittingLeft(m.sk, view()) as number;
+/** The one time this task shows: its estimate, or the minutes left once begun. */
+export const timeOf = (m: Meta) => taskTime(m.sk.minutes, minLeft(m)) as string;
 
 function drawSitting() {
   const p = view();
@@ -155,7 +157,7 @@ function drawSitting() {
     const ids = stepsOf(m);
     const ticked = ids.filter((id) => has(p.steps, id)).length;
     one('[data-sitting-done]', m.el)!.textContent = `${ticked} of ${ids.length} ${ids.length === 1 ? 'step' : 'steps'} done`;
-    one('[data-sitting-left]', m.el)!.textContent = st === 'skipped' ? 'Skipped' : leftLabel(minLeft(m));
+    one('[data-sitting-left]', m.el)!.textContent = st === 'skipped' ? 'Skipped' : minLeft(m) === 0 ? 'Done' : timeOf(m);
     const here = st === 'skipped' ? null : currentStep(m);
     for (const li of all<HTMLElement>('[data-step-li]', m.el)) {
       if (li.dataset.stepLi === here) li.setAttribute('aria-current', 'step');
@@ -185,7 +187,7 @@ function drawSitting() {
     btn.dataset.target = to.id;
     btn.title = to.title;
     one('[data-go-title]', btn)!.textContent = to.title;
-    one('[data-go-min]', btn)!.textContent = minutesLabel(minLeft(to)) as string;
+    one('[data-go-min]', btn)!.textContent = timeOf(to);
   }
 
   // The address names the open sitting, so a reload or a pasted link comes

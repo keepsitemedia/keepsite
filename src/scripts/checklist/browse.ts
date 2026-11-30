@@ -7,7 +7,7 @@ import { snippet } from '../../../netlify/functions/lib/checklist/snippet.mjs';
 import { sittingLeft } from '../../../netlify/functions/lib/checklist/estimate.mjs';
 import { stageTasks, stateWords, stopCount, waitingOn, waitSentence, planCount } from '../../../netlify/functions/lib/checklist/plan.mjs';
 import { page, one, all, render, onRender, view, stateOf, stateById, nextOf, returnFocus, type Item, type State } from './state';
-import { openSitting } from './sitting';
+import { openSitting, timeOf } from './sitting';
 
 type Status = 'all' | 'todo' | 'done';
 type Sort = 'suggested' | 'shortest';
@@ -299,11 +299,13 @@ function drawRows() {
     const st = stateOf(m, p);
     const waits = st === 'waiting' ? (waitingOn(m.sk, states) as string[]).map((w) => page.byId.get(w)?.title ?? w) : [];
     const said = stateWords(st, { suggested: id === suggestedId, anyTime: m.sk.alongside, waitingOn: waits }) as string;
-    const key = `${st}|${said}`;
+    const time = timeOf(m);
+    const key = `${st}|${said}|${time}`;
     if (li.dataset.key === key) continue;
     li.dataset.key = key;
     li.dataset.state = st;
     li.toggleAttribute('data-now', id === suggestedId);
+    for (const el of all<HTMLElement>('[data-row-min]', li)) el.textContent = time;
     one<HTMLElement>('.result-open', li)!.hidden = st === 'waiting';
     one<HTMLElement>('.result-waiting', li)!.hidden = st !== 'waiting';
     if (st === 'waiting') {

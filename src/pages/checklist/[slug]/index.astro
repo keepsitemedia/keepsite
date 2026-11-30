@@ -127,7 +127,7 @@ const waiting = view ? Object.values(view.states).includes('waiting') : false;
             </div>
           </section>
 
-          <Browse rows={view.all.map(({ s, stage }: any) => ({ s, stage, state: view.states[s.id] }))} stages={view.stages} skeleton={view.sk} suggestedId={view.current} />
+          <Browse rows={view.all.map(({ s, stage }: any) => ({ s, stage, state: view.states[s.id] }))} stages={view.stages} skeleton={view.sk} suggestedId={view.current} progress={view.progress} />
         </div>
 
         <Beside reference={list(view.content.reference)} habits={list(view.content.habits)} />

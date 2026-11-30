@@ -1,7 +1,7 @@
 ---
 import { block, inline } from './markdown.mjs';
-import { sittingLeft, leftLabel } from '../../../netlify/functions/lib/checklist/estimate.mjs';
-import { taskFacts, stageFacts } from '../../../netlify/functions/lib/checklist/plan.mjs';
+import { sittingLeft } from '../../../netlify/functions/lib/checklist/estimate.mjs';
+import { taskFacts, stageFacts, taskTime } from '../../../netlify/functions/lib/checklist/plan.mjs';
 
 interface Props {
   sitting: any;
@@ -19,7 +19,8 @@ const haveReady: string[] = Array.isArray(s.haveReady) ? s.haveReady : [];
 const waitsOn: string[] = Array.isArray(s.waitsOn) ? s.waitsOn : [];
 const headingId = `sitting-${s.id}`;
 const done = steps.filter((st) => ticked.has(st.id)).length;
-const left = skipped ? 'Skipped' : leftLabel(sittingLeft(s, progress));
+const minutesLeft = sittingLeft(s, progress);
+const left = skipped ? 'Skipped' : minutesLeft === 0 ? 'Done' : taskTime(s.minutes, minutesLeft);
 // The first unticked step is where she is; the page script moves it.
 const here = skipped ? null : steps.find((st) => !ticked.has(st.id))?.id ?? null;
 const skipLabel = s.skipLabel ?? 'Skip this task';

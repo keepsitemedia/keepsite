@@ -8,6 +8,7 @@ import { wordStart } from '../../../netlify/functions/lib/checklist/filter.mjs';
 import { page, one, all, onRender, render, view, stateOf, stateById, nextOf, returnFocus, type Meta } from './state';
 import { recall, remember } from './memory';
 import { leaveBrowse, openBrowse } from './browse';
+import { timeOf } from './sitting';
 
 // The width from which the beside column stands on its own, at half a
 // screen and up, and the desk, where Up next has room for more rows; both
@@ -30,7 +31,7 @@ function runRow(m: Meta) {
   title.textContent = m.title;
   const min = document.createElement('span');
   min.className = 'run-min';
-  min.textContent = minutesLabel(left(m)) as string;
+  min.textContent = timeOf(m);
   btn.append(title, min);
   if (m.where) {
     const where = document.createElement('span');
