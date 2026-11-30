@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import sample from './fixtures/sample.json' with { type: 'json' };
 import {
   validateContent, emptyProgress, sittingState, nextSitting, alongside,
-  summary, knownStep, skippableSitting,
+  summary, knownStep, skippableSitting, suggested, picks, skeleton, PICKS,
 } from './content.mjs';
 
 const clone = () => structuredClone(sample);
@@ -233,4 +233,43 @@ test('a waitsOn cycle is one error naming every sitting in it', () => {
   assert.equal(e.length, 1, e.join('; '));
   for (const id of ['si-verify', 'si-hours', 'si-review']) assert.match(e[0], new RegExp(id));
   assert.doesNotMatch(e[0], /si-first/);
+});
+
+test('suggested is the next main-line sitting, then an alongside one', () => {
+  assert.equal(suggested(sample, emptyProgress()), 'si-first');
+  const mainDone = tick(sample, sittings(sample).filter((s) => !s.alongside).map((s) => s.id));
+  assert.equal(suggested(sample, mainDone), 'si-photos');
+  assert.equal(suggested(sample, tick(sample, sittings(sample).map((s) => s.id))), null);
+});
+
+test('picks offers at most five open sittings in content order, never the current one', () => {
+  const ids = sittings(sample).map((s) => s.id);
+  const state = (id) => sittingState(sittings(sample).find((s) => s.id === id), sample, emptyProgress());
+  const got = picks(ids, state, 'si-first');
+  assert.equal(PICKS, 5);
+  assert.deepEqual(got, ['si-photos', 'si-verify', 'si-review', 'si-announce', 'si-extra-1']);
+  assert.ok(!got.includes('si-hours'), 'a waiting sitting is not offered');
+  assert.deepEqual(picks(['a', 'b'], () => 'done', null), []);
+});
+
+test('the skeleton carries no words and gives the same states and next sitting', () => {
+  const sk = skeleton(sample);
+  const text = JSON.stringify(sk);
+  for (const s of sittings(sample)) {
+    assert.ok(!text.includes(s.title), s.title);
+    for (const st of s.steps) assert.ok(!text.includes(st.text), st.id);
+  }
+  const progresses = [
+    emptyProgress(),
+    tick(sample, ['si-first']),
+    skip(tick(sample, ['si-first', 'si-photos']), 'si-verify'),
+    tick(sample, sittings(sample).filter((s) => !s.alongside).map((s) => s.id)),
+  ];
+  const skSittings = sk.stages.flatMap((st) => st.sittings);
+  for (const p of progresses) {
+    assert.equal(nextSitting(sk, p), nextSitting(sample, p));
+    assert.deepEqual(alongside(sk, p), alongside(sample, p));
+    assert.deepEqual(skSittings.map((s) => sittingState(s, sk, p)), sittings(sample).map((s) => sittingState(s, sample, p)));
+  }
+  assert.equal(skSittings[0].stage, 'st-cleanup');
 });

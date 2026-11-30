@@ -1,3 +1,4 @@
+// Shared by the server and the page script, so it imports nothing.
 export const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -178,4 +179,33 @@ export function knownStep(content, id) {
 
 export function skippableSitting(content, id) {
   return allSittings(content).some((s) => s.id === id && s.skippable === true);
+}
+
+// "Not this one today" offers this many open sittings, then Browse all.
+export const PICKS = 5;
+
+// The suggested sitting: the main line first, then anything alongside.
+export const suggested = (content, progress) => nextSitting(content, progress) ?? alongside(content, progress)[0] ?? null;
+
+// The first PICKS open sittings after `current`, in content order.
+export function picks(ids, stateOf, current) {
+  return ids.filter((id) => id !== current && stateOf(id) === 'open').slice(0, PICKS);
+}
+
+// What the page script needs to apply the state rules in content.mjs: the
+// shape of every sitting, and none of the words.
+export function skeleton(content) {
+  return {
+    stages: list(content?.stages).map((st) => ({
+      id: st.id,
+      sittings: list(st.sittings).map((s) => ({
+        id: s.id,
+        stage: st.id,
+        alongside: s.alongside === true,
+        skippable: s.skippable === true,
+        waitsOn: list(s.waitsOn),
+        steps: list(s.steps).map((x) => ({ id: x.id })),
+      })),
+    })),
+  };
 }
