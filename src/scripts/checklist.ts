@@ -1,6 +1,6 @@
 // The checklist dashboard. The server renders the right sitting with the
 // right boxes ticked; this keeps it right as boxes are ticked here, saved one
-// at a time, and ticked on her other devices. Browse is the one way to see
+// at a time in the order she ticked them, and ticked on her other devices. Browse is the one way to see
 // many sittings at once, and it stays closed until she asks for it.
 import { matchSitting, sortSittings } from '../../netlify/functions/lib/checklist/filter.mjs';
 
@@ -390,10 +390,21 @@ function start(boot: Boot) {
     else if (status.textContent && !expired) say('');
   }
 
+  // The server's save is read-then-write, so two in flight at once can each
+  // read the old document and the second write drops the first tick. Saves
+  // go out one at a time; each starts when the one before it settles,
+  // whether it worked or not.
+  let queue: Promise<unknown> = Promise.resolve();
+  function enqueue(body: object): Promise<Result> {
+    const run = queue.then(() => post(body));
+    queue = run.catch(() => undefined);
+    return run;
+  }
+
   async function save(pending: Map<string, boolean>, id: string, value: boolean, body: object) {
     pending.set(id, value);
     render();
-    const result = await post(body);
+    const result = await enqueue(body);
     // A later tap on the same box owns it now; its own save will settle it.
     const mine = pending.get(id) === value;
     if (mine) pending.delete(id);
