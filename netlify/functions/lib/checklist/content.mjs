@@ -192,8 +192,8 @@ export function picks(ids, stateOf, current) {
   return ids.filter((id) => id !== current && stateOf(id) === 'open').slice(0, PICKS);
 }
 
-// What the page script needs to apply the state rules in content.mjs: the
-// shape of every sitting, and none of the words.
+// What the page script needs to apply the state rules in content.mjs and
+// estimate time left: the shape of every sitting, and none of the words.
 export function skeleton(content) {
   return {
     stages: list(content?.stages).map((st) => ({
@@ -201,6 +201,7 @@ export function skeleton(content) {
       sittings: list(st.sittings).map((s) => ({
         id: s.id,
         stage: st.id,
+        minutes: Number.isInteger(s.minutes) ? s.minutes : 0,
         alongside: s.alongside === true,
         skippable: s.skippable === true,
         waitsOn: list(s.waitsOn),

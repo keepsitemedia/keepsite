@@ -272,4 +272,5 @@ test('the skeleton carries no words and gives the same states and next sitting',
     assert.deepEqual(skSittings.map((s) => sittingState(s, sk, p)), sittings(sample).map((s) => sittingState(s, sample, p)));
   }
   assert.equal(skSittings[0].stage, 'st-cleanup');
+  assert.deepEqual(skSittings.map((s) => s.minutes), sittings(sample).map((s) => s.minutes));
 });

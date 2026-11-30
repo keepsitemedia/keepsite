@@ -36,11 +36,13 @@ export function dashboardView({ slug, t, content, progress }) {
   const pickIds = picks(all.map(({ s }) => s.id), (id) => states[id], current);
   const sharedLinks = list(content.sharedLinks).filter((l) => typeof l?.url === 'string' && l.url.startsWith('https://'));
   // What search looks through, built here so the browser never needs the
-  // step HTML twice. Markdown syntax stays; it rarely gets in a word's way.
-  const texts = Object.fromEntries(all.map(({ s }) => [s.id, [
-    s.title, s.where, s.kind,
-    ...list(s.steps).flatMap((st) => [st?.text, st?.code]),
-  ].filter((x) => typeof x === 'string').join('\n').toLowerCase()]));
+  // step HTML twice: the sitting's own labels, then each step's text and
+  // code. Markdown syntax stays; browse strips it for the snippet.
+  const str = (x) => typeof x === 'string';
+  const texts = Object.fromEntries(all.map(({ s }) => [s.id, {
+    head: [s.title, s.where, s.kind].filter(str).join('\n'),
+    steps: list(s.steps).map((st) => [st?.text, st?.code].filter(str).join('\n')),
+  }]));
   // "<" escaped so a title holding "</script>" cannot close the block.
   const boot = JSON.stringify({ slug, t, progress, summary: sum, texts, skeleton: skeleton(content) }).replace(/</g, '\\u003c');
   return { content, progress, sum, stages, all, states, along, current, ticked, byId, pickIds, sharedLinks, boot };

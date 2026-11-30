@@ -25,3 +25,22 @@ export function sortSittings(list, order) {
   const copy = [...list];
   return order === 'shortest' ? copy.sort((a, b) => a.minutes - b.minutes) : copy;
 }
+
+/**
+ * How many sittings each value of one facet ('where' or 'kind') would
+ * leave, with every other filter as it stands. The facet's own choice is
+ * set aside, so choosing one value never zeroes its neighbours.
+ * stateOf(sitting) gives its state. Values come in first-seen order.
+ * @returns {Map<string, number>}
+ */
+export function facetCounts(list, stateOf, filters, key) {
+  const others = { ...filters, [key]: null };
+  const counts = new Map();
+  for (const s of list) {
+    const v = s[key];
+    if (typeof v !== 'string' || v === '') continue;
+    if (!counts.has(v)) counts.set(v, 0);
+    if (matchSitting(s, stateOf(s), others)) counts.set(v, counts.get(v) + 1);
+  }
+  return counts;
+}

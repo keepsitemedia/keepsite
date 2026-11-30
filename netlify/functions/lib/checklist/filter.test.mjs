@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { matchSitting, sortSittings } from './filter.mjs';
+import { matchSitting, sortSittings, facetCounts } from './filter.mjs';
 
 const s = (id, extra = {}) => ({ id, title: id, stage: 'st-a', where: null, kind: null, minutes: 15, text: id, ...extra });
 const any = { q: '', status: 'all', where: null, kind: null, stage: null, maxMinutes: null };
@@ -63,4 +63,28 @@ test('sorting never mutates its input', () => {
   assert.deepEqual(list.map((x) => x.id), ['a', 'b']);
   assert.notEqual(out, list);
   assert.notEqual(sortSittings(list, 'suggested'), list);
+});
+
+test('facet counts say how many sittings each value would leave, given the other filters', () => {
+  const list = [
+    s('a', { where: 'Home', kind: 'Words', minutes: 10 }),
+    s('b', { where: 'Home', kind: 'Photos', minutes: 30 }),
+    s('c', { where: 'About', kind: 'Words', minutes: 10 }),
+    s('d', { where: null, kind: 'Words', minutes: 10 }),
+  ];
+  const state = { a: 'open', b: 'open', c: 'done', d: 'open' };
+  const stateOf = (x) => state[x.id];
+  const todo = f({ status: 'todo' });
+  assert.deepEqual([...facetCounts(list, stateOf, todo, 'where')], [['Home', 2], ['About', 0]]);
+  assert.deepEqual([...facetCounts(list, stateOf, todo, 'kind')], [['Words', 2], ['Photos', 1]]);
+  // The facet's own choice does not narrow its own counts; the other facet's does.
+  assert.deepEqual([...facetCounts(list, stateOf, f({ status: 'todo', where: 'Home' }), 'where')], [['Home', 2], ['About', 0]]);
+  assert.deepEqual([...facetCounts(list, stateOf, f({ status: 'todo', where: 'Home' }), 'kind')], [['Words', 1], ['Photos', 1]]);
+  assert.deepEqual([...facetCounts(list, stateOf, f({ status: 'all', maxMinutes: 15 }), 'where')], [['Home', 1], ['About', 1]]);
+  assert.deepEqual([...facetCounts(list, stateOf, f({ status: 'all', q: 'zzz' }), 'where')], [['Home', 0], ['About', 0]]);
+});
+
+test('facet values come in the order they first appear, blanks left out', () => {
+  const list = [s('a', { kind: 'B' }), s('b', { kind: '' }), s('c', { kind: 'A' }), s('d', { kind: 'B' })];
+  assert.deepEqual([...facetCounts(list, () => 'open', any, 'kind').keys()], ['B', 'A']);
 });

@@ -1,0 +1,63 @@
+// Which sitting comes before and after another, what fits the time she has,
+// and which one the page opens on. Runs in the browser as well as under
+// node --test, so it imports nothing.
+//
+// stateOf(id) gives 'open' | 'done' | 'skipped' | 'waiting', or undefined
+// for an id the content does not have.
+
+const list = (v) => (Array.isArray(v) ? v : []);
+
+// The order the page suggests sittings in: the main line, then the work
+// that runs alongside it. Matches suggested() in content.mjs.
+export function suggestedOrder(skeleton) {
+  const all = list(skeleton?.stages).flatMap((st) => list(st.sittings));
+  return [...all.filter((s) => !s.alongside), ...all.filter((s) => s.alongside)].map((s) => s.id);
+}
+
+const isOpen = (stateOf) => (id) => stateOf(id) === 'open';
+
+/** The nearest open sitting either side of current in the order. */
+export function neighbours(order, current, stateOf) {
+  const at = order.indexOf(current);
+  const open = isOpen(stateOf);
+  if (at === -1) return { prev: null, next: order.find(open) ?? null };
+  return {
+    prev: order.slice(0, at).reverse().find(open) ?? null,
+    next: order.slice(at + 1).find(open) ?? null,
+  };
+}
+
+/** Up to n open sittings after current; from the top when there is none. */
+export function upNext(order, current, stateOf, n) {
+  const at = order.indexOf(current);
+  return order.slice(at + 1).filter(isOpen(stateOf)).slice(0, n);
+}
+
+/**
+ * The first open sitting, in order, whose minutes left fit in `have`; the
+ * one already open is passed over so a choice always moves her on. With
+ * nothing that fits, the shortest open one (the first of equals) with
+ * fits: false; with nothing open at all, null.
+ */
+export function fitSitting(order, stateOf, leftOf, have, current = null) {
+  const open = order.filter((id) => id !== current && stateOf(id) === 'open');
+  const fit = open.find((id) => leftOf(id) <= have);
+  if (fit) return { id: fit, fits: true };
+  if (open.length === 0) return null;
+  const shortest = open.reduce((a, b) => (leftOf(b) < leftOf(a) ? b : a));
+  return { id: shortest, fits: false };
+}
+
+/**
+ * The sitting the page opens on. A link to a sitting wins unless that
+ * sitting is waiting; then the one she last had open, if it is still open;
+ * then the suggestion. Remembering the suggestion itself is no resume.
+ */
+export function startSitting({ hash, remembered, suggestedId, stateOf }) {
+  const st = hash ? stateOf(hash) : undefined;
+  if (st !== undefined && st !== 'waiting') return { id: hash, reason: 'link' };
+  if (remembered && remembered !== suggestedId && stateOf(remembered) === 'open') {
+    return { id: remembered, reason: 'resume' };
+  }
+  return { id: suggestedId ?? null, reason: 'suggested' };
+}

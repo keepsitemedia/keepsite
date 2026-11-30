@@ -1,0 +1,87 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { suggestedOrder, neighbours, upNext, fitSitting, startSitting } from './order.mjs';
+
+const s = (id, alongside = false) => ({ id, alongside });
+const skeleton = {
+  stages: [
+    { id: 'a', sittings: [s('a1'), s('a2', true), s('a3')] },
+    { id: 'b', sittings: [s('b1'), s('b2', true), s('b3')] },
+  ],
+};
+const states = (over = {}) => (id) => over[id] ?? 'open';
+
+test('suggested order is the main line in content order, then everything alongside', () => {
+  assert.deepEqual(suggestedOrder(skeleton), ['a1', 'a3', 'b1', 'b3', 'a2', 'b2']);
+  assert.deepEqual(suggestedOrder({}), []);
+});
+
+const order = suggestedOrder(skeleton);
+
+test('previous and next are the nearest open sittings either side', () => {
+  assert.deepEqual(neighbours(order, 'b1', states()), { prev: 'a3', next: 'b3' });
+  assert.deepEqual(neighbours(order, 'a1', states()), { prev: null, next: 'a3' });
+  assert.deepEqual(neighbours(order, 'b2', states()), { prev: 'a2', next: null });
+});
+
+test('previous and next step over done, skipped and waiting sittings', () => {
+  const st = states({ a3: 'done', b3: 'waiting', a2: 'skipped' });
+  assert.deepEqual(neighbours(order, 'b1', st), { prev: 'a1', next: 'b2' });
+});
+
+test('a done sitting still has neighbours by its place in the order', () => {
+  assert.deepEqual(neighbours(order, 'a3', states({ a3: 'done' })), { prev: 'a1', next: 'b1' });
+});
+
+test('an unknown or missing current sitting has no previous and the first open as next', () => {
+  assert.deepEqual(neighbours(order, null, states({ a1: 'done' })), { prev: null, next: 'a3' });
+  assert.deepEqual(neighbours(order, 'zz', states()), { prev: null, next: 'a1' });
+});
+
+test('up next is the next open sittings after the current one, at most n', () => {
+  assert.deepEqual(upNext(order, 'a1', states(), 3), ['a3', 'b1', 'b3']);
+  assert.deepEqual(upNext(order, 'a1', states({ b1: 'waiting', a3: 'done' }), 5), ['b3', 'a2', 'b2']);
+  assert.deepEqual(upNext(order, 'b2', states(), 5), [], 'nothing after the last');
+  assert.deepEqual(upNext(order, null, states({ a1: 'done' }), 2), ['a3', 'b1']);
+});
+
+test('fit opens the first open sitting in suggested order whose time left fits', () => {
+  const left = { a1: 30, a3: 15, b1: 5, b3: 45, a2: 10, b2: 20 };
+  const leftOf = (id) => left[id];
+  assert.deepEqual(fitSitting(order, states(), leftOf, 15), { id: 'a3', fits: true });
+  assert.deepEqual(fitSitting(order, states(), leftOf, 5), { id: 'b1', fits: true });
+  assert.deepEqual(fitSitting(order, states(), leftOf, 45), { id: 'a1', fits: true });
+  assert.deepEqual(fitSitting(order, states({ a3: 'done' }), leftOf, 15), { id: 'b1', fits: true });
+});
+
+test('fit skips the sitting already open, so a choice always moves her on', () => {
+  const leftOf = () => 10;
+  assert.deepEqual(fitSitting(order, states(), leftOf, 15, 'a1'), { id: 'a3', fits: true });
+});
+
+test('fit falls back to the shortest open sitting, first of equals, when nothing fits', () => {
+  const left = { a1: 30, a3: 15, b1: 10, b3: 45, a2: 10, b2: 20 };
+  assert.deepEqual(fitSitting(order, states(), (id) => left[id], 5), { id: 'b1', fits: false });
+  assert.deepEqual(fitSitting(order, states({ b1: 'waiting' }), (id) => left[id], 5), { id: 'a2', fits: false });
+});
+
+test('fit finds nothing when nothing is open', () => {
+  const all = (id) => (id ? 'done' : 'done');
+  assert.equal(fitSitting(order, all, () => 5, 45), null);
+});
+
+test('start: a link wins, then the remembered sitting, then the suggestion', () => {
+  const known = states({ b1: 'done', b3: 'waiting' });
+  const base = { suggestedId: 'a1', stateOf: (id) => (order.includes(id) ? known(id) : undefined) };
+  assert.deepEqual(startSitting({ ...base, hash: 'b1', remembered: 'a3' }), { id: 'b1', reason: 'link' });
+  assert.deepEqual(startSitting({ ...base, hash: 'b3', remembered: 'a3' }), { id: 'a3', reason: 'resume' }, 'a waiting link is not opened');
+  assert.deepEqual(startSitting({ ...base, hash: 'nope', remembered: 'b1' }), { id: 'a1', reason: 'suggested' }, 'a done memory is not reopened');
+  assert.deepEqual(startSitting({ ...base, hash: null, remembered: 'a1' }), { id: 'a1', reason: 'suggested' }, 'remembering the suggestion is no resume');
+  assert.deepEqual(startSitting({ ...base, hash: '', remembered: null }), { id: 'a1', reason: 'suggested' });
+  assert.deepEqual(startSitting({ suggestedId: null, stateOf: states(), hash: null, remembered: null }), { id: null, reason: 'suggested' });
+});
+
+test('start: an unknown id is no sitting', () => {
+  const stateOf = (id) => (id === 'a1' ? 'open' : undefined);
+  assert.deepEqual(startSitting({ suggestedId: 'a1', stateOf, hash: 'zz', remembered: 'yy' }), { id: 'a1', reason: 'suggested' });
+});
