@@ -97,11 +97,6 @@ export function roleLabel(state, suggested) {
   return 'You chose this task';
 }
 
-/** What choosing a time did. */
-export function fitLine(left, have) {
-  return `Showing a ${left} minute task, which fits in ${minutesLabel(have)}.`;
-}
-
 /** The whole job's count, behind its fold. */
 export function overallLine(done, total) {
   return `Everything: ${done} of ${plural(total, 'task', 'tasks')} done`;
@@ -120,3 +115,17 @@ export function stopCount(done, total) {
   if (total > 0 && done >= total) return total === 1 ? 'Done' : `All ${total} done`;
   return `${done} of ${total} done`;
 }
+
+/** What a time buys in plan order: "In 30 minutes you could finish the next 2 tasks in order: …". */
+export function runLine(have, titles) {
+  const n = list(titles).length;
+  if (n === 0) return '';
+  const what = n === 1 ? 'the next task' : `the next ${n} tasks`;
+  return `In ${minutesLabel(have)} you could finish ${what} in order: ${joinTitles(titles)}.`;
+}
+
+/** Under a time button: how many tasks fit. */
+export const fitCountLabel = (n) => (n === 0 ? 'none' : plural(n, 'task', 'tasks'));
+
+/** The side column's list once a time is picked. */
+export const fitHeading = (have) => `Tasks you can finish in ${minutesLabel(have)}`;

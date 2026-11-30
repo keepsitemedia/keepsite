@@ -68,8 +68,7 @@ const waitsFor = (s: any) => titlesOf(waitingOn(s, (id: string) => byId.get(id)?
       <label class="field"><span>Time</span>
         <select data-f="maxMinutes">
           <option value="">Any length</option>
-          <option value="15">15 minutes or less</option>
-          <option value="30">30 minutes or less</option>
+          {[5, 15, 30, 45].map((m) => <option value={m}>Can finish in {m} minutes</option>)}
         </select>
       </label>
       <label class="field order-field"><span>Order</span>

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   stageTasks, planPositions, placePhrase, taskFacts, stageFacts, waitingOn,
-  joinTitles, stateWords, waitSentence, roleLabel, fitLine, overallLine, planCount, stopCount,
+  joinTitles, stateWords, waitSentence, roleLabel, overallLine, planCount, stopCount, runLine, fitCountLabel, fitHeading,
 } from './plan.mjs';
 
 const sk = {
@@ -101,11 +101,6 @@ test('the label above a task says why it is the one on screen', () => {
   assert.equal(roleLabel('skipped', false), 'You skipped this task');
 });
 
-test('a chosen time says what it did', () => {
-  assert.equal(fitLine(15, 30), 'Showing a 15 minute task, which fits in 30 minutes.');
-  assert.equal(fitLine(5, 5), 'Showing a 5 minute task, which fits in 5 minutes.');
-});
-
 test('the overall line counts tasks, not steps', () => {
   assert.equal(overallLine(0, 142), 'Everything: 0 of 142 tasks done');
   assert.equal(overallLine(1, 1), 'Everything: 1 of 1 task done');
@@ -125,4 +120,20 @@ test('a stage in the plan says how many of its tasks are done', () => {
   assert.equal(stopCount(3, 6), '3 of 6 done');
   assert.equal(stopCount(6, 6), 'All 6 done');
   assert.equal(stopCount(1, 1), 'Done');
+});
+
+test('the in-order line says what a time buys, or nothing', () => {
+  assert.equal(runLine(30, ['Footer and menu', 'Verify your listing']), 'In 30 minutes you could finish the next 2 tasks in order: “Footer and menu” and “Verify your listing”.');
+  assert.equal(runLine(15, ['Footer and menu']), 'In 15 minutes you could finish the next task in order: “Footer and menu”.');
+  assert.equal(runLine(5, []), '');
+});
+
+test('a time button says how many tasks fit', () => {
+  assert.equal(fitCountLabel(0), 'none');
+  assert.equal(fitCountLabel(1), '1 task');
+  assert.equal(fitCountLabel(35), '35 tasks');
+});
+
+test('the list heading names the time', () => {
+  assert.equal(fitHeading(15), 'Tasks you can finish in 15 minutes');
 });

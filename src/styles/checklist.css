@@ -928,6 +928,15 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .fit-btn:hover { background: var(--control-ground-hover); }
 .fit-btn:active { background: var(--control-ground-press); }
 .fit-btn[aria-pressed="true"] { background: var(--chosen-under); color: var(--ink); }
+/* How many tasks fit, under each time; a time nothing fits is out of play. */
+.fit-count { display: block; margin-top: 0.125rem; color: var(--ink-soft); font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fit-btn:disabled { color: var(--ink-faint); background: var(--control-ground); cursor: default; }
+.fit-btn:disabled .fit-n, .fit-btn:disabled .fit-count { color: var(--ink-faint); }
+.fit-none { margin: 0; color: var(--ink-soft); font-size: var(--step--1); }
+.queue-back { margin: 0 0 var(--space-1); font-size: var(--step--1); }
+.queue-back .link-btn { min-height: 0; }
+.run-now { grid-column: 1 / -1; color: var(--ink); font-size: 0.8125rem; font-weight: 700; }
+.queue-more .link-btn + .link-btn { margin-left: var(--space-2); }
 .fit-answer { margin: var(--space-1) 0 0; font-size: var(--step--1); color: var(--ink-soft); max-width: 22rem; }
 /* One line under a heading, saying what the control does: small, quiet,
    never a box. */

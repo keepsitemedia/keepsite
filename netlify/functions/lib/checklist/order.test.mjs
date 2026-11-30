@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { suggestedOrder, neighbours, upNext, fitSitting, startSitting, queueRows, alsoOpen, nextQueued } from './order.mjs';
+import { suggestedOrder, neighbours, upNext, fitCounts, fitList, inOrderRun, startSitting, queueRows, alsoOpen, nextQueued } from './order.mjs';
 
 const s = (id, alongside = false) => ({ id, alongside });
 const skeleton = {
@@ -46,28 +46,36 @@ test('up next is the next open sittings after the current one, at most n', () =>
   assert.deepEqual(upNext(order, null, states({ a1: 'done' }), 2), ['a3', 'b1']);
 });
 
-test('fit opens the first open sitting in suggested order whose time left fits', () => {
-  const left = { a1: 30, a3: 15, b1: 5, b3: 45, a2: 10, b2: 20 };
-  const leftOf = (id) => left[id];
-  assert.deepEqual(fitSitting(order, states(), leftOf, 15), { id: 'a3', fits: true });
-  assert.deepEqual(fitSitting(order, states(), leftOf, 5), { id: 'b1', fits: true });
-  assert.deepEqual(fitSitting(order, states(), leftOf, 45), { id: 'a1', fits: true });
-  assert.deepEqual(fitSitting(order, states({ a3: 'done' }), leftOf, 15), { id: 'b1', fits: true });
+const left = { a1: 30, a3: 15, b1: 5, b3: 45, a2: 10, b2: 20 };
+const leftOf = (id) => left[id];
+
+test('each time counts the open tasks whose minutes left fit in it', () => {
+  const counts = fitCounts(order, states(), leftOf, [5, 15, 30, 45]);
+  assert.deepEqual([...counts], [[5, 1], [15, 3], [30, 5], [45, 6]]);
 });
 
-test('fit can answer with the sitting already open', () => {
-  assert.deepEqual(fitSitting(order, states(), () => 10, 15), { id: 'a1', fits: true });
+test('fit counts leave out done, skipped and waiting tasks, and use minutes left', () => {
+  const st = states({ a3: 'done', b1: 'skipped', a2: 'waiting' });
+  assert.deepEqual([...fitCounts(order, st, leftOf, [5, 15])], [[5, 0], [15, 0]]);
+  const partly = { ...left, a1: 5 };
+  assert.equal(fitCounts(order, states(), (id) => partly[id], [5]).get(5), 2, 'a partly done task shrinks');
 });
 
-test('fit falls back to the shortest open sitting, first of equals, when nothing fits', () => {
-  const left = { a1: 30, a3: 15, b1: 10, b3: 45, a2: 10, b2: 20 };
-  assert.deepEqual(fitSitting(order, states(), (id) => left[id], 5), { id: 'b1', fits: false });
-  assert.deepEqual(fitSitting(order, states({ b1: 'waiting' }), (id) => left[id], 5), { id: 'a2', fits: false });
+test('the fit list is every open task that fits, in plan order', () => {
+  assert.deepEqual(fitList(order, states(), leftOf, 15), ['a3', 'b1', 'a2']);
+  assert.deepEqual(fitList(order, states({ a3: 'waiting' }), leftOf, 15), ['b1', 'a2']);
+  assert.deepEqual(fitList(order, () => 'done', leftOf, 45), []);
 });
 
-test('fit finds nothing when nothing is open', () => {
-  const all = (id) => (id ? 'done' : 'done');
-  assert.equal(fitSitting(order, all, () => 5, 45), null);
+test('the in-order run takes open tasks from the suggested one on while their minutes fit', () => {
+  assert.deepEqual(inOrderRun(order, 'a3', states(), leftOf, 30), ['a3', 'b1']);
+  assert.deepEqual(inOrderRun(order, 'a3', states(), leftOf, 20), ['a3', 'b1']);
+  assert.deepEqual(inOrderRun(order, 'a3', states(), leftOf, 19), ['a3']);
+  assert.deepEqual(inOrderRun(order, 'a1', states(), leftOf, 15), [], 'the suggested task alone is too long');
+  assert.deepEqual(inOrderRun(order, 'a3', states({ b1: 'done' }), leftOf, 60), ['a3', 'b3'], 'a done task is stepped over');
+  assert.deepEqual(inOrderRun(order, 'a3', states({ b1: 'done' }), leftOf, 59), ['a3'], 'b3 at 45 would pass 59');
+  assert.deepEqual(inOrderRun(order, 'a3', states({ b1: 'waiting' }), leftOf, 15), ['a3'], 'a waiting task is stepped over');
+  assert.deepEqual(inOrderRun(order, null, states(), leftOf, 45), []);
 });
 
 test('start: a link wins, then the remembered sitting, then the suggestion', () => {

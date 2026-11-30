@@ -19,20 +19,27 @@ const docked = [reference.length > 0 && 'reference', habits.length > 0 && 'habit
     <p class="nothing" data-nothing hidden>Nothing else is open right now. <button type="button" class="link-btn" data-browse-open>See the whole plan</button> for what is done and what is waiting.</p>
     <section class="fit" aria-labelledby="h-fit">
       <h2 id="h-fit" class="cue">Short on time?</h2>
-      <p class="helper" id="fit-help">Pick how long you have and we'll find a task that fits.</p>
-      <div class="fit-choices" role="group" aria-labelledby="h-fit" aria-describedby="fit-help">
+      <p class="helper" id="fit-help">Pick how long you have and we'll list the tasks you can finish in it.</p>
+      <div class="fit-choices" role="group" aria-labelledby="h-fit" aria-describedby="fit-help" data-fit-choices>
         {MINUTES.map((m) => (
-          <button type="button" class="fit-btn" data-fit={m} aria-pressed="false"><span class="fit-n">{m}</span> minutes</button>
+          <button type="button" class="fit-btn" data-fit={m} aria-pressed="false"><span class="fit-n">{m}</span> minutes<span class="fit-count" data-fit-count></span></button>
         ))}
       </div>
-      <p class="fit-answer" data-fit-answer aria-live="polite"></p>
+      <p class="fit-none" data-fit-none hidden>No task left is short enough to finish in 45 minutes or less.</p>
+      <p class="fit-answer" data-fit-answer></p>
+      {/* Picking a time changes the list below, not the task; this says so out loud. */}
+      <p class="visually-hidden" data-fit-said aria-live="polite"></p>
     </section>
 
     <details class="queue" data-others>
       <summary>Not this task today? <span class="summary-note">See what comes after it</span></summary>
-      <h2 class="cue queue-head" id="h-queue">After this, in order</h2>
+      <h2 class="cue queue-head" id="h-queue" data-queue-head>After this, in order</h2>
+      <p class="queue-back" data-fit-clear-row hidden><button type="button" class="link-btn" data-fit-clear>Show the plan order again</button></p>
       <ol class="run" data-queue aria-labelledby="h-queue"></ol>
-      <p class="queue-more"><button type="button" class="link-btn" data-browse-open>See the whole plan</button></p>
+      <p class="queue-more">
+        <button type="button" class="link-btn" data-fit-all hidden></button>
+        <button type="button" class="link-btn" data-browse-open data-plan-link>See the whole plan</button>
+      </p>
     </details>
 
     <section class="also" aria-labelledby="h-also" data-also hidden>

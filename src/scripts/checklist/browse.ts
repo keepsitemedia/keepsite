@@ -4,6 +4,7 @@
 // into one list and back.
 import { matchSitting, sortSittings, facetCounts, wordStart } from '../../../netlify/functions/lib/checklist/filter.mjs';
 import { snippet } from '../../../netlify/functions/lib/checklist/snippet.mjs';
+import { sittingLeft } from '../../../netlify/functions/lib/checklist/estimate.mjs';
 import { stageTasks, stateWords, stopCount, waitingOn, waitSentence, planCount } from '../../../netlify/functions/lib/checklist/plan.mjs';
 import { page, one, all, render, onRender, view, stateOf, stateById, nextOf, returnFocus, type Item, type State } from './state';
 import { openSitting } from './sitting';
@@ -125,6 +126,8 @@ const matches = (id: string, p: ReturnType<typeof view>) => {
 
 function runFilter() {
   const p = view();
+  // Time and length go by minutes left, as the side column counts them.
+  for (const i of items) i.minutes = sittingLeft(page.byId.get(i.id)!.sk, p) as number;
   const stateOfItem = (i: Item) => stateOf(page.byId.get(i.id)!, p);
   const hit = new Map(items.map((i) => [i.id, matches(i.id, p)]));
   const shown = [...hit.values()].filter(Boolean).length;
@@ -212,12 +215,13 @@ function showBrowse() {
 
 /**
  * Opens the whole plan as it stands by default: at the stage she is in,
- * or at `stage` when a stage of the plan asked for it.
+ * or at `stage` when a stage of the plan asked for it, or narrowed by
+ * `preset` (the side column's "Show all" sets the time).
  */
-export function openBrowse(from: HTMLElement | null, stage: string | null = null) {
-  filters = { ...DEFAULTS };
+export function openBrowse(from: HTMLElement | null, stage: string | null = null, preset: Partial<Filters> = {}) {
+  filters = { ...DEFAULTS, ...preset };
   opener = from ?? (document.activeElement as HTMLElement | null);
-  unfoldChoices(false);
+  unfoldChoices(Object.keys(preset).length > 0);
   changed();
   if (stage) { openStages.clear(); openStages.add(stage); }
   showBrowse();

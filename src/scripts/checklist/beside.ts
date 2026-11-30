@@ -1,13 +1,13 @@
-// The beside column: how long she has, the short queue, what runs
-// alongside, and the reference docked next to the sitting on a desk.
-import { upNext, fitSitting, queueRows, alsoOpen, nextQueued } from '../../../netlify/functions/lib/checklist/order.mjs';
+// The side column: the tasks that fit the time she has, the short queue
+// in plan order, the any-time tasks, and the reference docked next to the
+// task from half a screen up.
+import { upNext, fitCounts, fitList, inOrderRun, queueRows, alsoOpen, nextQueued } from '../../../netlify/functions/lib/checklist/order.mjs';
 import { sittingLeft, minutesLabel } from '../../../netlify/functions/lib/checklist/estimate.mjs';
-import { fitLine, placePhrase } from '../../../netlify/functions/lib/checklist/plan.mjs';
+import { placePhrase, runLine, fitCountLabel, fitHeading } from '../../../netlify/functions/lib/checklist/plan.mjs';
 import { wordStart } from '../../../netlify/functions/lib/checklist/filter.mjs';
-import { page, one, all, onRender, render, view, stateOf, stateById, returnFocus, type Meta } from './state';
-import { openSitting } from './sitting';
+import { page, one, all, onRender, render, view, stateOf, stateById, nextOf, returnFocus, type Meta } from './state';
 import { recall, remember } from './memory';
-import { leaveBrowse } from './browse';
+import { leaveBrowse, openBrowse } from './browse';
 
 // The width from which the beside column stands on its own, at half a
 // screen and up, and the desk, where Up next has room for more rows; both
@@ -17,7 +17,8 @@ const deskUp = matchMedia('(min-width: 73.75em)');
 
 const left = (m: Meta) => sittingLeft(m.sk, view()) as number;
 
-// A run-sheet row: what, where, and how long, in a column of its own.
+// A run-sheet row: what, where, and how long, in a column of its own;
+// the task already on screen says so rather than dropping out.
 function runRow(m: Meta) {
   const li = document.createElement('li');
   const btn = document.createElement('button');
@@ -37,77 +38,101 @@ function runRow(m: Meta) {
     where.textContent = placePhrase(m.where) as string;
     btn.append(where);
   }
+  if (m.id === page.current) {
+    const now = document.createElement('span');
+    now.className = 'run-now';
+    now.textContent = 'On screen now';
+    btn.append(now);
+  }
   li.append(btn);
   return li;
 }
 
 function fill(list: HTMLElement, ids: string[]) {
-  const key = ids.map((id) => `${id}:${left(page.byId.get(id)!)}`).join(' ');
+  const key = ids.map((id) => `${id}:${left(page.byId.get(id)!)}:${id === page.current}`).join(' ');
   if (list.dataset.key === key) return;
   list.dataset.key = key;
   list.replaceChildren(...ids.map((id) => runRow(page.byId.get(id)!)));
 }
 
+const MINUTES = [5, 15, 30, 45];
+const FIT_ROWS = 5;
 let fitAnswer: HTMLElement;
-let fitFor: string | null = null;
+// The time she picked, for this visit only: a reload starts from the plan order.
+let picked: number | null = null;
 
 function drawBeside() {
   const p = view();
   const states = stateById(p);
-  const queue = upNext(page.order, page.current, states, queueRows(deskUp.matches)) as string[];
+  const leftOf = (id: string) => left(page.byId.get(id)!);
+
+  // How many tasks fit each time, from minutes left, after every tick.
+  const counts = fitCounts(page.order, states, leftOf, MINUTES) as Map<number, number>;
+  if (picked !== null && !counts.get(picked)) picked = null;
+  for (const b of all<HTMLButtonElement>('[data-fit]')) {
+    const n = counts.get(Number(b.dataset.fit)) ?? 0;
+    one('[data-fit-count]', b)!.textContent = fitCountLabel(n) as string;
+    b.disabled = n === 0;
+    b.setAttribute('aria-pressed', String(picked === Number(b.dataset.fit)));
+  }
+  const anyFit = [...counts.values()].some((n) => n > 0);
+  one<HTMLElement>('[data-fit-choices]')!.hidden = !anyFit;
+  one<HTMLElement>('[data-fit-none]')!.hidden = anyFit;
+
+  // With a time picked the list holds what fits it; otherwise the plan order.
+  const fits = picked === null ? [] : fitList(page.order, states, leftOf, picked) as string[];
+  const queue = picked === null
+    ? upNext(page.order, page.current, states, queueRows(deskUp.matches)) as string[]
+    : fits.slice(0, FIT_ROWS);
   fill(one<HTMLElement>('[data-queue]')!, queue);
   one<HTMLElement>('[data-others]')!.hidden = queue.length === 0;
+  one('[data-queue-head]')!.textContent = picked === null ? 'After this, in order' : fitHeading(picked) as string;
+  one<HTMLElement>('[data-fit-clear-row]')!.hidden = picked === null;
+  const allBtn = one<HTMLElement>('[data-fit-all]')!;
+  allBtn.hidden = fits.length <= FIT_ROWS;
+  allBtn.textContent = `Show all ${fits.length}`;
+  one<HTMLElement>('[data-plan-link]')!.hidden = !allBtn.hidden;
 
-  // Alongside work she might forget while the main line has her attention.
+  // What the time buys if she keeps to the order.
+  const start = nextOf(p)?.id ?? null;
+  const run = picked === null ? [] : inOrderRun(page.order, start, states, leftOf, picked) as string[];
+  fitAnswer.textContent = picked === null ? '' : runLine(picked, run.map((id) => page.byId.get(id)!.title)) as string;
+
+  // Any-time work she might forget while the main line has her attention.
   const isAlongside = (id: string) => page.byId.get(id)?.sk.alongside === true;
   const along = alsoOpen(page.order, page.current, states, isAlongside, queue) as string[];
   fill(one<HTMLElement>('[data-also-list]')!, along);
   one<HTMLElement>('[data-also]')!.hidden = along.length === 0;
 
-  // Beside the sitting, Up next's first row already names the foot's Next;
-  // the stylesheet drops the repeat wherever that row is in view.
+  // Beside the task, the first row of the plan order already names the
+  // foot's Next; the stylesheet drops the repeat wherever that row shows.
   const go = one<HTMLElement>('[data-go="next"]');
-  go?.toggleAttribute('data-queued', nextQueued(go.hidden ? null : go.dataset.target ?? null, queue));
+  go?.toggleAttribute('data-queued', picked === null && nextQueued(go.hidden ? null : go.dataset.target ?? null, queue));
 
   // With nothing open there is nothing to fit into her time.
   const open = page.meta.some((m) => stateOf(m, p) === 'open');
   one<HTMLElement>('.fit')!.hidden = !open;
   one<HTMLElement>('[data-nothing]')!.hidden = open;
-
-  // A choice made for one sitting stops being pressed once she moves on.
-  if (fitFor !== null && fitFor !== page.current) {
-    fitFor = null;
-    fitAnswer.replaceChildren();
-    for (const b of all<HTMLButtonElement>('[data-fit]')) b.setAttribute('aria-pressed', 'false');
-  }
 }
 
+// Picking a time lists what fits and never changes the task on screen;
+// the same time again goes back to the plan order.
 function chooseMinutes(btn: HTMLButtonElement) {
   const have = Number(btn.dataset.fit);
-  const p = view();
-  const r = fitSitting(page.order, stateById(p), (id: string) => left(page.byId.get(id)!), have) as { id: string; fits: boolean } | null;
-  for (const b of all<HTMLButtonElement>('[data-fit]')) b.setAttribute('aria-pressed', String(b === btn));
-  fitAnswer.replaceChildren();
-  if (!r) {
-    fitAnswer.textContent = 'Nothing is open just now.';
-    fitFor = page.current;
-    return;
-  }
-  const m = page.byId.get(r.id)!;
-  if (r.fits) {
-    openSitting(r.id, { focus: false });
-    fitFor = page.current;
-    fitAnswer.textContent = fitLine(left(m), have) as string;
-    return;
-  }
-  fitFor = page.current;
-  fitAnswer.append(`No task left fits in ${minutesLabel(have)}. The shortest is “${m.title}”, ${minutesLabel(left(m))}. `);
-  const open = document.createElement('button');
-  open.type = 'button';
-  open.className = 'link-btn';
-  open.dataset.open = r.id;
-  open.textContent = 'Open that task';
-  fitAnswer.append(open);
+  picked = picked === have ? null : have;
+  // On a phone the list is folded under the task; a pick opens it.
+  if (picked !== null) one<HTMLDetailsElement>('[data-others]')!.open = true;
+  render();
+  const n = picked === null ? 0 : (fitList(page.order, stateById(view()), (id: string) => left(page.byId.get(id)!), picked) as string[]).length;
+  one('[data-fit-said]')!.textContent = picked === null
+    ? 'Showing the tasks after this one, in order.'
+    : `${n} ${n === 1 ? 'task fits' : 'tasks fit'} in ${minutesLabel(picked)}. The first ${Math.min(n, FIT_ROWS)} are listed after the time buttons.`;
+}
+
+function clearMinutes() {
+  picked = null;
+  render();
+  one('[data-fit-said]')!.textContent = 'Showing the tasks after this one, in order.';
 }
 
 // The dock ---------------------------------------------------------------
@@ -281,6 +306,8 @@ export function initBeside() {
     if (!btn) return;
     const d = btn.dataset;
     if (d.fit) chooseMinutes(btn);
+    else if (d.fitClear !== undefined) clearMinutes();
+    else if (d.fitAll !== undefined && picked !== null) openBrowse(btn, null, { maxMinutes: picked });
     else if (d.dockOpen === 'reference' || d.dockOpen === 'habits') openDock(d.dockOpen, btn);
     else if (d.dockTab === 'reference' || d.dockTab === 'habits') openDock(d.dockTab);
     else if (d.dockWide !== undefined) toggleWide(btn);

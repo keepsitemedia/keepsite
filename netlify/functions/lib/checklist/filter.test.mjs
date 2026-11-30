@@ -30,6 +30,8 @@ test('where, kind and stage each filter alone by exact value', () => {
 test('maxMinutes keeps sittings at or under the limit', () => {
   assert.equal(matchSitting(s('a', { minutes: 15 }), 'open', f({ maxMinutes: 15 })), true);
   assert.equal(matchSitting(s('a', { minutes: 20 }), 'open', f({ maxMinutes: 15 })), false);
+  // A time means a task she could finish in it now: done, skipped and waiting ones never fit.
+  for (const st of ['done', 'skipped', 'waiting']) assert.equal(matchSitting(s('a', { minutes: 0 }), st, f({ maxMinutes: 15 })), false, st);
 });
 
 test('q matches when every word appears in text, any case, any order', () => {
@@ -90,7 +92,8 @@ test('facet counts say how many sittings each value would leave, given the other
   // The facet's own choice does not narrow its own counts; the other facet's does.
   assert.deepEqual([...facetCounts(list, stateOf, f({ status: 'todo', where: 'Home' }), 'where')], [['Home', 2], ['About', 0]]);
   assert.deepEqual([...facetCounts(list, stateOf, f({ status: 'todo', where: 'Home' }), 'kind')], [['Words', 1], ['Photos', 1]]);
-  assert.deepEqual([...facetCounts(list, stateOf, f({ status: 'all', maxMinutes: 15 }), 'where')], [['Home', 1], ['About', 1]]);
+  // A time leaves only open sittings: c is done, so About has none.
+  assert.deepEqual([...facetCounts(list, stateOf, f({ status: 'all', maxMinutes: 15 }), 'where')], [['Home', 1], ['About', 0]]);
   assert.deepEqual([...facetCounts(list, stateOf, f({ status: 'all', q: 'zzz' }), 'where')], [['Home', 0], ['About', 0]]);
 });
 

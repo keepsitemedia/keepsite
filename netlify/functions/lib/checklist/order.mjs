@@ -58,18 +58,37 @@ export function nextQueued(next, shown) {
 }
 
 /**
- * The first open sitting, in order, whose minutes left fit in `have`. With
- * nothing that fits, the shortest open one (the first of equals) with
- * fits: false; with nothing open at all, null. The sitting she has open
- * is a candidate like any other: if it fits, she is already there.
+ * For each time, how many open sittings have minutes left that fit in it.
+ * leftOf(id) is the minutes left, so a part-done sitting fits sooner.
+ * @returns {Map<number, number>}
  */
-export function fitSitting(order, stateOf, leftOf, have) {
-  const open = order.filter((id) => stateOf(id) === 'open');
-  const fit = open.find((id) => leftOf(id) <= have);
-  if (fit) return { id: fit, fits: true };
-  if (open.length === 0) return null;
-  const shortest = open.reduce((a, b) => (leftOf(b) < leftOf(a) ? b : a));
-  return { id: shortest, fits: false };
+export function fitCounts(order, stateOf, leftOf, times) {
+  const open = order.filter((id) => stateOf(id) === 'open').map(leftOf);
+  return new Map(times.map((t) => [t, open.filter((m) => m <= t).length]));
+}
+
+/** Every open sitting whose minutes left fit in `have`, in suggested order. */
+export function fitList(order, stateOf, leftOf, have) {
+  return order.filter((id) => stateOf(id) === 'open' && leftOf(id) <= have);
+}
+
+/**
+ * What `have` minutes buys in order: the open sittings from `start` on,
+ * stepping over any not open, for as long as their minutes left still sum
+ * to `have` or less. Empty when the first is already too long.
+ */
+export function inOrderRun(order, start, stateOf, leftOf, have) {
+  const at = order.indexOf(start);
+  if (at === -1) return [];
+  const run = [];
+  let used = 0;
+  for (const id of order.slice(at)) {
+    if (stateOf(id) !== 'open') continue;
+    used += leftOf(id);
+    if (used > have) break;
+    run.push(id);
+  }
+  return run;
 }
 
 /**

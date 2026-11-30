@@ -24,7 +24,8 @@ export function matchSitting(sitting, state, filters) {
   if (f.where != null && sitting.where !== f.where) return false;
   if (f.kind != null && sitting.kind !== f.kind) return false;
   if (f.stage != null && sitting.stage !== f.stage) return false;
-  if (f.maxMinutes != null && !(sitting.minutes <= f.maxMinutes)) return false;
+  // A time asks what she could finish in it now, so only open sittings fit.
+  if (f.maxMinutes != null && (state !== 'open' || !(sitting.minutes <= f.maxMinutes))) return false;
   const text = String(sitting.text ?? '');
   return words(f.q).every((w) => wordStart(w).test(text));
 }
