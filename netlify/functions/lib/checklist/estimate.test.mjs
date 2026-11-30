@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sittingLeft, stageLeft, overallLeft, leftLabel, todayCount, totalLabel, stageLine, headLine } from './estimate.mjs';
+import { sittingLeft, stageLeft, overallLeft, leftLabel, minutesLabel, todayCount, totalLabel, stageLine, headLine } from './estimate.mjs';
 
 const sk = (id, minutes, steps, extra = {}) => ({
   id, minutes, alongside: false, skippable: false, waitsOn: [],
@@ -54,19 +54,25 @@ test('missing progress parts count as nothing ticked', () => {
   assert.equal(overallLeft({}, p()), 0);
 });
 
-test('the label speaks in minutes under an hour and rounds hours plainly', () => {
+test('the label speaks in whole words: minutes under an hour, hours rounded plainly', () => {
   assert.equal(leftLabel(0), 'Done');
-  assert.equal(leftLabel(4), '5 min left');
-  assert.equal(leftLabel(20), '20 min left');
-  assert.equal(leftLabel(58), 'about 1 h left');
-  assert.equal(leftLabel(60), 'about 1 h left');
-  assert.equal(leftLabel(80), 'about 1½ h left');
-  assert.equal(leftLabel(100), 'about 1½ h left');
-  assert.equal(leftLabel(110), 'about 2 h left');
-  assert.equal(leftLabel(150), 'about 2½ h left');
-  assert.equal(leftLabel(181), 'about 3 h left');
-  assert.equal(leftLabel(245), 'about 4 h left');
-  assert.equal(leftLabel(3060), 'about 51 h left');
+  assert.equal(leftLabel(4), '5 minutes left');
+  assert.equal(leftLabel(20), '20 minutes left');
+  assert.equal(leftLabel(58), 'about 1 hour left');
+  assert.equal(leftLabel(60), 'about 1 hour left');
+  assert.equal(leftLabel(80), 'about 1½ hours left');
+  assert.equal(leftLabel(100), 'about 1½ hours left');
+  assert.equal(leftLabel(110), 'about 2 hours left');
+  assert.equal(leftLabel(150), 'about 2½ hours left');
+  assert.equal(leftLabel(181), 'about 3 hours left');
+  assert.equal(leftLabel(245), 'about 4 hours left');
+  assert.equal(leftLabel(3060), 'about 51 hours left');
+});
+
+test('a number of minutes is said in full, one or many', () => {
+  assert.equal(minutesLabel(1), '1 minute');
+  assert.equal(minutesLabel(5), '5 minutes');
+  assert.equal(minutesLabel(45), '45 minutes');
 });
 
 test('today counts ticks made since local midnight, and nothing else', () => {
@@ -96,22 +102,22 @@ test('a tick stamped later today than the clock (another device ahead) still cou
 });
 
 test('the whole-list line reads as a sentence, and says when nothing is left', () => {
-  assert.equal(totalLabel(3060), 'In all, about 51 h of work left.');
-  assert.equal(totalLabel(20), 'In all, 20 min of work left.');
+  assert.equal(totalLabel(3060), 'In all, about 51 hours of work left.');
+  assert.equal(totalLabel(20), 'In all, 20 minutes of work left.');
   assert.equal(totalLabel(0), 'Nothing left to do.');
 });
 
 test('the stage line leads with the stage, its count and its time', () => {
-  assert.equal(stageLine('Cleanup sprint', 0, 21, 290), 'Cleanup sprint: 0 of 21 done, about 5 h');
-  assert.equal(stageLine('Tracking', 2, 6, 25), 'Tracking: 2 of 6 done, 25 min');
+  assert.equal(stageLine('Cleanup sprint', 0, 21, 290), 'Cleanup sprint: 0 of 21 done, about 5 hours');
+  assert.equal(stageLine('Tracking', 2, 6, 25), 'Tracking: 2 of 6 done, 25 minutes');
   assert.equal(stageLine('Tracking', 6, 6, 0), 'Tracking: all 6 done');
   assert.equal(stageLine('Waiting', 0, 3, 0), 'Waiting: 0 of 3 done');
 });
 
 test('the head names the stage she is in, or says why there is none', () => {
   const here = { title: 'Tracking', done: 2, total: 6, minutes: 25 };
-  assert.equal(headLine(here, false), 'Tracking: 2 of 6 done, 25 min');
-  assert.equal(headLine(here, true), 'Tracking: 2 of 6 done, 25 min', 'a waiting piece elsewhere does not change it');
+  assert.equal(headLine(here, false), 'Tracking: 2 of 6 done, 25 minutes');
+  assert.equal(headLine(here, true), 'Tracking: 2 of 6 done, 25 minutes', 'a waiting piece elsewhere does not change it');
   assert.equal(headLine(null, false), 'Everything is done');
   assert.equal(headLine(null, true), 'Nothing is open just now');
 });

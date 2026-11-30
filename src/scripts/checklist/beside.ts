@@ -1,7 +1,7 @@
 // The beside column: how long she has, the short queue, what runs
 // alongside, and the reference docked next to the sitting on a desk.
 import { upNext, fitSitting, queueRows, alsoOpen, nextQueued } from '../../../netlify/functions/lib/checklist/order.mjs';
-import { sittingLeft } from '../../../netlify/functions/lib/checklist/estimate.mjs';
+import { sittingLeft, minutesLabel } from '../../../netlify/functions/lib/checklist/estimate.mjs';
 import { wordStart } from '../../../netlify/functions/lib/checklist/filter.mjs';
 import { page, one, all, onRender, render, view, stateOf, stateById, returnFocus, type Meta } from './state';
 import { openSitting } from './sitting';
@@ -28,7 +28,7 @@ function runRow(m: Meta) {
   title.textContent = m.title;
   const min = document.createElement('span');
   min.className = 'run-min';
-  min.textContent = `${left(m)} min`;
+  min.textContent = minutesLabel(left(m)) as string;
   btn.append(title, min);
   if (m.where) {
     const where = document.createElement('span');
@@ -96,11 +96,11 @@ function chooseMinutes(btn: HTMLButtonElement) {
   if (r.fits) {
     openSitting(r.id, { focus: false });
     fitFor = page.current;
-    fitAnswer.textContent = `${m.title} fits: ${left(m)} min.`;
+    fitAnswer.textContent = `${m.title} fits: ${minutesLabel(left(m))}.`;
     return;
   }
   fitFor = page.current;
-  fitAnswer.append(`Nothing open fits in ${have} minutes. The shortest is ${m.title}, ${left(m)} min. `);
+  fitAnswer.append(`Nothing open fits in ${have} minutes. The shortest is ${m.title}, ${minutesLabel(left(m))}. `);
   const open = document.createElement('button');
   open.type = 'button';
   open.className = 'link-btn';

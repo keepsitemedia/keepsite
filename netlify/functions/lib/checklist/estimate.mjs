@@ -22,19 +22,22 @@ export const stageLeft = (stage, progress) =>
 export const overallLeft = (skeleton, progress) =>
   list(skeleton?.stages).reduce((n, st) => n + stageLeft(st, progress), 0);
 
+/** A number of minutes in full words: no abbreviation to decode. */
+export const minutesLabel = (n) => `${n} ${n === 1 ? 'minute' : 'minutes'}`;
+
 // Under an hour, to the next 5 minutes; under three hours, to the nearest
 // half hour; beyond that, to the hour. Small numbers stay exact enough to
 // plan with and big ones stop pretending to precision.
 export function leftLabel(minutes) {
   const m = Math.max(0, Math.ceil(Number(minutes) || 0));
   if (m === 0) return 'Done';
-  if (m <= 55) return `${Math.ceil(m / 5) * 5} min left`;
+  if (m <= 55) return `${minutesLabel(Math.ceil(m / 5) * 5)} left`;
+  const hours = (n, half) => `about ${n}${half ? '½' : ''} ${n === 1 && !half ? 'hour' : 'hours'} left`;
   if (m < 165) {
     const halves = Math.max(2, Math.round(m / 30));
-    const whole = Math.floor(halves / 2);
-    return `about ${whole}${halves % 2 ? '½' : ''} h left`;
+    return hours(Math.floor(halves / 2), halves % 2 === 1);
   }
-  return `about ${Math.round(m / 60)} h left`;
+  return hours(Math.round(m / 60), false);
 }
 
 /** Steps ticked since local midnight of `now`. Skips are not steps. */

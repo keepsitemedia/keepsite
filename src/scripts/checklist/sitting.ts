@@ -3,7 +3,7 @@
 // steps (copy a value, ask about a step, copy a link to the sitting).
 import { neighbours } from '../../../netlify/functions/lib/checklist/order.mjs';
 import { helpSubject } from '../../../netlify/functions/lib/checklist/help.mjs';
-import { sittingLeft, leftLabel } from '../../../netlify/functions/lib/checklist/estimate.mjs';
+import { sittingLeft, leftLabel, minutesLabel } from '../../../netlify/functions/lib/checklist/estimate.mjs';
 import { page, one, all, render, onRender, view, has, stateOf, stateById, nextOf, type Meta } from './state';
 import { copyText, say } from './saves';
 import { remember } from './memory';
@@ -121,7 +121,7 @@ export function showAfter(m: Meta, finished: boolean) {
   doneLine.textContent = `Done: ${m.title}.`;
   nextBtn.hidden = !next;
   if (next) {
-    nextBtn.textContent = `Next: ${next.title}, ${next.minutes} min`;
+    nextBtn.textContent = `Next: ${next.title}, ${minutesLabel(next.minutes)}`;
     nextBtn.dataset.target = next.id;
   }
   after.hidden = !finished && !next;
@@ -182,7 +182,7 @@ function drawSitting() {
     btn.dataset.target = to.id;
     btn.title = to.title;
     one('[data-go-title]', btn)!.textContent = to.title;
-    one('[data-go-min]', btn)!.textContent = `${minLeft(to)} min`;
+    one('[data-go-min]', btn)!.textContent = minutesLabel(minLeft(to)) as string;
   }
 
   // The address names the open sitting, so a reload or a pasted link comes

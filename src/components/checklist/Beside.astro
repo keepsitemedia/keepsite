@@ -20,7 +20,7 @@ const docked = [reference.length > 0 && 'reference', habits.length > 0 && 'habit
       <h2 id="h-fit" class="cue">How long have you got?</h2>
       <div class="fit-choices" role="group" aria-labelledby="h-fit">
         {MINUTES.map((m) => (
-          <button type="button" class="fit-btn" data-fit={m} aria-pressed="false"><span class="fit-n">{m}</span> min</button>
+          <button type="button" class="fit-btn" data-fit={m} aria-pressed="false"><span class="fit-n">{m}</span> minutes</button>
         ))}
       </div>
       <p class="fit-answer" data-fit-answer aria-live="polite"></p>

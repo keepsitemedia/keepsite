@@ -1,6 +1,6 @@
 // Ticks and skips, saved one at a time in the order she made them; the
 // polls that bring in ticks from her other devices; the status message;
-// and the "All saved" line, which reads the same facts the message does.
+// and the "All your ticks are saved" line, which reads the same facts the message does.
 import { saveQueue, timeoutSignal, disagreeing, nextStatus } from '../../../netlify/functions/lib/checklist/save-queue.mjs';
 import { savedState } from '../../../netlify/functions/lib/checklist/saved.mjs';
 import { page, one, render, onRender, stateOf, view, nextOf, has, type Meta, type Reply } from './state';
@@ -34,7 +34,7 @@ export function say(incoming: Shown | { clear: Shown['kind']; text?: string }) {
 
 // Saving and polling ------------------------------------------------
 
-// When the page last heard from the server, for "checked 1 min ago".
+// When the page last heard from the server, for "last checked 1 minute ago".
 let heardAt: number | null = null;
 // Saves sent and not yet answered, so "Saving…" holds while one is out.
 let inFlight = 0;
@@ -247,7 +247,7 @@ export function initSaves() {
   heardAt = Date.now();
   addEventListener('online', () => { drawSaved(); poll(); });
   addEventListener('offline', drawSaved);
-  // "Checked n min ago" moves on while she looks; a hidden tab waits.
+  // "Last checked n minutes ago" moves on while she looks; a hidden tab waits.
   setInterval(() => { if (!document.hidden) drawSaved(); }, 30_000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { drawSaved(); poll(); } });
   setInterval(() => { if (!document.hidden) poll(); }, POLL_MS);
