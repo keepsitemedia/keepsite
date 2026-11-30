@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mint } from '../token.mjs';
 import {
-  linkToken, checkLink, pinFor, checkPin, COOKIE_DAYS, cookieName,
+  linkToken, checkLink, pinFor, pinDigest, checkPin, COOKIE_DAYS, cookieName,
   sealCookie, openCookie, setCookieHeader, readCookie,
 } from './access.mjs';
 
@@ -42,4 +43,25 @@ test('readCookie finds its cookie among others and tolerates empty headers', () 
   assert.equal(readCookie('a=1; ks_cl_acme=val; b=2', 'acme'), 'val');
   assert.equal(readCookie('a=1; ks_cl_other=val', 'acme'), null);
   for (const empty of [null, undefined, '']) assert.equal(readCookie(empty, 'acme'), null);
+});
+test('a different secret changes the link token, the PIN and the cookie', () => {
+  assert.notEqual(linkToken('s', 'acme'), linkToken('t', 'acme'));
+  assert.notEqual(pinDigest('s', 'acme').toString('hex'), pinDigest('t', 'acme').toString('hex'));
+  // Fixed secrets whose four-digit PINs differ, so this is not a 1-in-10,000 flake.
+  assert.notEqual(pinFor('s', 'acme'), pinFor('t', 'acme'));
+  assert.notEqual(sealCookie('s', 'acme', 0), sealCookie('t', 'acme', 0));
+  assert.equal(openCookie('t', 'acme', sealCookie('s', 'acme', 0), 1), false);
+});
+test('a questionnaire token for the same slug does not open the checklist', () => {
+  for (const form of ['intro', 'brand', 'website']) {
+    assert.equal(checkLink('s', 'acme', mint('s', 'acme', form)), false, form);
+  }
+});
+test('the PIN MAC input is never a token MAC input', () => {
+  // A two-element PIN input once equalled mint(secret, 'checklist-pin', slug).
+  const pin = pinDigest('s', 'acme').subarray(0, 16).toString('base64url');
+  for (const [a, b] of [['acme', 'checklist'], ['checklist-pin', 'acme'], ['acme', 'checklist-pin'], ['acme', 'intro'], ['acme', 'v1']]) {
+    assert.notEqual(mint('s', a, b), pin, `${a}, ${b}`);
+  }
+  assert.notEqual(pinFor('s', 'acme'), linkToken('s', 'acme'));
 });
