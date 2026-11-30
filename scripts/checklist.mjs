@@ -74,7 +74,7 @@ try {
       console.log('Nothing changed. Pass --yes to clear.');
     } else {
       await store.resetProgress(args.slug);
-      await store.rightPin(args.slug);
+      await store.clearLocks(args.slug);
       console.log('Cleared.');
     }
   }

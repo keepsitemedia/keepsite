@@ -51,7 +51,8 @@ test('bad slug throws; missing content is null; corrupt content is null', async 
     await assert.rejects(s.getContent(bad), /bad slug/);
   await assert.rejects(s.claimAttempt('Bad', 0), /bad slug/);
   await assert.rejects(s.lockState('Bad', 0), /bad slug/);
-  await assert.rejects(s.rightPin('Bad'), /bad slug/);
+  await assert.rejects(s.rightPin('Bad', 0), /bad slug/);
+  await assert.rejects(s.clearLocks('Bad'), /bad slug/);
   await assert.rejects(s.setStep('Bad', 'a', true, 't'), /bad slug/);
   assert.equal(await s.getContent('acme'), null);
   await b.setText('content/acme.json', '{nope');
@@ -109,15 +110,30 @@ test('parallel claims never hand out more than five slots', async () => {
   assert.equal(rs.filter((r) => r.claimed).length, 5);
   assert.deepEqual(rs.filter((r) => r.claimed).map((r) => r.left).sort(), [0, 1, 2, 3, 4]);
 });
-test('a right pin clears every window for that slug only', async () => {
+test('a right pin clears the current window for that slug only', async () => {
+  const b = memoryBackend(); const s = checklistStore(b);
+  for (let i = 0; i < 3; i++) await s.claimAttempt('acme', W);
+  await s.claimAttempt('acme', 0);
+  await s.claimAttempt('acme-two', W);
+  await s.rightPin('acme', W + 5);
+  // The older window is left for reset; it no longer locks anything.
+  assert.deepEqual(await b.list('locks/acme/'), ['locks/acme/0/1']);
+  assert.deepEqual(await b.list('locks/acme-two/'), ['locks/acme-two/1/1']);
+  assert.deepEqual(await s.claimAttempt('acme', W), { claimed: true, left: 4, untilMs: null });
+});
+test('a right pin with nothing claimed is a no-op', async () => {
+  const b = memoryBackend(); const s = checklistStore(b);
+  await s.rightPin('acme', 0);
+  assert.deepEqual(await b.list(''), []);
+});
+test('clearLocks clears every window for that slug only', async () => {
   const b = memoryBackend(); const s = checklistStore(b);
   for (let i = 0; i < 5; i++) await s.claimAttempt('acme', 0);
   await s.claimAttempt('acme', W);
   await s.claimAttempt('acme-two', 0);
-  await s.rightPin('acme');
+  await s.clearLocks('acme');
   assert.deepEqual(await b.list('locks/acme/'), []);
   assert.deepEqual(await b.list('locks/acme-two/'), ['locks/acme-two/0/1']);
-  assert.deepEqual(await s.claimAttempt('acme', 0), { claimed: true, left: 4, untilMs: null });
 });
 test('storeName keeps previews out of production', () => {
   assert.equal(storeName('production'), 'checklists');

@@ -47,7 +47,7 @@ export async function submitPin({ slug, token, pin, secret, nowMs }, store) {
     if (claim.left > 0) return { kind: 'wrong', left: claim.left };
     return { kind: 'locked', untilMs: windowEnd(nowMs) };
   }
-  await store.rightPin(slug);
+  await store.rightPin(slug, nowMs);
   return { kind: 'ok', cookie: setCookieHeader(slug, sealCookie(secret, slug, nowMs)) };
 }
 

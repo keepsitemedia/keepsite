@@ -97,7 +97,15 @@ export function checklistStore(b) {
       const taken = await b.list(windowPrefix(slug, w));
       return taken.length >= TRIES ? { locked: true, untilMs: windowEnd(nowMs) } : { locked: false, untilMs: null };
     },
-    async rightPin(slug) {
+    // Only the current window's slots: older windows no longer lock anything,
+    // and listing every key ever written would put unbounded work in front
+    // of the cookie.
+    async rightPin(slug, nowMs) {
+      const prefix = windowPrefix(slug, windowOf(nowMs));
+      for (let n = 1; n <= TRIES; n++) await b.remove(`${prefix}${n}`);
+    },
+    // Every window, for the operator's reset.
+    async clearLocks(slug) {
       for (const key of await b.list(lockPrefix(slug))) await b.remove(key);
     },
   };
