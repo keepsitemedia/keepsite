@@ -224,10 +224,15 @@ Client content must never be committed to this repository, which is public. Keep
 | `haveReady` | A list of things to have to hand before starting. |
 | `context` | Background shown above the steps, in Markdown. |
 
+### Handing out a link
+
+Open `/office/checklists/`. It lists every checklist uploaded to the store this deploy uses, with its link, PIN, counts and progress, and says which store that is: on the live site, Production; on a deploy preview, Preview, with links that open the preview. `KEEPSITE_TOKEN_SECRET` cannot be read back out of Netlify, so the office mints the link and PIN on the server instead. When five wrong PINs have locked a checklist, the page says until when and offers **Clear the lock**, which leaves progress alone.
+
 ### Commands
 
 ```bash
-# Print the client's link and 4-digit PIN. Needs only the secret.
+# Print a link and 4-digit PIN from a secret you know: local work, or a
+# preview whose secret you set yourself. For production, use /office/checklists/.
 KEEPSITE_TOKEN_SECRET=... node scripts/checklist.mjs link sample-bakery
 
 # The same link on a deploy preview (the host must start with https://).
@@ -256,15 +261,15 @@ The site picks the Blobs store from the deploy context Netlify attaches to each 
 
 Once, after the first deploy that carries the checklist, with the sample content pushed to both stores (`push` and `push --preview`):
 
-1. Open the sample link on a deploy preview (`link sample-bakery --host https://deploy-preview-N--SITE.netlify.app`), enter the PIN and tick one step.
+1. Open `/office/checklists/` on a deploy preview, open the sample link it shows, enter the PIN and tick one step.
 2. `pull sample-bakery --preview` shows that step; `pull sample-bakery` does not.
-3. Open the production link, tick a different step.
+3. Open the link from `/office/checklists/` on the live site, tick a different step.
 4. `pull sample-bakery` shows the production step only; `pull sample-bakery --preview` still shows only the preview one.
 5. `reset sample-bakery --yes` and `reset sample-bakery --preview --yes`.
 
 ### The lock
 
-The page needs the link and a 4-digit PIN. Both derive from `KEEPSITE_TOKEN_SECRET` and the slug, so nothing is stored per client, and rotating the secret changes every link and PIN at once. A correct PIN is remembered for 90 days on that device. Five wrong tries lock PIN entry until the end of a 15-minute window. Devices that already remember the PIN keep working while it is locked. `reset` clears the lock.
+The page needs the link and a 4-digit PIN. Both derive from `KEEPSITE_TOKEN_SECRET` and the slug, so nothing is stored per client, and rotating the secret changes every link and PIN at once. A correct PIN is remembered for 90 days on that device. Five wrong tries lock PIN entry until the end of a 15-minute window. Devices that already remember the PIN keep working while it is locked. **Clear the lock** on `/office/checklists/` clears it; `reset` clears it along with progress.
 
 ### Local development
 
@@ -336,7 +341,7 @@ and 3 of [Enabling the CMS](#enabling-the-cms-admin).
 | Variable | What it does |
 |---|---|
 | `KEEPSITE_SESSION_SECRET` | Signs the CSRF cookie. Any long random string. Without it every office form post is refused. |
-| `KEEPSITE_TOKEN_SECRET` | Already set for the questionnaires; the office uses it to show each client's questionnaire links. |
+| `KEEPSITE_TOKEN_SECRET` | Already set for the questionnaires; the office uses it to show each client's questionnaire links and checklist links and PINs. |
 | `RESEND_API_KEY`, `KEEPSITE_NOTIFY_FROM`, `KEEPSITE_NOTIFY_TO` | Already set for the questionnaires. The office sends every client email from `KEEPSITE_NOTIFY_FROM` and the daily digest and meeting copies to `KEEPSITE_NOTIFY_TO`. |
 | `URL` | Set by Netlify. Used in links inside emails; locally it is unset and links point at `https://www.keepsitemedia.com`. |
 | `STRIPE_SECRET_KEY` | Creates customers, Checkout links and subscriptions. Without it the Payments tab shows a banner and every payment button is disabled. Use the test key until the first real client. |
