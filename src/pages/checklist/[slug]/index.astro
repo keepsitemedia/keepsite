@@ -64,6 +64,9 @@ const waiting = view ? Object.values(view.states).includes('waiting') : false;
         <div class="work">
           {/* At this level so a message is still announced while browse hides the sitting. */}
           <p class="status" data-status aria-live="polite"></p>
+          {/* What a picked time did to the side list, said out loud; here, so
+              it is in the page even when the time slots are not. */}
+          <p class="visually-hidden" data-fit-said aria-live="polite"></p>
 
           {/* Shown until she presses Got it on this device; the tools open it again. */}
           <section class="intro" data-intro hidden aria-labelledby="h-intro">
