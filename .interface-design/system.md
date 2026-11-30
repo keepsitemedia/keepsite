@@ -166,7 +166,7 @@ Three layouts, each its own, not one squeezed:
   up", the saved line, "The plan, in order" with "See the whole plan", the
   stages as numbered marks with "You are here" under hers, "Overall
   progress"), the task, then the side column ruled off under it with
-  "After this, in order" folded into "Not this task today?". From 30em
+  "After this task, in order" folded into "Not this task today?". From 30em
   to 42.5em the strip names each stage too.
 - From 42.5em, half a screen: the strip across the top (name, saved line
   and "Look something up"; the plan's heading and hint with "Overall
@@ -174,7 +174,7 @@ Three layouts, each its own, not one squeezed:
   name, "You are here" and count; the summary of her stage under them),
   then two columns: the task in a track of `--sit-w`, and a sticky side
   column (`--beside-w` to 1fr) with "Short on time?", three rows of "After
-  this, in order" and "You can do these any time". Reference opens in
+  this task, in order" and "You can do these any time". Reference opens in
   that column and takes a larger share.
 - From 73.75em (1180px), a desk: plan rail | task | side column. The rail
   lists every stage with its summary and her stage's hours, then "See the
@@ -230,7 +230,7 @@ themselves; the page never scrolls sideways.
   named halves; one alone spans the row from the left, its title cut with
   an ellipsis and given whole in `title`. Beside the task (half a screen
   up, Reference closed) Next is left out, because the first row of "After
-  this, in order" names the same task; on a phone, or with Reference open,
+  this task, in order" names the same task; on a phone, or with Reference open,
   it stays. Then "Stuck on this task?".
 - **Stuck**: one panel for every Stuck button (each step's, and the
   foot's), moved under whichever asked; the subject is "{title}: {step's
@@ -239,9 +239,25 @@ themselves; the page never scrolls sideways.
   and "Stuck?" on a phone; it is visible at rest on the current step and
   on touch, elsewhere on hover or focus, named "Stuck on this step" and
   described by the step's own text, never a copy of it.
+- **One time per task**: a task shows its estimate ("30 minutes") until
+  she begins it, then its minutes left ("10 minutes left"), in its head,
+  the foot, every side list and the plan rows alike (`taskTime`). Only
+  the fact sentence under the title keeps the estimate, as "About".
+- **The plan's button**: "See the whole plan" sits directly under (or, on
+  the strip, beside) "The plan, in order", above the stages, so any
+  number of stages leaves it on the first screen; while the plan is open
+  it reads "Back to my task". On a phone the numbered stages give way to
+  one line: "Stage 1 of 4: Cleanup sprint, 0 of 2 done".
+- **Copy hint**: a task with any copyable value says "Click (Tap on touch)
+  any dotted-underlined value to copy it." once, above its first step.
+- **Time slots**: four across, or two by two where the column is under
+  21rem, so a three-figure count never wraps; a slot with nothing reads
+  "no tasks" in `--ink-note` on the inset sheet and is disabled. The
+  plan-order list is ruled off below them. On a phone the fold's label
+  follows the list ("Tasks you can finish in 30 minutes").
 - **Run rows** (`.run-row`): what on the left, minutes in a right-hand
   column, the place underneath ("On your Home page"). Used for "After
-  this, in order" and "You can do these any time"; reuse them for any
+  this task, in order" and "You can do these any time"; reuse them for any
   short list of tasks to open.
 - **Side column** (`Beside.astro`): "Short on time?" with its helper and
   the four time slots, each saying how many open tasks fit it by minutes
