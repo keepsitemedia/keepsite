@@ -55,7 +55,7 @@ const SKIPPED_NOTE = 'You skipped this task, so it counts as done.';
   {/* Where this task is and where it sits in the plan, so nothing on the
       page needs knowing beforehand. */}
   <p class="sitting-facts">
-    <span>{taskFacts({ where: s.where, minutes: s.minutes, steps: steps.length })}</span>
+    <span data-task-facts>{taskFacts({ where: s.where, minutes: s.minutes, steps: steps.length, begun: done > 0 })}</span>
     <span>{stageFacts({ ...at, title: stageTitle, anyTime: s.alongside === true })}</span>
   </p>
   {s.context && <div class="md context" set:html={block(s.context)} />}

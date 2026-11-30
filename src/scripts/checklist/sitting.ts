@@ -3,7 +3,7 @@
 // steps (copy a value, ask about a step, copy a link to the sitting).
 import { neighbours } from '../../../netlify/functions/lib/checklist/order.mjs';
 import { helpSubject } from '../../../netlify/functions/lib/checklist/help.mjs';
-import { roleLabel, taskTime } from '../../../netlify/functions/lib/checklist/plan.mjs';
+import { roleLabel, taskTime, taskFacts } from '../../../netlify/functions/lib/checklist/plan.mjs';
 import { sittingLeft } from '../../../netlify/functions/lib/checklist/estimate.mjs';
 import { page, one, all, render, onRender, view, has, stateOf, stateById, nextOf, type Meta } from './state';
 import { copyText, say } from './saves';
@@ -157,6 +157,7 @@ function drawSitting() {
     const ids = stepsOf(m);
     const ticked = ids.filter((id) => has(p.steps, id)).length;
     one('[data-sitting-done]', m.el)!.textContent = `${ticked} of ${ids.length} ${ids.length === 1 ? 'step' : 'steps'} done`;
+    one('[data-task-facts]', m.el)!.textContent = taskFacts({ where: m.where || null, minutes: m.sk.minutes, steps: ids.length, begun: ticked > 0 }) as string;
     one('[data-sitting-left]', m.el)!.textContent = st === 'skipped' ? 'Skipped' : minLeft(m) === 0 ? 'Done' : timeOf(m);
     const here = st === 'skipped' ? null : currentStep(m);
     for (const li of all<HTMLElement>('[data-step-li]', m.el)) {

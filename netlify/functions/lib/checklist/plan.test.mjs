@@ -149,3 +149,9 @@ test('the phone names the stage she is in, in one line', () => {
   assert.equal(stageNow({ stage: 1, stages: 4, title: 'Cleanup sprint', done: 0, total: 2 }), 'Stage 1 of 4: Cleanup sprint, 0 of 2 done');
   assert.equal(stageNow({ stage: 2, stages: 4, title: 'Listings', done: 2, total: 2 }), 'Stage 2 of 4: Listings, all 2 done');
 });
+
+test('once a task is begun its line drops the time, which the tally carries', () => {
+  assert.equal(taskFacts({ where: 'Whole site', minutes: 15, steps: 5, begun: true }), 'Across your whole site. 5 steps.');
+  assert.equal(taskFacts({ where: null, minutes: 15, steps: 1, begun: true }), '1 step.');
+  assert.equal(taskFacts({ where: 'Home page', minutes: 15, steps: 5, begun: false }), 'On your Home page. About 15 minutes, 5 steps.');
+});

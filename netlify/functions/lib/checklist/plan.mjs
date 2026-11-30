@@ -37,10 +37,14 @@ export function placePhrase(where) {
   return `On your ${w.replace(/^your\s+/i, '')}`;
 }
 
-/** "On your Home page. About 15 minutes, 5 steps." */
-export function taskFacts({ where, minutes, steps }) {
+/**
+ * "On your Home page. About 15 minutes, 5 steps." Once begun the time
+ * goes, so the head shows one time: the tally's minutes left.
+ */
+export function taskFacts({ where, minutes, steps, begun = false }) {
   const place = placePhrase(where);
-  const size = `About ${minutesLabel(minutes)}, ${plural(steps, 'step', 'steps')}.`;
+  const count = plural(steps, 'step', 'steps');
+  const size = begun ? `${count}.` : `About ${minutesLabel(minutes)}, ${count}.`;
   return place ? `${place}. ${size}` : size;
 }
 
