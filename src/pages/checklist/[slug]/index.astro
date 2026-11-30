@@ -9,6 +9,7 @@ import site from '../../../data/site.json';
 import { requestDeps } from '../../../../netlify/functions/lib/checklist/routes.mjs';
 import { notFound, lockTime } from '../../../../netlify/functions/lib/checklist/gate.mjs';
 import { pageState, dashboardView } from '../../../../netlify/functions/lib/checklist/page.mjs';
+import { planPositions } from '../../../../netlify/functions/lib/checklist/plan.mjs';
 import Sitting from '../../../components/checklist/Sitting.astro';
 import Road from '../../../components/checklist/Road.astro';
 import Beside from '../../../components/checklist/Beside.astro';
@@ -31,6 +32,8 @@ const title = r.kind === 'open' ? `${r.content.name} checklist` : 'Enter your PI
 
 const list = (v: unknown): any[] => (Array.isArray(v) ? v : []);
 const view: any = r.kind === 'open' ? dashboardView(r) : null;
+const positions: Map<string, any> = view ? planPositions(view.sk) : new Map();
+const waiting = view ? Object.values(view.states).includes('waiting') : false;
 ---
 <!doctype html>
 <html lang="en">
@@ -56,23 +59,31 @@ const view: any = r.kind === 'open' ? dashboardView(r) : null;
           sharedLinks={view.sharedLinks}
           hasReference={list(view.content.reference).length > 0}
           hasHabits={list(view.content.habits).length > 0}
-          waiting={Object.values(view.states).includes('waiting')}
         />
 
         <div class="work">
           {/* At this level so a message is still announced while browse hides the sitting. */}
           <p class="status" data-status aria-live="polite"></p>
 
-          <section class="welcome" data-welcome hidden aria-label="About this page">
-            <p>This is your list from {site.brand}, split into short pieces of work. Each time you open it, it shows the next piece.</p>
-            <p>Tick each step as you finish it; it saves straight away, on any device. Stuck on anything? Write to <a href={`mailto:${view.content.helpEmail}`}>{view.content.helpEmail}</a>.</p>
-            <p class="welcome-close"><button type="button" class="quiet-btn" data-welcome-close>Got it</button></p>
+          {/* Shown until she presses Got it on this device; the tools open it again. */}
+          <section class="intro" data-intro hidden aria-labelledby="h-intro">
+            <h2 id="h-intro" class="intro-title" tabindex="-1">How this works</h2>
+            <ul class="intro-lines">
+              <li>Your website fixes are split into short tasks, listed in the order to do them.</li>
+              <li>Do the task shown below and tick each step as you go. Your ticks save by themselves and follow you to your other devices.</li>
+              <li>Short on time? Pick how long you have under “Short on time?” and we'll find a task that fits.</li>
+              <li>Stuck? Email <a href={`mailto:${view.content.helpEmail}`}>{view.content.helpEmail}</a> and we'll help.</li>
+            </ul>
+            <p class="intro-close"><button type="button" class="quiet-btn" data-intro-close>Got it</button></p>
           </section>
 
           <section class="next" aria-labelledby="h-next">
-            <h2 id="h-next" class="visually-hidden" data-eyebrow>Next up</h2>
-            <p class="since" data-since hidden><span data-since-text></span> <button type="button" class="link-btn" data-go-suggested>Go to the one we suggest</button></p>
-            <p class="back" data-back-row hidden><button type="button" class="link-btn" data-back>Back to results</button></p>
+            {/* Why this task is the one on screen, said before its title. */}
+            <div class="role-row" hidden={view.current === null}>
+              <h2 id="h-next" class="role" data-role>Do this now</h2>
+              <button type="button" class="link-btn" data-go-suggested hidden>Go to the task we suggest instead</button>
+              <button type="button" class="link-btn" data-back hidden>Back to the whole plan</button>
+            </div>
             {view.all.map(({ s, stage }: any) => (
               <Sitting
                 sitting={s}
@@ -82,6 +93,7 @@ const view: any = r.kind === 'open' ? dashboardView(r) : null;
                 skipped={view.states[s.id] === 'skipped'}
                 shown={s.id === view.current}
                 progress={view.progress}
+                at={positions.get(s.id)}
               />
             ))}
             {/* One panel for every "Stuck?", moved under whichever asked. */}
@@ -97,19 +109,25 @@ const view: any = r.kind === 'open' ? dashboardView(r) : null;
               <p><button type="button" class="btn" data-next hidden></button></p>
             </div>
             <div class="all-done" data-all-done hidden={view.current !== null}>
-              <p class="all-done-line">Everything is ticked.</p>
-              <p>If something still needs doing, write to <a href={`mailto:${view.content.helpEmail}`}>{view.content.helpEmail}</a>.</p>
+              <div data-end="done" hidden={waiting}>
+                <p class="all-done-line">Every task is done.</p>
+                <p>If something still needs doing, write to <a href={`mailto:${view.content.helpEmail}`}>{view.content.helpEmail}</a>.</p>
+              </div>
+              <div data-end="waiting" hidden={!waiting}>
+                <p class="all-done-line">Nothing is open right now.</p>
+                <p>The tasks left are each waiting on something else. <button type="button" class="link-btn" data-browse-open>See the whole plan</button> to find out what each one needs, or write to <a href={`mailto:${view.content.helpEmail}`}>{view.content.helpEmail}</a>.</p>
+              </div>
             </div>
             <div class="sitting-foot" data-foot hidden={view.current === null}>
-              <nav class="goes" aria-label="Before and after this one" data-goes>
-                <button type="button" class="go go-prev" data-go="prev" hidden><span class="go-cue">Previous</span><span class="go-title" data-go-title></span><span class="go-min" data-go-min></span></button>
-                <button type="button" class="go go-next" data-go="next" hidden><span class="go-cue">Next</span><span class="go-title" data-go-title></span><span class="go-min" data-go-min></span></button>
+              <nav class="goes" aria-label="The tasks before and after this one" data-goes>
+                <button type="button" class="go go-prev" data-go="prev" hidden><span class="go-cue">Previous task</span><span class="go-title" data-go-title></span><span class="go-min" data-go-min></span></button>
+                <button type="button" class="go go-next" data-go="next" hidden><span class="go-cue">Next task</span><span class="go-title" data-go-title></span><span class="go-min" data-go-min></span></button>
               </nav>
-              <p class="foot-help"><button type="button" class="link-btn" data-step-help="" aria-expanded="false">Stuck on a step?</button></p>
+              <p class="foot-help"><button type="button" class="link-btn" data-step-help="" aria-expanded="false">Stuck on this task?</button></p>
             </div>
           </section>
 
-          <Browse rows={view.all.map(({ s, stage }: any) => ({ s, stage, state: view.states[s.id] }))} stages={view.stages} />
+          <Browse rows={view.all.map(({ s, stage }: any) => ({ s, stage, state: view.states[s.id] }))} stages={view.stages} skeleton={view.sk} suggestedId={view.current} />
         </div>
 
         <Beside reference={list(view.content.reference)} habits={list(view.content.habits)} />
@@ -121,9 +139,9 @@ const view: any = r.kind === 'open' ? dashboardView(r) : null;
               <div class="key-row"><dt>{k.keys.map((key, i) => <>{i > 0 && ' or '}<kbd>{key}</kbd></>)}</dt><dd>{k.label}</dd></div>
             ))}
           </dl>
-          <p class="sheet-note">With a step's box focused, ↓ and ↑ move between steps and Space ticks it. Anywhere else they scroll the page. The letters rest while you type in a box.</p>
+          <p class="sheet-note">With a step's box focused, ↓ and ↑ move between steps and Space ticks it. Anywhere else they scroll the page. The letter keys do nothing while you type in a box.</p>
           <label class="sheet-toggle"><input type="checkbox" data-shortcuts checked /> Use keyboard shortcuts</label>
-          <p class="sheet-note">Off, only Esc and the browser's own keys work. This device remembers it.</p>
+          <p class="sheet-note">When this is off, only Esc and your browser's own keys work. This device remembers your choice.</p>
           <form method="dialog"><button class="quiet-btn" data-sheet-close>Close</button></form>
         </dialog>
 

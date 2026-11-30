@@ -203,18 +203,17 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   .cl[data-dock-size="wide"] { grid-template-columns: var(--road-w) minmax(24rem, 1fr) minmax(0, 1.3fr); }
 }
 
-/* The road --------------------------------------------------------- */
+/* The plan ---------------------------------------------------------- */
 
-/* A strip across the top, everything that says where she is in three
-   short rows: the name with More, the stage she is in, and the stops. */
+/* A strip across the top: the name with the tools and the saved line,
+   then the plan: its heading and the way to the whole plan, the stages in
+   order, and a sentence on the stage she is in. */
 .road {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   grid-template-areas:
     "name   saved  more"
-    "line   line   line"
-    "route  route  whole"
-    "wholep wholep wholep";
+    "route  route  route";
   column-gap: var(--space-2);
   align-items: center;
   padding: var(--space-2) var(--gutter) var(--space-1);
@@ -222,12 +221,28 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 }
 .road-name { grid-area: name; }
 .saved { grid-area: saved; }
-.stage-line { grid-area: line; }
 .route { grid-area: route; min-width: 0; }
-.whole { display: contents; }
-.whole > .fold-btn { grid-area: whole; }
-.whole-list { grid-area: wholep; }
 .more { grid-area: more; position: relative; }
+
+.route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "head   whole-btn open"
+    "stops  stops     stops"
+    "summ   summ      summ"
+    "whole  whole     whole";
+  column-gap: var(--space-3);
+  align-items: center;
+  margin-top: var(--space-1);
+}
+.plan-head { grid-area: head; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); min-width: 0; }
+.stops { grid-area: stops; }
+.stage-summary { grid-area: summ; }
+.plan-actions { display: contents; }
+.plan-open { grid-area: open; }
+.plan-actions > .fold-btn { grid-area: whole-btn; }
+.whole-list { grid-area: whole; }
 
 .road-name {
   display: flex;
@@ -278,17 +293,11 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .saved[data-kind="unsaved"],
 .saved[data-kind="stopped"] { color: var(--ink); font-weight: 700; }
 
-/* Where she is: the stage, its count and its time. */
-.stage-line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-2);
-  margin: var(--space-1) 0 0;
-  color: var(--ink);
-  font-size: var(--step--1);
-  font-variant-numeric: tabular-nums;
-}
-.today { color: var(--ink-note); }
+/* The plan's heading names it; the hint says what a stage does. */
+.cl .plan-cue { margin: 0; color: var(--ink); font-size: 0.875rem; }
+.plan-hint { margin: 0; color: var(--ink-note); font-size: 0.8125rem; }
+.plan-open { white-space: nowrap; }
+.stage-summary { margin: 0 0 var(--space-1); color: var(--ink-soft); font-size: var(--step--1); }
 
 /* A quiet fold: a word, and a sign that says it opens. */
 .fold-btn {
@@ -308,10 +317,10 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .fold-btn::after { content: "+"; color: var(--ink-note); font-size: 1rem; line-height: 1; }
 .fold-btn[aria-expanded="true"]::after { content: "\2212"; }
 .fold-btn:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
-.whole-list { margin: 0 0 var(--space-1); color: var(--ink-note); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.whole-list { margin: 0 0 var(--space-1); color: var(--ink-soft); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 .whole-list p { margin: 0; }
 
-/* More: the tools, folded into one control below the desk. */
+/* The tools, folded into one button below the desk. */
 .more-btn {
   padding: 0 0.75rem;
   border: 1.5px solid var(--control-edge);
@@ -330,29 +339,33 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   max-width: min(20rem, calc(100vw - 2 * var(--gutter)));
   margin: 0;
   padding: var(--space-0) var(--space-2);
-  list-style: none;
   border: 1px solid var(--rule-firm);
   border-radius: var(--r-sheet);
   background: var(--sheet);
 }
+/* Below the desk the button that opens the list already names it. */
+.tools-cue { display: none; }
+.road-tools ul { list-style: none; margin: 0; padding: 0; }
 .road-tools li + li { border-top: 1px solid var(--rule-faint); }
 .tool {
-  display: flex;
-  align-items: center;
+  display: grid;
+  align-content: center;
   width: 100%;
   min-height: 2.5rem;
-  padding: 0;
+  padding: 0.375rem 0;
   border: 0;
   background: none;
   color: var(--ink);
   font: inherit;
   font-size: var(--step--1);
+  line-height: 1.3;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
 }
-.tool:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
-.tool:active { text-decoration-thickness: 2px; }
+.tool-note { color: var(--ink-note); font-size: 0.8125rem; }
+.tool:hover .tool-name { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
+.tool:active .tool-name { text-decoration-thickness: 2px; }
 @media (pointer: coarse) { .tool { min-height: 44px; } }
 .link-field {
   display: block;
@@ -368,7 +381,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   font-size: max(16px, var(--step--1));
 }
 
-/* The stops along one line, each under its mark. */
+/* The stages along one line, each under its mark, numbered. */
 .stops { list-style: none; display: flex; margin: 0; padding: 0; overflow-x: auto; }
 .stop { position: relative; flex: 1 1 0; min-width: 4.5rem; }
 .stop-btn {
@@ -391,7 +404,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 }
 .stop-btn:hover { background: var(--sheet-hover); }
 .stop-btn:active { background: var(--sheet-press); }
-.stop-btn:hover .stop-title { text-decoration: underline; text-underline-offset: 0.2em; }
+.stop-btn:hover .stop-name { text-decoration: underline; text-underline-offset: 0.2em; }
 .stop-mark {
   position: relative;
   z-index: 1;
@@ -401,11 +414,17 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   border-radius: 50%;
   background: var(--sheet);
 }
-.stop-title, .stop-count { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stop-title, .stop-count, .stop-here { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stop-title { color: var(--ink); }
+.stop-n { font-variant-numeric: tabular-nums; }
+.stop-here { color: var(--ink); font-weight: 700; }
 .stop-count { color: var(--ink-note); font-variant-numeric: tabular-nums; }
+/* Hours for the stage she is in only, and only where the rail has room. */
+.stop-left { display: none; }
+/* Below the desk the strip has room for one summary, said under it. */
+.stop-summary { display: none; }
 
-/* The track between one stop and the next: travelled is a solid slate
+/* The track between one stage and the next: travelled is a solid slate
    line, ahead is a dashed one. */
 .stop:not(:last-child)::before {
   content: "";
@@ -426,51 +445,67 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   border-radius: 50%;
   background: var(--this-one);
 }
-.stop[data-state="here"] .stop-title { font-weight: 700; }
+.stop-btn[aria-current] .stop-title { font-weight: 700; }
 
-/* A phone: the name and More share a line, the saved line sits under it,
-   and the strip keeps only its marks; the stage line names the one she
-   is at, and each mark still names its stage to a screen reader. */
+/* A phone: the name and the tools share a line, the saved line sits under
+   it, and the strip keeps each stage's number and its mark; the stage's
+   name is still read out, and the task itself names its stage. */
 @media (max-width: 29.99em) {
   .road {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "name   more"
       "saved  saved"
-      "line   line"
-      "route  whole"
-      "wholep wholep";
+      "route  route";
   }
+  .route {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "head      open"
+      "stops     stops"
+      "whole-btn whole-btn"
+      "whole     whole";
+  }
+  .plan-hint, .stage-summary { display: none; }
   .road-name { font-size: var(--step-1); }
   .saved { justify-content: flex-start; text-align: left; }
-  .stage-line { margin-top: var(--space-0); }
   .stop { min-width: 2.75rem; }
-  .stop-title, .stop-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stop-name, .stop-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stop-here { font-size: 0.75rem; white-space: normal; line-height: 1.15; }
 }
 
-/* A desk: the road stands at the left as a rail, the stops down it, and
-   the tools at its foot with no fold. */
+/* A desk: the plan stands at the left as a rail, the stages down it with
+   what each is for, and the tools at its foot with no fold. */
 @media (min-width: 73.75em) {
   .road { display: flex; flex-direction: column; align-items: stretch; padding: var(--space-4) var(--space-3); border-bottom: 0; }
   .road-name { display: block; margin-bottom: var(--space-1); }
   .road-name::before { margin-bottom: var(--space-2); }
   .saved { justify-content: flex-start; text-align: left; }
-  .stage-line { margin-top: var(--space-2); flex-direction: column; }
-  .route { margin-top: var(--space-2); }
+  .route { display: flex; flex-direction: column; align-items: stretch; margin-top: var(--space-3); }
+  .plan-head { display: block; margin-bottom: var(--space-1); }
   .stops { display: block; overflow: visible; }
   .stop-btn {
     grid-template-columns: var(--stop) minmax(0, 1fr);
     column-gap: 0.75rem;
     justify-items: start;
     align-items: baseline;
-    padding: var(--space-1) var(--space-1) var(--space-1) 0;
+    padding: var(--space-1) var(--space-1) var(--space-0) 0;
     font-size: var(--step--1);
     line-height: 1.35;
     text-align: left;
   }
-  .stop-mark { grid-row: 1 / 3; align-self: start; margin-top: 0.2em; }
-  .stop-title, .stop-count { white-space: normal; overflow: visible; }
-  .stop-count { font-size: 0.8125rem; }
+  .stop-mark { grid-row: 1 / 4; align-self: start; margin-top: 0.2em; }
+  .stop-title, .stop-count, .stop-here { grid-column: 2; white-space: normal; overflow: visible; }
+  .stop-count, .stop-here { font-size: 0.8125rem; }
+  .stop-left { display: inline; }
+  .stop-summary {
+    display: block;
+    margin: 0 0 var(--space-1) calc(var(--stop) + 0.75rem);
+    color: var(--ink-note);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+  }
+  .stage-summary { display: none !important; }
   .stop:not(:last-child)::before {
     left: calc(var(--stop) / 2 - var(--track) / 2);
     top: calc(var(--space-1) + 0.2em + var(--stop) / 2);
@@ -480,14 +515,16 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
     border-left: var(--track) dashed var(--rule-firm);
   }
   .stop[data-state="done"]:not(:last-child)::before { border-left-style: solid; border-color: var(--settled); }
-  .whole > .fold-btn { align-self: flex-start; margin-top: var(--space-1); }
+  .plan-actions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); margin-top: var(--space-2); }
   .more { margin-top: auto; padding-top: var(--space-3); }
   .more-btn { display: none; }
-  .road-tools { position: static; width: auto; max-width: none; padding: var(--space-1) 0 0; border: 0; border-top: 1px solid var(--rule-faint); border-radius: 0; background: none; }
+  .road-tools { position: static; width: auto; max-width: none; padding: var(--space-2) 0 0; border: 0; border-top: 1px solid var(--rule-faint); border-radius: 0; background: none; }
+  .tools-cue { display: block; margin-bottom: var(--space-0); }
   .road-tools li + li { border-top: 0; }
   /* On the rail the tools never fold, even before the page script runs. */
   .road-tools[hidden] { display: block !important; }
-  .tool { min-height: 2.25rem; color: var(--ink-soft); }
+  .tool { min-height: 2.25rem; padding: 0.25rem 0; }
+  .tool-name { color: var(--ink-soft); }
 }
 
 /* Status and the first-visit note ------------------------------------ */
@@ -501,17 +538,34 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   font-weight: 700;
 }
 
-.welcome {
+.intro {
   max-width: var(--measure);
-  margin: 0 0 var(--space-3);
+  margin: var(--space-2) 0 var(--space-1);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--rule);
   border-radius: var(--r-sheet);
+  font-size: var(--step--1);
 }
-.welcome p { margin: 0 0 var(--space-0); }
-.welcome .welcome-close { margin: var(--space-1) 0 0; }
+.cl .intro-title { margin: 0 0 var(--space-1); font-size: var(--step-0); }
+.intro-title:focus { outline: none; }
+.intro-title:focus-visible { box-shadow: none; text-decoration: underline; text-underline-offset: 0.2em; }
+.intro-lines { margin: 0; padding-left: 1.25em; }
+.intro-lines li + li { margin-top: 0.25rem; }
+.intro .intro-close { margin: var(--space-1) 0 0; }
 
-.since, .back { max-width: var(--measure); margin: 0 0 var(--space-1); color: var(--ink-note); font-size: var(--step--1); }
+/* Above the title, why this task is the one on screen; beside it, the
+   way back when she chose it herself. */
+.role-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  max-width: var(--measure);
+  margin: 0;
+  padding-top: var(--space-2);
+}
+.cl .role { margin: 0; font-family: var(--font-label); font-size: 0.875rem; font-weight: 700; line-height: 1.3; color: var(--ink); }
+.role-row .link-btn { min-height: 0; font-size: var(--step--1); }
 
 /* The sitting ------------------------------------------------------- */
 
@@ -525,13 +579,14 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: var(--space-3);
   align-items: end;
-  padding: var(--space-2) 0 var(--space-1);
+  padding: var(--space-1) 0;
   max-width: var(--measure);
-  margin-bottom: var(--space-3);
   border-bottom: 1px solid var(--rule);
   background: var(--sheet);
 }
-.stage-name { grid-column: 1 / -1; margin: 0; color: var(--ink-note); font-size: var(--step--1); }
+/* Under the title: where the task is and where it sits in the plan. */
+.sitting-facts { max-width: var(--measure); margin: var(--space-1) 0 var(--space-3); color: var(--ink-soft); font-size: var(--step--1); line-height: 1.45; }
+.sitting-facts > span { display: block; }
 .sitting h3 {
   margin: 0;
   font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
@@ -548,7 +603,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   white-space: nowrap;
   line-height: 1.25;
 }
-.sitting-done { font-weight: 700; font-size: var(--step-1); }
+.sitting-done { font-weight: 700; font-size: var(--step--1); }
 .sitting-left { color: var(--ink-note); font-size: 0.8125rem; }
 @media (max-width: 29.99em) {
   .sitting h3 { font-size: 1.3rem; }
@@ -691,6 +746,12 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .step-help:hover { border-color: var(--control-edge); color: var(--ink); }
 .step-help:active { background: var(--control-ground-press); }
 @media (hover: none), (any-pointer: coarse) { .step-help { opacity: 1; } }
+/* The whole question where the column has room; a phone keeps it short. */
+.help-short { display: none; }
+@media (max-width: 42.49em) {
+  .help-long { display: none; }
+  .help-short { display: inline; }
+}
 
 .help-panel {
   margin: 0 0 var(--space-2) calc(1.375rem + 0.875rem);
@@ -759,7 +820,8 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .link-btn:disabled { color: var(--ink-faint); cursor: default; text-decoration: none; }
 @media (pointer: coarse) { .link-btn { min-height: 44px; } }
 
-.skip-row { margin-bottom: var(--space-3); }
+.skip-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-bottom: var(--space-3); }
+.skip-note { color: var(--ink-note); font-size: var(--step--1); }
 
 /* The moment a sitting is done: a slate rule (slate is "settled"), the
    words, and the one thing to do next. */
@@ -867,6 +929,9 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .fit-btn:active { background: var(--control-ground-press); }
 .fit-btn[aria-pressed="true"] { background: var(--chosen-under); color: var(--ink); }
 .fit-answer { margin: var(--space-1) 0 0; font-size: var(--step--1); color: var(--ink-soft); max-width: 22rem; }
+/* One line under a heading, saying what the control does: small, quiet,
+   never a box. */
+.helper { margin: calc(-1 * var(--space-0)) 0 var(--space-1); color: var(--ink-note); font-size: 0.8125rem; line-height: 1.35; }
 .fit-answer:empty { display: none; }
 
 /* The queue folds into "Not this one today" until there is room for it. */
@@ -1033,15 +1098,30 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 /* The browser's own clear button, out of the page's one accent. */
 .cl input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1); cursor: pointer; }
 
-/* Browse ---------------------------------------------------------- */
+/* The whole plan --------------------------------------------------- */
 
-.browse { container-type: inline-size; }
-.browse-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
-.browse-title { margin: 0; font-size: var(--step-2); }
+.browse { max-width: 56rem; padding-top: var(--space-2); }
+.browse-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-1); }
+.cl .browse-title { margin: 0; font-size: var(--step-2); }
+.browse-title:focus { outline: none; }
+.browse-title:focus-visible { box-shadow: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.browse-intro { max-width: var(--measure); margin: 0 0 var(--space-3); color: var(--ink-soft); font-size: var(--step--1); }
+
+/* The search and the choices sit above the outline they narrow. */
+.facets { margin-bottom: var(--space-2); padding-bottom: var(--space-1); border-bottom: 1px solid var(--rule); }
+.selects { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0 var(--space-2); align-items: start; }
+.browse-search, .status-group, .order-field { grid-column: span 2; }
+.browse .field input, .browse .field select { font-size: max(16px, var(--step--1)); }
+.find-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); }
+.find-head .cue { margin: 0 0 var(--space-1); }
+.find-btn { display: none; }
+@media (max-width: 42.49em) {
+  .find-btn { display: inline-flex; }
+  .facets:not([data-open]) .selects { display: none; }
+}
 .browse .field { margin-bottom: var(--space-2); gap: 0.25rem; min-width: 0; }
 .browse .field > span,
-.status-group legend,
-.facet legend { font-size: var(--step--1); font-weight: 700; color: var(--ink); }
+.status-group legend { font-size: var(--step--1); font-weight: 700; color: var(--ink); }
 .browse select { appearance: auto; padding-block: 0.5rem; text-overflow: ellipsis; }
 
 .status-group { border: 0; padding: 0; margin: 0 0 var(--space-2); min-width: 0; }
@@ -1050,12 +1130,13 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .segmented button {
   flex: 1 1 0;
   min-height: 2.5rem;
-  padding: 0.375rem 0.75rem;
+  padding: 0.375rem 0.5rem;
   border: 1.5px solid var(--control-edge);
   background: var(--control-ground);
   color: var(--ink);
   font: inherit;
   font-size: var(--step--1);
+  white-space: nowrap;
   cursor: pointer;
 }
 .segmented button:hover { background: var(--control-ground-hover); }
@@ -1063,9 +1144,6 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .segmented button:first-child { border-radius: var(--r-control) 0 0 var(--r-control); }
 .segmented button:last-child { border-radius: 0 var(--r-control) var(--r-control) 0; }
 .segmented button[aria-pressed="true"] { background: var(--chosen-under); font-weight: 700; }
-
-.selects { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); column-gap: var(--space-2); }
-.facet { display: none; }
 
 .browse-bar {
   position: sticky;
@@ -1081,9 +1159,40 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 }
 .browse-count { margin: 0; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 
-.found { max-width: 48rem; }
-.results { list-style: none; margin: 0 0 var(--space-2); padding: 0; border-top: 1px solid var(--rule); }
+/* The outline: each stage a heading that opens its tasks, in order. */
+.plan { list-style: none; margin: 0 0 var(--space-2); padding: 0; border-bottom: 1px solid var(--rule); }
+.plan-stage { border-top: 1px solid var(--rule); }
+.cl .plan-stage-head { margin: 0; font-size: inherit; }
+.plan-stage-btn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.plan-stage-btn:hover { background: var(--sheet-hover); }
+.plan-stage-btn:hover .plan-stage-title { text-decoration: underline; text-underline-offset: 0.2em; }
+.plan-stage-btn:active { background: var(--sheet-press); }
+.plan-stage-here { font-size: 0.8125rem; }
+.plan-stage-count { margin-left: auto; color: var(--ink-note); font-weight: 400; font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+/* The sign says the stage opens and closes, like every fold here. */
+.plan-stage-btn::after { content: "+"; width: 1rem; color: var(--ink-note); font-weight: 400; font-size: 1.125rem; line-height: 1; text-align: center; }
+.plan-stage-btn[aria-expanded="true"]::after { content: "\2212"; }
+.plan-stage-summary { max-width: var(--measure); margin: 0 0 var(--space-2); color: var(--ink-soft); font-size: var(--step--1); }
+.plan-stage .results { margin-bottom: var(--space-2); }
+
+.results { list-style: none; margin: 0 0 var(--space-2); padding: 0; border-top: 1px solid var(--rule-faint); }
 .result { border-bottom: 1px solid var(--rule-faint); }
+.result:last-child { border-bottom: 0; }
 .result-open,
 .result-waiting {
   display: grid;
@@ -1103,11 +1212,12 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .result-open:active { background: var(--sheet-press); }
 .result-open:hover .result-title { text-decoration: underline; text-underline-offset: 0.2em; }
 .result-title { grid-column: 2; min-width: 0; overflow-wrap: anywhere; }
+.result-n { color: var(--ink-note); font-variant-numeric: tabular-nums; }
+.browse[data-layout="list"] .result-n { display: none; }
 .result-min { grid-column: 3; grid-row: 1; color: var(--ink-note); font-size: var(--step--1); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.result-meta { grid-column: 2; font-size: 0.8125rem; color: var(--ink-note); }
-.result-meta:empty { display: none; }
-.result-state { grid-column: 3; justify-self: end; font-size: 0.8125rem; color: var(--ink-note); }
-.result-state:empty { display: none; }
+.result-meta { grid-column: 2 / -1; font-size: 0.8125rem; color: var(--ink-note); }
+/* The task we suggest says so in ink; every other state stays quiet. */
+.result[data-now] .result-state { color: var(--ink); font-weight: 700; }
 .result-snippet { grid-column: 2 / -1; margin-top: 0.125rem; font-size: var(--step--1); color: var(--ink-soft); }
 .result-snippet mark { background: var(--found); color: #111111; padding: 0 0.1em; border-radius: 2px; }
 [data-state="done"] .result-title,
@@ -1117,40 +1227,6 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 [data-state="done"] .tick,
 [data-state="skipped"] .tick { visibility: visible; }
 .empty { margin: var(--space-2) 0; }
-
-/* With room, the filters stand as a column of facets beside the results,
-   and both stay in view while the results scroll. */
-@container (min-width: 44rem) {
-  .browse-body { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: var(--space-4); align-items: start; }
-  .facets { position: sticky; top: var(--space-2); max-height: calc(100dvh - var(--space-4)); overflow-y: auto; padding: 0 var(--space-1) var(--space-1) 0; }
-  .selects { display: block; }
-  .facet-select { display: none !important; }
-  .facet { display: block; border: 0; padding: 0; margin: 0 0 var(--space-3); min-width: 0; }
-  .facet legend { padding: 0; margin-bottom: var(--space-0); }
-  .facet-list { list-style: none; margin: 0; padding: 0; }
-  .facet-opt {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-1);
-    width: 100%;
-    min-height: 2rem;
-    padding: 0.25rem var(--space-1);
-    border: 0;
-    border-radius: var(--r-control);
-    background: none;
-    color: var(--ink-soft);
-    font: inherit;
-    font-size: var(--step--1);
-    line-height: 1.3;
-    text-align: left;
-    cursor: pointer;
-  }
-  .facet-opt:hover { background: var(--sheet-hover); color: var(--ink); }
-  .facet-opt:active { background: var(--sheet-press); }
-  .facet-opt[aria-pressed="true"] { background: var(--chosen-beside); color: var(--ink); font-weight: 700; }
-  .facet-opt.is-empty { color: var(--ink-faint); }
-  .facet-n { color: var(--ink-note); font-variant-numeric: tabular-nums; }
-}
 
 /* The keyboard sheet ----------------------------------------------- */
 
@@ -1195,7 +1271,7 @@ kbd {
 .sheet-toggle input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--ink); cursor: pointer; }
 
 /* Anything that can be pressed can also be out of play. */
-:is(.stop-btn, .tool, .go, .run-row, .fit-btn, .facet-opt, .dock-tab, .step-help, .segmented button, .result-open):disabled {
+:is(.stop-btn, .tool, .go, .run-row, .fit-btn, .plan-stage-btn, .dock-tab, .step-help, .segmented button, .result-open):disabled {
   color: var(--ink-faint);
   background: none;
   cursor: default;

@@ -1,61 +1,59 @@
-// Browse: the one way to see many sittings at once, closed until she asks.
-// Rows are rendered once on the server; filtering only toggles hidden.
+// The whole plan: every stage in order with its tasks, closed until she
+// asks. Rows are rendered once on the server, inside their stages; a
+// search or a choice only hides rows, and sorting by length moves them
+// into one list and back.
 import { matchSitting, sortSittings, facetCounts, wordStart } from '../../../netlify/functions/lib/checklist/filter.mjs';
 import { snippet } from '../../../netlify/functions/lib/checklist/snippet.mjs';
-import { page, one, all, render, onRender, view, stateOf, returnFocus, type Item, type State } from './state';
-import { recall, remember } from './memory';
+import { stageTasks, stateWords, stopCount, waitingOn, waitSentence, planCount } from '../../../netlify/functions/lib/checklist/plan.mjs';
+import { page, one, all, render, onRender, view, stateOf, stateById, nextOf, returnFocus, type Item, type State } from './state';
 import { openSitting } from './sitting';
 
-type Status = 'todo' | 'done' | 'all';
+type Status = 'all' | 'todo' | 'done';
 type Sort = 'suggested' | 'shortest';
 type Filters = {
   q: string; status: Status; where: string | null; kind: string | null;
   stage: string | null; maxMinutes: number | null; sort: Sort;
 };
 const PAGE = 10;
-const DEFAULTS: Filters = { q: '', status: 'todo', where: null, kind: null, stage: null, maxMinutes: null, sort: 'suggested' };
-const STATE_LABEL: Record<State, string> = { open: '', done: 'Done', skipped: 'Skipped', waiting: 'Waiting' };
+const DEFAULTS: Filters = { q: '', status: 'all', where: null, kind: null, stage: null, maxMinutes: null, sort: 'suggested' };
 const FACETS = ['where', 'kind'] as const;
 
 let browse: HTMLElement;
+let heading: HTMLElement;
 let search: HTMLInputElement;
-let results: HTMLElement;
+let flat: HTMLElement;
 let countEl: HTMLElement;
 let emptyEl: HTMLElement;
 let moreBtn: HTMLButtonElement;
 let barClear: HTMLButtonElement;
 let rows: Map<string, HTMLElement>;
 let items: Item[];
+// Each stage's row list and its tasks in plan order.
+let stageLists: { id: string; el: HTMLElement; ids: string[] }[];
 
 const selectOf = (name: string) => one<HTMLSelectElement>(`select[data-f="${name}"]`, browse);
 
-// Stored values that no longer exist in the content fall back to Any.
-const option = (name: string, v: unknown) => {
-  const sel = selectOf(name);
-  return typeof v === 'string' && v !== '' && sel && [...sel.options].some((o) => o.value === v) ? v : null;
-};
-function loadFilters(): Filters {
-  const raw = recall<Record<string, unknown>>('filters');
-  const f = { ...DEFAULTS };
-  if (!raw || typeof raw !== 'object') return f;
-  if (typeof raw.q === 'string') f.q = raw.q;
-  if (raw.status === 'todo' || raw.status === 'done' || raw.status === 'all') f.status = raw.status;
-  f.where = option('where', raw.where);
-  f.kind = option('kind', raw.kind);
-  f.stage = option('stage', raw.stage);
-  if (raw.maxMinutes === 15 || raw.maxMinutes === 30) f.maxMinutes = raw.maxMinutes;
-  if (raw.sort === 'shortest') f.sort = 'shortest';
-  return f;
-}
-const saveFilters = () => remember('filters', filters);
-
-let filters: Filters;
+let filters: Filters = { ...DEFAULTS };
 let limit = PAGE;
 let opener: HTMLElement | null = null;
-let domOrder = '';
-let lastCount = -1;
+let layout = 'stages';
+let lastCount = '';
 let lastResult: string | null = null;
 let resultScroll = 0;
+// Stages she has open in the outline. Searching opens every stage with a
+// match; clearing the search goes back to the stage she is in.
+const openStages = new Set<string>();
+
+const narrowed = () =>
+  filters.q.trim() !== '' || filters.status !== 'all' || filters.where !== null || filters.kind !== null
+  || filters.stage !== null || filters.maxMinutes !== null;
+const changedFromDefault = () => narrowed() || filters.sort !== 'suggested';
+
+// The stage of the task on screen, or of the one we suggest.
+const hereStage = () => {
+  const id = page.current ?? nextOf(view())?.id ?? null;
+  return id ? page.byId.get(id)?.sk.stage ?? null : null;
+};
 
 function writeControls() {
   search.value = filters.q;
@@ -68,25 +66,14 @@ function writeControls() {
   for (const b of all<HTMLButtonElement>('[data-status-btn]', browse)) {
     b.setAttribute('aria-pressed', String(b.dataset.statusBtn === filters.status));
   }
-  for (const b of all<HTMLButtonElement>('[data-facet]', browse)) {
-    const chosen = filters[b.dataset.facet as 'where' | 'kind'] ?? '';
-    b.setAttribute('aria-pressed', String((b.dataset.value ?? '') === chosen));
-  }
 }
 
-// How many each Where and Kind would leave, on the list and in the select.
+// How many tasks each place and type would leave, in its select.
 function drawFacets(stateOfItem: (i: Item) => State) {
   for (const key of FACETS) {
-    const counts = facetCounts(items, stateOfItem, filters, key) as Map<string, number>;
-    for (const b of all<HTMLButtonElement>(`[data-facet="${key}"]`, browse)) {
-      const v = b.dataset.value ?? '';
-      if (!v) continue;
-      const n = counts.get(v) ?? 0;
-      one('[data-facet-n]', b)!.textContent = String(n);
-      b.classList.toggle('is-empty', n === 0);
-    }
     const sel = selectOf(key);
     if (!sel) continue;
+    const counts = facetCounts(items, stateOfItem, filters, key) as Map<string, number>;
     for (const o of [...sel.options]) {
       if (o.value) o.textContent = `${o.dataset.label ?? o.value} (${counts.get(o.value) ?? 0})`;
     }
@@ -95,7 +82,7 @@ function drawFacets(stateOfItem: (i: Item) => State) {
 
 const words = (q: string) => q.toLowerCase().split(/\s+/).filter(Boolean);
 
-// The line of the step that matched, words marked, under the result.
+// The line of the step that matched, words marked, under the task.
 function drawSnippet(li: HTMLElement, id: string) {
   const el = one<HTMLElement>('[data-snippet]', li);
   if (!el) return;
@@ -121,45 +108,94 @@ function drawSnippet(li: HTMLElement, id: string) {
   el.append(r.text.slice(at));
 }
 
+// Puts every row back in its stage, in plan order, or into the one list
+// in the order asked for. Only moves rows when the layout changes.
+function place(ordered: Item[]) {
+  const key = filters.sort === 'suggested' ? 'stages' : ordered.map((i) => i.id).join(' ');
+  if (key === layout) return;
+  if (key === 'stages') for (const st of stageLists) for (const id of st.ids) st.el.append(rows.get(id)!);
+  else for (const i of ordered) flat.append(rows.get(i.id)!);
+  layout = key;
+}
+
+const matches = (id: string, p: ReturnType<typeof view>) => {
+  const m = page.byId.get(id)!;
+  return matchSitting(m.item, stateOf(m, p), filters) as boolean;
+};
+
 function runFilter() {
   const p = view();
   const stateOfItem = (i: Item) => stateOf(page.byId.get(i.id)!, p);
+  const hit = new Map(items.map((i) => [i.id, matches(i.id, p)]));
+  const shown = [...hit.values()].filter(Boolean).length;
+  const byStage = filters.sort === 'suggested';
   const ordered = sortSittings(items, filters.sort) as Item[];
-  const key = ordered.map((i) => i.id).join(' ');
-  if (key !== domOrder) {
-    for (const i of ordered) results.append(rows.get(i.id)!);
-    domOrder = key;
+  place(ordered);
+  browse.dataset.layout = byStage ? 'stages' : 'list';
+
+  if (byStage) {
+    const here = hereStage();
+    const states = stateById(p);
+    for (const st of stageLists) {
+      const found = st.ids.filter((id) => hit.get(id)).length;
+      const group = st.el.closest<HTMLElement>('[data-plan-stage]')!;
+      group.hidden = narrowed() && found === 0;
+      const open = openStages.has(st.id);
+      st.el.hidden = !open;
+      one('[data-stage-toggle]', group)!.setAttribute('aria-expanded', String(open));
+      one<HTMLElement>('[data-plan-here]', group)!.hidden = st.id !== here;
+      const done = st.ids.filter((id) => ['done', 'skipped'].includes(states(id) ?? '')).length;
+      one('[data-plan-count]', group)!.textContent = narrowed()
+        ? `${found} of ${st.ids.length} ${found === 1 ? 'matches' : 'match'}`
+        : stopCount(done, st.ids.length) as string;
+      for (const id of st.ids) {
+        const li = rows.get(id)!;
+        li.hidden = !hit.get(id);
+        if (!li.hidden && open) drawSnippet(li, id);
+      }
+    }
+  } else {
+    let n = 0;
+    for (const i of ordered) {
+      if (hit.get(i.id)) n += 1;
+      const li = rows.get(i.id)!;
+      li.hidden = !hit.get(i.id) || n > limit;
+      if (!li.hidden) drawSnippet(li, i.id);
+    }
   }
-  let n = 0;
-  for (const i of ordered) {
-    const hit = matchSitting(i, stateOfItem(i), filters);
-    if (hit) n += 1;
-    const hide = !hit || n > limit;
-    const li = rows.get(i.id)!;
-    if (li.hidden !== hide) li.hidden = hide;
-    if (!hide) drawSnippet(li, i.id);
+  one<HTMLElement>('[data-plan]', browse)!.hidden = !byStage || shown === 0;
+  flat.hidden = byStage || shown === 0;
+
+  const count = planCount({ shown, total: items.length, stages: stageLists.length, filtered: narrowed(), shortest: !byStage }) as string;
+  if (count !== lastCount) {
+    countEl.textContent = count;
+    lastCount = count;
   }
-  if (n !== lastCount) {
-    countEl.textContent = `${n} ${n === 1 ? 'piece' : 'pieces'}`;
-    lastCount = n;
-  }
-  results.hidden = n === 0;
-  emptyEl.hidden = n !== 0;
-  if (n === 0) {
+  emptyEl.hidden = shown !== 0;
+  if (shown === 0) {
     const q = filters.q.trim();
     one('[data-empty-text]', emptyEl)!.textContent = q
-      ? `Nothing matches “${q}”. Try fewer words, or the start of a word.`
-      : 'Nothing matches these filters.';
+      ? `No task matches “${q}”. Try fewer words, or the start of a word.`
+      : 'No task matches these choices.';
   }
-  // The empty message carries its own Clear filters.
-  barClear.hidden = n === 0;
-  moreBtn.hidden = n <= limit;
+  // The empty message carries its own way back.
+  barClear.hidden = shown === 0 || !changedFromDefault();
+  moreBtn.hidden = byStage || shown <= limit;
   drawFacets(stateOfItem);
 }
 
+// A search or a choice opens every stage it finds something in; with
+// none left, the outline goes back to the stage she is in.
 function changed() {
   limit = PAGE;
-  saveFilters();
+  openStages.clear();
+  if (narrowed()) {
+    const p = view();
+    for (const st of stageLists) if (st.ids.some((id) => matches(id, p))) openStages.add(st.id);
+  } else {
+    const here = hereStage();
+    if (here) openStages.add(here);
+  }
   runFilter();
 }
 
@@ -174,20 +210,24 @@ function showBrowse() {
   render();
 }
 
-export function openBrowse(from: HTMLElement | null, preset?: Partial<Filters>) {
-  if (preset) {
-    filters = { ...DEFAULTS, sort: filters.sort, ...preset };
-    limit = PAGE;
-    saveFilters();
-  }
+/**
+ * Opens the whole plan as it stands by default: at the stage she is in,
+ * or at `stage` when a stage of the plan asked for it.
+ */
+export function openBrowse(from: HTMLElement | null, stage: string | null = null) {
+  filters = { ...DEFAULTS };
   opener = from ?? (document.activeElement as HTMLElement | null);
+  unfoldChoices(false);
+  changed();
+  if (stage) { openStages.clear(); openStages.add(stage); }
   showBrowse();
-  // On a narrow window browse opens below the road; bring it into view.
-  if (browse.getBoundingClientRect().top < 0) browse.scrollIntoView();
-  search.focus();
+  const target = stage ? one<HTMLElement>(`[data-stage-toggle="${CSS.escape(stage)}"]`, browse) : heading;
+  if (stage) target?.closest('[data-plan-stage]')?.scrollIntoView({ block: 'start' });
+  else if (browse.getBoundingClientRect().top < 0) browse.scrollIntoView();
+  target?.focus({ preventScroll: true });
 }
 
-/** Leaves browse without moving focus, for something else taking its place. */
+/** Leaves the plan without moving focus, for something else taking its place. */
 export function leaveBrowse() {
   if (page.browseOpen) hideBrowse();
 }
@@ -212,23 +252,29 @@ function backToResults(btn: HTMLElement) {
   const row = lastResult ? rows.get(lastResult) : null;
   const target = row && !row.hidden ? one<HTMLElement>('.result-open', row) : null;
   if (target && target.getClientRects().length) target.focus({ preventScroll: true });
-  else search.focus({ preventScroll: true });
+  else heading.focus({ preventScroll: true });
 }
 
 function showMore() {
   const before = limit;
   limit += PAGE;
   runFilter();
-  const shown = all<HTMLElement>('[data-row]:not([hidden])', results);
+  const shown = all<HTMLElement>('[data-row]:not([hidden])', flat);
   const first = shown.slice(before).map((li) => one<HTMLElement>('.result-open:not([hidden])', li)).find(Boolean);
   (first ?? search).focus();
 }
 
 function clearFilters() {
-  filters = { ...DEFAULTS, sort: filters.sort };
+  filters = { ...DEFAULTS };
   writeControls();
   changed();
-  search.focus();
+  heading.focus();
+}
+
+function toggleStage(id: string) {
+  if (openStages.has(id)) openStages.delete(id);
+  else openStages.add(id);
+  runFilter();
 }
 
 function chooseResult(id: string) {
@@ -238,25 +284,39 @@ function chooseResult(id: string) {
   openSitting(id, { fromResults: true });
 }
 
+// Each task's state in words: "Do this now" moves as she works, and a
+// waiting task names what it waits on.
 function drawRows() {
   const p = view();
+  const states = stateById(p);
+  const suggestedId = nextOf(p)?.id ?? null;
   for (const [id, li] of rows) {
-    const st = stateOf(page.byId.get(id)!, p);
-    if (li.dataset.state === st) continue;
+    const m = page.byId.get(id)!;
+    const st = stateOf(m, p);
+    const waits = st === 'waiting' ? (waitingOn(m.sk, states) as string[]).map((w) => page.byId.get(w)?.title ?? w) : [];
+    const said = stateWords(st, { suggested: id === suggestedId, anyTime: m.sk.alongside, waitingOn: waits }) as string;
+    const key = `${st}|${said}`;
+    if (li.dataset.key === key) continue;
+    li.dataset.key = key;
     li.dataset.state = st;
+    li.toggleAttribute('data-now', id === suggestedId);
     one<HTMLElement>('.result-open', li)!.hidden = st === 'waiting';
     one<HTMLElement>('.result-waiting', li)!.hidden = st !== 'waiting';
-    one('[data-state-label]', li)!.textContent = STATE_LABEL[st];
+    if (st === 'waiting') {
+      one('[data-wait-label]', li)!.textContent = said;
+      const note = one<HTMLElement>('[data-wait-note]', li)!;
+      note.textContent = waitSentence(waits, note.dataset.note) as string;
+    } else one('[data-state-label]', li)!.textContent = said;
   }
   if (page.browseOpen) runFilter();
 }
 
-// Up and down move through the results; from the search box, down goes
-// to the first one. Enter opens a result, as any button does.
+// Up and down move through the tasks in view; from the search box, down
+// goes to the first one. Enter opens a task, as any button does.
 function arrows(e: KeyboardEvent) {
   if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
   const t = e.target as HTMLElement;
-  const open = all<HTMLElement>('[data-row]:not([hidden]) .result-open:not([hidden])', results);
+  const open = all<HTMLElement>('.result-open', browse).filter((b) => b.getClientRects().length > 0);
   if (t === search) {
     if (e.key === 'ArrowDown' && open[0]) { e.preventDefault(); open[0].focus(); }
     return;
@@ -268,23 +328,35 @@ function arrows(e: KeyboardEvent) {
   else (open[at - 1] ?? search).focus();
 }
 
+// On a phone the choices fold under one button; at any width they open
+// for a search asked for from the keyboard.
+function unfoldChoices(open: boolean) {
+  const facets = one<HTMLElement>('[data-facets]', browse)!;
+  facets.toggleAttribute('data-open', open);
+  one('[data-find-btn]', browse)!.setAttribute('aria-expanded', String(open));
+}
+
 export function focusSearch() {
   if (!page.browseOpen) openBrowse(null);
-  else search.focus();
+  unfoldChoices(true);
+  search.focus();
   search.select();
 }
 
 export function initBrowse() {
   browse = one<HTMLElement>('[data-browse]')!;
+  heading = one<HTMLElement>('#h-browse', browse)!;
   search = one<HTMLInputElement>('[data-f="q"]', browse)!;
-  results = one<HTMLElement>('[data-results]', browse)!;
+  flat = one<HTMLElement>('[data-flat]', browse)!;
   countEl = one<HTMLElement>('[data-browse-count]', browse)!;
   emptyEl = one<HTMLElement>('[data-empty]', browse)!;
   moreBtn = one<HTMLButtonElement>('[data-more]', browse)!;
   barClear = one<HTMLButtonElement>('.browse-bar [data-clear]', browse)!;
-  rows = new Map(all<HTMLElement>('[data-row]', results).map((li) => [li.dataset.row ?? '', li]));
+  rows = new Map(all<HTMLElement>('[data-row]', browse).map((li) => [li.dataset.row ?? '', li]));
   items = page.meta.map((m) => m.item);
-  filters = loadFilters();
+  stageLists = page.skeleton.stages
+    .map((st) => ({ id: st.id, el: one<HTMLElement>(`[data-stage-rows="${CSS.escape(st.id)}"]`, browse)!, ids: stageTasks(st) as string[] }))
+    .filter((st) => st.el);
   onRender(drawRows);
 
   document.addEventListener('change', (e) => {
@@ -312,16 +384,13 @@ export function initBrowse() {
     if (d.openResult) chooseResult(d.openResult);
     else if (d.open) openSitting(d.open);
     else if (d.browseOpen !== undefined) openBrowse(btn);
-    else if (d.browseStage) openBrowse(btn, { stage: d.browseStage, status: 'all' });
+    else if (d.browseStage) openBrowse(btn, d.browseStage);
+    else if (d.stageToggle) toggleStage(d.stageToggle);
+    else if (d.findBtn !== undefined) unfoldChoices(btn.getAttribute('aria-expanded') !== 'true');
     else if (d.browseClose !== undefined) closeBrowse();
     else if (d.back !== undefined) backToResults(btn);
     else if (d.statusBtn) {
       filters.status = d.statusBtn as Status;
-      writeControls();
-      changed();
-    }
-    else if (d.facet === 'where' || d.facet === 'kind') {
-      filters[d.facet] = d.value || null;
       writeControls();
       changed();
     }

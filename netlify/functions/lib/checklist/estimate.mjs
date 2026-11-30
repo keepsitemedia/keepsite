@@ -55,29 +55,8 @@ export function todayCount(progress, now) {
   return n;
 }
 
-/** The whole list's time, said once, quietly, at the foot of the road. */
+/** The whole job's time, said once, quietly, behind Overall progress. */
 export function totalLabel(minutes) {
   const left = leftLabel(minutes);
   return left === 'Done' ? 'Nothing left to do.' : `In all, ${left.replace(/ left$/, '')} of work left.`;
-}
-
-/**
- * The head of the road: the stage she is in, how many of its pieces are
- * done, and its time left. "Cleanup sprint: 0 of 21 done, about 5 h".
- */
-export function stageLine(title, done, total, minutes) {
-  const left = leftLabel(minutes);
-  if (total > 0 && done >= total) return `${title}: all ${total} done`;
-  const time = left === 'Done' ? '' : `, ${left.replace(/ left$/, '')}`;
-  return `${title}: ${done} of ${total} done${time}`;
-}
-
-/**
- * The head of the road for the server and the page alike. `here` is the
- * stage she is in ({ title, done, total, minutes }), or null with nothing
- * open; then a piece waiting on another is why, or everything is done.
- */
-export function headLine(here, waiting) {
-  if (here) return stageLine(here.title, here.done, here.total, here.minutes);
-  return waiting ? 'Nothing is open just now' : 'Everything is done';
 }

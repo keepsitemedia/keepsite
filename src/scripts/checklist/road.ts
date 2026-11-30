@@ -1,47 +1,56 @@
-// The road's words and marks: the stage line at its head, today's tally,
-// each stop's state and count, and the whole list behind its fold. Also
-// the two folds themselves (Whole list, and More where the tools fold).
-import { stageLeft, overallLeft, todayCount, totalLabel, headLine } from '../../../netlify/functions/lib/checklist/estimate.mjs';
-import { page, one, onRender, view, nextOf, stateOf } from './state';
+// The plan's words and marks: each stage's state, count and "You are
+// here", the summary of the stage she is in, the overall figures behind
+// their fold, and the two folds themselves (Overall progress, and the
+// tools where they fold below the desk).
+import { stageLeft, overallLeft, todayCount, totalLabel, leftLabel } from '../../../netlify/functions/lib/checklist/estimate.mjs';
+import { overallLine, stopCount } from '../../../netlify/functions/lib/checklist/plan.mjs';
+import { page, one, onRender, view } from './state';
 import { recallDevice, rememberDevice } from './memory';
 
-// The rail shows its tools; narrower they fold behind More. Matches the
-// desk breakpoint in checklist.css.
+// The rail shows its tools; narrower they fold behind their button.
+// Matches the desk breakpoint in checklist.css.
 const desk = matchMedia('(min-width: 73.75em)');
 
 function drawRoad() {
   const p = view();
   const { summary } = page;
-  one('[data-count]')!.textContent = `${summary.done} of ${summary.total} steps done`;
+  const done = summary.stages.reduce((n, r) => n + r.doneSittings, 0);
+  const total = summary.stages.reduce((n, r) => n + r.totalSittings, 0);
+  one('[data-count]')!.textContent = overallLine(done, total) as string;
   one('[data-total]')!.textContent = totalLabel(overallLeft(page.skeleton, p));
 
   // From the server's progress: a tick still in flight has no time yet.
   const today = todayCount(page.progress, new Date()) as number;
   const todayEl = one<HTMLElement>('[data-today]')!;
   todayEl.hidden = today === 0;
-  todayEl.textContent = `Today: ${today} ${today === 1 ? 'step' : 'steps'}`;
+  todayEl.textContent = `You have ticked ${today} ${today === 1 ? 'step' : 'steps'} today.`;
 
+  // "You are here" is the stage of the task on screen.
   const here = page.current ? page.byId.get(page.current)?.sk.stage ?? null : null;
-  let stage: { title: string; done: number; total: number; minutes: number } | null = null;
+  let hereSummary = '';
   for (const [i, st] of page.skeleton.stages.entries()) {
     const li = one<HTMLElement>(`[data-stop="${CSS.escape(st.id)}"]`);
     const row = summary.stages.find((r) => r.id === st.id) ?? summary.stages[i];
     if (!li || !row) continue;
+    const isHere = st.id === here;
     li.dataset.state = row.doneSittings === row.totalSittings ? 'done'
-      : st.id === here ? 'here'
+      : isHere ? 'here'
       : row.doneSittings > 0 ? 'begun' : 'ahead';
-    one('[data-stop-count]', li)!.textContent = `${row.doneSittings} of ${row.totalSittings}`;
+    one('[data-stop-count]', li)!.textContent = stopCount(row.doneSittings, row.totalSittings) as string;
+    one<HTMLElement>('[data-stop-here]', li)!.hidden = !isHere;
+    const leftEl = one<HTMLElement>('[data-stop-left]', li)!;
+    const left = isHere ? leftLabel(stageLeft(st, p)) : 'Done';
+    leftEl.hidden = left === 'Done';
+    leftEl.textContent = left === 'Done' ? '' : `, ${left}`;
     const btn = one<HTMLElement>('.stop-btn', li)!;
-    if (st.id === here) {
+    if (isHere) {
       btn.setAttribute('aria-current', 'step');
-      const title = one('.stop-title', li)!.lastChild?.textContent ?? '';
-      stage = { title, done: row.doneSittings, total: row.totalSittings, minutes: stageLeft(st, p) as number };
+      hereSummary = one('.stop-summary', li)?.textContent ?? '';
     } else btn.removeAttribute('aria-current');
   }
-  // With nothing left open (a link may still show a finished piece), the
-  // head says so rather than naming that piece's stage.
-  const waiting = page.meta.some((m) => stateOf(m, p) === 'waiting');
-  one('[data-stage-line]')!.textContent = headLine(nextOf(p) ? stage : null, waiting) as string;
+  const sumEl = one<HTMLElement>('[data-stage-summary]')!;
+  sumEl.textContent = hereSummary;
+  sumEl.hidden = hereSummary === '';
 }
 
 // A button that shows or hides the panel it controls.

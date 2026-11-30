@@ -170,11 +170,8 @@ export async function poll() {
     failed = disagreeing(failed, page.progress);
     if (!failed.size) say({ clear: 'failed' });
   }
-  // Ticked on another device while this one showed "Everything is ticked."
-  if (page.current === null) {
-    page.current = nextOf(view())?.id ?? null;
-    page.picked = false;
-  }
+  // Ticked on another device while this one showed "Every task is done."
+  if (page.current === null) page.current = nextOf(view())?.id ?? null;
   render();
 }
 

@@ -1,6 +1,7 @@
 ---
 import { block, inline } from './markdown.mjs';
 import { sittingLeft, leftLabel } from '../../../netlify/functions/lib/checklist/estimate.mjs';
+import { taskFacts, stageFacts } from '../../../netlify/functions/lib/checklist/plan.mjs';
 
 interface Props {
   sitting: any;
@@ -10,8 +11,9 @@ interface Props {
   skipped: boolean;
   shown: boolean;
   progress: any;
+  at: { stage: number; stages: number; task: number; tasks: number };
 }
-const { sitting: s, stageTitle, stageId, ticked, skipped, shown, progress } = Astro.props;
+const { sitting: s, stageTitle, stageId, ticked, skipped, shown, progress, at } = Astro.props;
 const steps: any[] = Array.isArray(s.steps) ? s.steps : [];
 const haveReady: string[] = Array.isArray(s.haveReady) ? s.haveReady : [];
 const waitsOn: string[] = Array.isArray(s.waitsOn) ? s.waitsOn : [];
@@ -20,6 +22,9 @@ const done = steps.filter((st) => ticked.has(st.id)).length;
 const left = skipped ? 'Skipped' : leftLabel(sittingLeft(s, progress));
 // The first unticked step is where she is; the page script moves it.
 const here = skipped ? null : steps.find((st) => !ticked.has(st.id))?.id ?? null;
+const skipLabel = s.skipLabel ?? 'Skip this task';
+const SKIP_NOTE = "Doesn't apply to you? Skipping counts it as done, and you can undo it.";
+const SKIPPED_NOTE = 'You skipped this task, so it counts as done.';
 ---
 <article
   class="sitting"
@@ -36,13 +41,18 @@ const here = skipped ? null : steps.find((st) => !ticked.has(st.id))?.id ?? null
   data-waits={waitsOn.join(' ')}
 >
   <header class="sitting-head">
-    <p class="stage-name">{stageTitle}{s.where && <span class="sitting-where">, {s.where}</span>}</p>
     <h3 id={headingId} tabindex="-1">{s.title}</h3>
     <p class="sitting-tally">
-      <span class="sitting-done" data-sitting-done>{done} of {steps.length}</span>
+      <span class="sitting-done" data-sitting-done>{done} of {steps.length} {steps.length === 1 ? 'step' : 'steps'} done</span>
       <span class="sitting-left" data-sitting-left>{left}</span>
     </p>
   </header>
+  {/* Where this task is and where it sits in the plan, so nothing on the
+      page needs knowing beforehand. */}
+  <p class="sitting-facts">
+    <span>{taskFacts({ where: s.where, minutes: s.minutes, steps: steps.length })}</span>
+    <span>{stageFacts({ ...at, title: stageTitle, anyTime: s.alongside === true })}</span>
+  </p>
   {s.context && <div class="md context" set:html={block(s.context)} />}
   {haveReady.length > 0 && (
     <div class="ready">
@@ -64,17 +74,20 @@ const here = skipped ? null : steps.find((st) => !ticked.has(st.id))?.id ?? null
         </div>
         {/* Named once, described by the step's own text: the words are
             never repeated in an attribute. */}
-        <button type="button" class="step-help" data-step-help={st.id} aria-expanded="false" aria-label="Stuck on this step" aria-describedby={`step-${st.id}-text`}>Stuck?</button>
+        <button type="button" class="step-help" data-step-help={st.id} aria-expanded="false" aria-label="Stuck on this step" aria-describedby={`step-${st.id}-text`}><span class="help-long">Stuck on this step?</span><span class="help-short" aria-hidden="true">Stuck?</span></button>
         {st.code && (
           <div class="code">
             <pre tabindex="0" aria-label="Text to paste"><code>{st.code}</code></pre>
-            <button type="button" class="copy" aria-describedby={`step-${st.id}-text`}>Copy</button>
+            <button type="button" class="copy" aria-describedby={`step-${st.id}-text`}>Copy this text</button>
           </div>
         )}
       </li>
     ))}
   </ol>
   {s.skippable === true && (
-    <p class="skip-row"><button type="button" class="quiet-btn skip" data-skip-label={s.skipLabel ?? 'Skip this one'}>{skipped ? 'Undo skip' : s.skipLabel ?? 'Skip this one'}</button></p>
+    <p class="skip-row">
+      <button type="button" class="quiet-btn skip" data-skip-label={skipLabel}>{skipped ? 'Undo skip' : skipLabel}</button>
+      <span class="skip-note" data-skip-note data-open-note={SKIP_NOTE} data-skipped-note={SKIPPED_NOTE}>{skipped ? SKIPPED_NOTE : SKIP_NOTE}</span>
+    </p>
   )}
 </article>

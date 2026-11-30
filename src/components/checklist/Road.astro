@@ -1,25 +1,24 @@
 ---
-// The head of the page and the road: the stages drawn as one route with
-// stops. It leads with the stage she is in; the whole list's figures wait
-// behind "Whole list". A stop opens browse at that stage. On a desk it
-// stands beside the sitting as a rail; narrower it lies across the top as
-// a strip, with the tools folded behind More. The page script keeps the
-// counts and marks current.
-import { stageLeft, overallLeft, totalLabel, headLine } from '../../../netlify/functions/lib/checklist/estimate.mjs';
+// The head of the page and the plan: the stages, numbered in the order to
+// do them, with the one she is in marked "You are here". A stage opens the
+// whole plan at that stage. On a desk it stands beside the task as a rail;
+// narrower it lies across the top as a strip, with the tools folded behind
+// one button. The page script keeps the counts and marks current.
+import { stageLeft, overallLeft, totalLabel, leftLabel } from '../../../netlify/functions/lib/checklist/estimate.mjs';
+import { overallLine, stopCount } from '../../../netlify/functions/lib/checklist/plan.mjs';
 
 interface Props {
   name: string;
   sum: { done: number; total: number; stages: { id: string; doneSittings: number; totalSittings: number }[] };
   skeleton: { stages: any[] };
-  stages: { id: string; title: string }[];
+  stages: { id: string; title: string; summary?: string }[];
   progress: any;
   currentStage: string | null;
   sharedLinks: { url: string; label?: string }[];
   hasReference: boolean;
   hasHabits: boolean;
-  waiting: boolean;
 }
-const { name, sum, skeleton, stages, progress, currentStage, sharedLinks, hasReference, hasHabits, waiting } = Astro.props;
+const { name, sum, skeleton, stages, progress, currentStage, sharedLinks, hasReference, hasHabits } = Astro.props;
 
 const stateOf = (i: number) => {
   const row = sum.stages[i];
@@ -27,13 +26,10 @@ const stateOf = (i: number) => {
   if (stages[i].id === currentStage) return 'here';
   return row.doneSittings > 0 ? 'begun' : 'ahead';
 };
-const at = stages.findIndex((st) => st.id === currentStage);
-const line = headLine(at === -1 ? null : {
-  title: stages[at].title,
-  done: sum.stages[at].doneSittings,
-  total: sum.stages[at].totalSittings,
-  minutes: stageLeft(skeleton.stages[at], progress),
-}, waiting);
+const summaryOf = (st: { summary?: unknown }) => (typeof st.summary === 'string' ? st.summary : '');
+const here = stages.find((st) => st.id === currentStage);
+const tasksDone = sum.stages.reduce((n, r) => n + r.doneSittings, 0);
+const tasksAll = sum.stages.reduce((n, r) => n + r.totalSittings, 0);
 ---
 <header class="road" data-road>
   <h1 class="road-name">{name} checklist</h1>
@@ -41,53 +37,65 @@ const line = headLine(at === -1 ? null : {
     <span class="saved-mark" aria-hidden="true"></span>
     <span data-saved-text>All your ticks are saved</span>
   </p>
-  <p class="stage-line">
-    <span data-stage-line>{line}</span>
-    {/* Worked out in her own day by the page script; the server's clock is not hers. */}
-    <span class="today" data-today hidden></span>
-  </p>
 
-  <nav class="route" aria-label="Stages">
+  <nav class="route" aria-labelledby="h-plan">
+    <div class="plan-head">
+      <h2 id="h-plan" class="cue plan-cue">The plan, in order</h2>
+      <p class="plan-hint">Click a stage to see its tasks.</p>
+    </div>
     <ol class="stops">
       {stages.map((st, i) => {
         const row = sum.stages[i];
+        const isHere = st.id === currentStage;
+        const summary = summaryOf(st);
         return (
           <li class="stop" data-stop={st.id} data-state={stateOf(i)}>
-            <button type="button" class="stop-btn" data-browse-stage={st.id} title={`See the pieces in ${st.title}`} aria-current={st.id === currentStage ? 'step' : undefined}>
+            <button type="button" class="stop-btn" data-browse-stage={st.id} title="Open the whole plan at this stage" aria-current={isHere ? 'step' : undefined} aria-describedby={summary ? `stop-sum-${st.id}` : undefined}>
               <span class="stop-mark" aria-hidden="true"></span>
-              <span class="stop-title"><span class="visually-hidden">Show the pieces in </span>{st.title}</span>
-              <span class="stop-count"><span class="visually-hidden">, </span><span data-stop-count>{row.doneSittings} of {row.totalSittings}</span><span class="visually-hidden"> done</span></span>
+              <span class="stop-title"><span class="stop-n">{i + 1}.</span> <span class="stop-name">{st.title}</span></span>
+              <span class="stop-here" data-stop-here hidden={!isHere}><span class="visually-hidden">, </span>You are here</span>
+              <span class="stop-count"><span class="visually-hidden">, </span><span data-stop-count>{stopCount(row.doneSittings, row.totalSittings)}</span><span class="stop-left" data-stop-left hidden={!isHere}>{isHere ? `, ${leftLabel(stageLeft(skeleton.stages[i], progress))}` : ''}</span></span>
+              <span class="visually-hidden">. Opens the whole plan at this stage.</span>
             </button>
+            {summary && <p class="stop-summary" id={`stop-sum-${st.id}`}>{summary}</p>}
           </li>
         );
       })}
     </ol>
+    {/* Narrower than a desk there is room for one summary: the stage she is in. */}
+    <p class="stage-summary" data-stage-summary hidden={!here || !summaryOf(here)}>{here ? summaryOf(here) : ''}</p>
+
+    <div class="plan-actions">
+      <button type="button" class="quiet-btn plan-open" data-browse-open>See the whole plan</button>
+      <button type="button" class="fold-btn" data-whole-btn aria-expanded="false" aria-controls="whole-list">Overall progress</button>
+    </div>
+    <div class="whole-list" id="whole-list" data-whole hidden>
+      <p data-count>{overallLine(tasksDone, tasksAll)}</p>
+      <p data-total>{totalLabel(overallLeft(skeleton, progress))}</p>
+      {/* Worked out in her own day by the page script; the server's clock is not hers. */}
+      <p data-today hidden></p>
+    </div>
   </nav>
 
-  <div class="whole">
-    <button type="button" class="fold-btn" data-whole-btn aria-expanded="false" aria-controls="whole-list">Whole list</button>
-    <div class="whole-list" id="whole-list" data-whole hidden>
-      <p data-count>{sum.done} of {sum.total} steps done</p>
-      <p data-total>{totalLabel(overallLeft(skeleton, progress))}</p>
-    </div>
-  </div>
-
   <div class="more">
-    <button type="button" class="fold-btn more-btn" data-more-btn aria-expanded="false" aria-controls="road-tools">More</button>
+    <button type="button" class="fold-btn more-btn" data-more-btn aria-expanded="false" aria-controls="road-tools">Look something up</button>
     {/* Folded from the start below the desk, so the list never shows open
         before the page script runs; the stylesheet shows it on the rail,
         and the page's noscript style shows it everywhere without scripts. */}
-    <ul class="road-tools" id="road-tools" data-tools aria-label="Tools" hidden>
-      <li><button type="button" class="tool" data-browse-open>Browse all</button></li>
-      {hasReference && <li><button type="button" class="tool" data-dock-open="reference">Reference</button></li>}
-      {hasHabits && <li><button type="button" class="tool" data-dock-open="habits">Ongoing habits</button></li>}
-      {sharedLinks.map((l) => <li><a class="tool" href={l.url} target="_blank" rel="noopener noreferrer">{l.label || l.url}</a></li>)}
-      <li>
-        <button type="button" class="tool" data-copy-link>Copy a link back to this one</button>
-        {/* Where the browser gives no clipboard: the link itself, chosen, to copy by hand. */}
-        <input type="text" class="link-field" data-link-field readonly hidden aria-label="Link back to this one" />
-      </li>
-      <li><button type="button" class="tool" data-sheet-open aria-haspopup="dialog">Keyboard shortcuts</button></li>
-    </ul>
+    <div class="road-tools" id="road-tools" data-tools hidden>
+      <h2 class="cue tools-cue" id="h-tools">Look something up</h2>
+      <ul aria-labelledby="h-tools">
+        {hasReference && <li><button type="button" class="tool" data-dock-open="reference"><span class="tool-name">Reference</span><span class="tool-note">How-tos and keyword lists</span></button></li>}
+        {hasHabits && <li><button type="button" class="tool" data-dock-open="habits"><span class="tool-name">Ongoing habits</span><span class="tool-note">Things to keep doing once you're finished</span></button></li>}
+        {sharedLinks.map((l) => <li><a class="tool" href={l.url} target="_blank" rel="noopener noreferrer"><span class="tool-name">{l.label || l.url}</span><span class="tool-note">Opens in a new tab</span></a></li>)}
+        <li>
+          <button type="button" class="tool" data-copy-link><span class="tool-name">Copy a link back to this task</span><span class="tool-note">To come back to it later, or on another device</span></button>
+          {/* Where the browser gives no clipboard: the link itself, chosen, to copy by hand. */}
+          <input type="text" class="link-field" data-link-field readonly hidden aria-label="Link back to this task" />
+        </li>
+        <li><button type="button" class="tool" data-sheet-open aria-haspopup="dialog"><span class="tool-name">Keyboard shortcuts</span><span class="tool-note">Keys that save you clicks</span></button></li>
+        <li><button type="button" class="tool" data-intro-open><span class="tool-name">How this works</span><span class="tool-note">The short guide from your first visit</span></button></li>
+      </ul>
+    </div>
   </div>
 </header>

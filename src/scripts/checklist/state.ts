@@ -33,10 +33,6 @@ type Page = {
   progress: Progress;
   summary: Summary;
   current: string | null;
-  // Whether she chose the open sitting herself rather than taking the
-  // suggestion, and how the page came to open it.
-  picked: boolean;
-  how: 'suggested' | 'resume' | 'link' | 'pick';
   expired: boolean;
   // Boxes and skips with a save in flight: what she asked for wins over
   // whatever a poll or another save reports until its own save answers.
@@ -83,8 +79,6 @@ export function initState(boot: Boot, dataEl: HTMLElement) {
     progress: boot.progress,
     summary: boot.summary,
     current: meta.find((m) => !m.el.hidden)?.id ?? null,
-    picked: false,
-    how: 'suggested',
     expired: false,
     pendingSteps: new Map(),
     pendingSkips: new Map(),

@@ -2,7 +2,7 @@
 // alongside, and the reference docked next to the sitting on a desk.
 import { upNext, fitSitting, queueRows, alsoOpen, nextQueued } from '../../../netlify/functions/lib/checklist/order.mjs';
 import { sittingLeft, minutesLabel } from '../../../netlify/functions/lib/checklist/estimate.mjs';
-import { fitLine } from '../../../netlify/functions/lib/checklist/plan.mjs';
+import { fitLine, placePhrase } from '../../../netlify/functions/lib/checklist/plan.mjs';
 import { wordStart } from '../../../netlify/functions/lib/checklist/filter.mjs';
 import { page, one, all, onRender, render, view, stateOf, stateById, returnFocus, type Meta } from './state';
 import { openSitting } from './sitting';
@@ -34,7 +34,7 @@ function runRow(m: Meta) {
   if (m.where) {
     const where = document.createElement('span');
     where.className = 'run-where';
-    where.textContent = m.where;
+    where.textContent = placePhrase(m.where) as string;
     btn.append(where);
   }
   li.append(btn);

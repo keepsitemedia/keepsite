@@ -45,7 +45,7 @@ const docked = [reference.length > 0 && 'reference', habits.length > 0 && 'habit
   {docked.length > 0 && (
     <section class="dock" data-dock aria-label={reference.length > 0 ? 'Reference' : 'Ongoing habits'}>
       <div class="dock-head">
-        <div class="dock-tabs" role="group" aria-label="Show">
+        <div class="dock-tabs" role="group" aria-label="What to show here">
           {reference.length > 0 && <button type="button" class="dock-tab" data-dock-tab="reference" aria-pressed="false">Reference</button>}
           {habits.length > 0 && <button type="button" class="dock-tab" data-dock-tab="habits" aria-pressed="false">Ongoing habits</button>}
         </div>

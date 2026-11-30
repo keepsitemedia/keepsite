@@ -36,11 +36,10 @@ export function start(boot: Boot, dataEl: HTMLElement) {
     remembered: recall<string>('last'),
     suggestedId: nextOf(p)?.id ?? null,
     stateOf: stateById(p),
-  }) as { id: string | null; reason: 'link' | 'resume' | 'suggested' };
+  }) as { id: string | null };
   // Not the server's choice: open it without taking focus from the page
   // top, so a screen reader starts where it always does.
-  if (start.id && start.id !== page.current) openSitting(start.id, { how: start.reason, focus: false });
-  else if (start.id) page.how = start.reason;
+  if (start.id && start.id !== page.current) openSitting(start.id, { focus: false });
 
   // A restored page (back button, or a browser that keeps form state) can
   // show boxes that no longer match what was saved.
