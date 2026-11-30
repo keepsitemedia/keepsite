@@ -4,15 +4,17 @@
 //
 // ctx.focus: 'typing' (a text field, select or editable), 'step' (a step's
 // box), 'control' (a button, link or summary), 'scroller' (a table or code
-// block that scrolls with the arrows), or 'none'.
+// block that scrolls with the arrows), or 'none' (the page, a heading).
+// ctx.shortcuts: false when she has turned the shortcuts off on this
+// device; then only Escape is the page's, and every other key is native.
 
 /** What the ? sheet lists, in the order it lists them. */
 export const KEYS = [
-  { keys: ['j', '↓'], label: 'Next step', action: 'step-next' },
-  { keys: ['k', '↑'], label: 'Previous step', action: 'step-prev' },
-  { keys: ['x', 'Space'], label: 'Tick or untick the step', action: 'tick' },
-  { keys: ['n'], label: 'Next sitting', action: 'sitting-next' },
-  { keys: ['p'], label: 'Previous sitting', action: 'sitting-prev' },
+  { keys: ['j'], label: 'Next step', action: 'step-next' },
+  { keys: ['k'], label: 'Previous step', action: 'step-prev' },
+  { keys: ['x'], label: 'Tick or untick the step', action: 'tick' },
+  { keys: ['n'], label: 'Next piece', action: 'sitting-next' },
+  { keys: ['p'], label: 'Previous piece', action: 'sitting-prev' },
   { keys: ['/'], label: 'Search', action: 'search' },
   { keys: ['b'], label: 'Browse all', action: 'browse' },
   { keys: ['r'], label: 'Reference', action: 'reference' },
@@ -35,23 +37,26 @@ export function keyAction(ev, ctx) {
     if (ctx.dock) return 'close-dock';
     return null;
   }
-  if (ctx.focus === 'typing' || ctx.sheet) return null;
+  if (ctx.shortcuts === false || ctx.focus === 'typing' || ctx.sheet) return null;
   if (ev.key === '?') return 'sheet';
   if (ev.key === '/') return 'search';
 
   let action = null;
   if (ev.key in ARROWS) {
-    // On a button the arrows mean nothing to it but scroll the page; in a
-    // table or code block they scroll that. Only from a step or from
-    // nowhere do they move between steps.
-    if (ctx.focus === 'none' || ctx.focus === 'step') action = ARROWS[ev.key];
+    // Anywhere but on a step's box the arrows scroll, as they always do:
+    // she may be reading a long paragraph. On a box they move between steps.
+    if (ctx.focus === 'step') action = ARROWS[ev.key];
   } else if (ev.key === ' ') {
-    // A focused box or button answers Space itself.
-    if (ctx.focus === 'none') action = 'tick';
+    // Space is never the page's: on a box it ticks that box natively, and
+    // anywhere else it pages down. A Space meant to scroll must never tick
+    // a step she has not looked at.
+    return null;
   } else if (ev.key.length === 1 && !ev.shiftKey) {
     // Caps lock sends a capital without shift; that is still the letter.
     action = LETTERS[ev.key.toLowerCase()] ?? null;
   }
   if (action && SITTING.has(action) && (ctx.browse || !ctx.sitting)) return null;
+  // Browse hides the column the reference docks into.
+  if (action === 'reference' && ctx.browse) return null;
   return action;
 }

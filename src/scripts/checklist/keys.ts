@@ -5,6 +5,7 @@ import { page, one } from './state';
 import { moveStep, tickCurrent, goSitting, helpOpen, closeHelp } from './sitting';
 import { openBrowse, closeBrowse, focusSearch } from './browse';
 import { openDock, closeDock, dockIsOpen } from './beside';
+import { recallDevice, rememberDevice } from './memory';
 
 type Focus = 'typing' | 'step' | 'control' | 'scroller' | 'none';
 
@@ -23,6 +24,9 @@ function focusKind(el: Element | null): Focus {
 }
 
 let sheet: HTMLDialogElement;
+// On unless she turned them off on this device (WCAG 2.1.4: a speech-input
+// user's dictated words must not fire single-letter shortcuts).
+let shortcuts = true;
 
 function openSheet() {
   if (!sheet.open) sheet.showModal();
@@ -30,6 +34,15 @@ function openSheet() {
 
 export function initKeys() {
   sheet = one<HTMLDialogElement>('[data-sheet]')!;
+  shortcuts = recallDevice<boolean>('shortcuts') !== false;
+  const toggle = one<HTMLInputElement>('[data-shortcuts]', sheet);
+  if (toggle) {
+    toggle.checked = shortcuts;
+    toggle.addEventListener('change', () => {
+      shortcuts = toggle.checked;
+      rememberDevice('shortcuts', shortcuts);
+    });
+  }
   // A click on the backdrop closes the sheet, as Escape does.
   sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
 
@@ -42,6 +55,7 @@ export function initKeys() {
     if (e.defaultPrevented) return;
     const action = keyAction(e, {
       focus: focusKind(document.activeElement),
+      shortcuts,
       sheet: sheet.open,
       help: helpOpen(),
       browse: page.browseOpen,

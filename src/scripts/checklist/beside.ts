@@ -2,7 +2,7 @@
 // alongside, and the reference docked next to the sitting on a desk.
 import { upNext, fitSitting } from '../../../netlify/functions/lib/checklist/order.mjs';
 import { sittingLeft } from '../../../netlify/functions/lib/checklist/estimate.mjs';
-import { page, one, all, onRender, view, stateOf, stateById, type Meta } from './state';
+import { page, one, all, onRender, view, stateOf, stateById, returnFocus, type Meta } from './state';
 import { openSitting } from './sitting';
 import { recall, remember } from './memory';
 
@@ -138,7 +138,7 @@ export function closeDock() {
   docked = null;
   delete page.root.dataset.dock;
   delete page.root.dataset.dockSize;
-  if (dockOpener?.isConnected && dockOpener.getClientRects().length) dockOpener.focus();
+  returnFocus(dockOpener);
   dockOpener = null;
 }
 

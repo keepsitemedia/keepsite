@@ -1023,7 +1023,19 @@ kbd {
   text-align: center;
   color: var(--ink);
 }
-.sheet-note { color: var(--ink-note); font-size: var(--step--1); }
+.sheet-note { margin: 0 0 var(--space-2); color: var(--ink-note); font-size: var(--step--1); }
+.sheet-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 44px;
+  margin: 0;
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--rule);
+  font-weight: 700;
+  cursor: pointer;
+}
+.sheet-toggle input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--ink); cursor: pointer; }
 
 /* Anything that can be pressed can also be out of play. */
 :is(.stop-btn, .tool, .go, .run-row, .fit-btn, .facet-opt, .dock-tab, .step-help, .segmented button, .result-open):disabled {

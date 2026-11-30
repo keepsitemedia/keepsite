@@ -2,7 +2,7 @@
 // Rows are rendered once on the server; filtering only toggles hidden.
 import { matchSitting, sortSittings, facetCounts } from '../../../netlify/functions/lib/checklist/filter.mjs';
 import { snippet } from '../../../netlify/functions/lib/checklist/snippet.mjs';
-import { page, one, all, render, onRender, view, stateOf, type Item, type State } from './state';
+import { page, one, all, render, onRender, view, stateOf, returnFocus, type Item, type State } from './state';
 import { recall, remember } from './memory';
 import { openSitting } from './sitting';
 
@@ -191,8 +191,7 @@ function hideBrowse() {
 
 export function closeBrowse() {
   hideBrowse();
-  if (opener?.isConnected && opener.getClientRects().length) opener.focus();
-  else if (page.current) one<HTMLElement>('h3', page.byId.get(page.current)!.el)?.focus();
+  returnFocus(opener);
 }
 
 function backToResults(btn: HTMLElement) {

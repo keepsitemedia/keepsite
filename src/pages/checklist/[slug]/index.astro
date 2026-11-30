@@ -125,7 +125,9 @@ const view: any = r.kind === 'open' ? dashboardView(r) : null;
               <div class="key-row"><dt>{k.keys.map((key, i) => <>{i > 0 && ' or '}<kbd>{key}</kbd></>)}</dt><dd>{k.label}</dd></div>
             ))}
           </dl>
-          <p class="sheet-note">They rest while you type in a box.</p>
+          <p class="sheet-note">With a step's box focused, ↓ and ↑ move between steps and Space ticks it. Anywhere else they scroll the page. The letters rest while you type in a box.</p>
+          <label class="sheet-toggle"><input type="checkbox" data-shortcuts checked /> Use keyboard shortcuts</label>
+          <p class="sheet-note">Off, only Esc and the browser's own keys work. This device remembers it.</p>
           <form method="dialog"><button class="quiet-btn" data-sheet-close>Close</button></form>
         </dialog>
 

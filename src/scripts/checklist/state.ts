@@ -124,3 +124,15 @@ export const onRender = (fn: () => void) => { parts.push(fn); };
 export function render() {
   for (const fn of parts) fn();
 }
+
+/**
+ * Puts focus back where something was opened from; when that was the page
+ * itself (a key pressed from nowhere) or is gone, on the open sitting's
+ * heading, so the next Tab starts from the work and not the page top.
+ */
+export function returnFocus(to: HTMLElement | null) {
+  const usable = to && to !== document.body && to !== document.documentElement && to.isConnected && to.getClientRects().length > 0;
+  if (usable) { to.focus({ preventScroll: true }); return; }
+  const m = page.current ? page.byId.get(page.current) : null;
+  if (m) one<HTMLElement>('h3', m.el)?.focus({ preventScroll: true });
+}
