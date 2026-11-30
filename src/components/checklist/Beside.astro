@@ -32,8 +32,8 @@ const docked = [reference.length > 0 && 'reference', habits.length > 0 && 'habit
     </section>
 
     <details class="queue" data-others>
-      <summary>Not this task today? <span class="summary-note">See what comes after it</span></summary>
-      <h2 class="cue queue-head" id="h-queue" data-queue-head>After this, in order</h2>
+      <summary><span data-queue-summary>Not this task today?</span> <span class="summary-note" data-queue-note>See what comes after it</span></summary>
+      <h2 class="cue queue-head" id="h-queue" data-queue-head>After this task, in order</h2>
       <p class="queue-back" data-fit-clear-row hidden><button type="button" class="link-btn" data-fit-clear>Show the plan order again</button></p>
       <ol class="run" data-queue aria-labelledby="h-queue"></ol>
       <p class="queue-more">

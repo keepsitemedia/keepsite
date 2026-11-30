@@ -61,6 +61,13 @@ const FIT_ROWS = 5;
 let fitAnswer: HTMLElement;
 // The time she picked, for this visit only: a reload starts from the plan order.
 let picked: number | null = null;
+// Said once when ticks leave nothing in the picked time, until she picks again.
+let dropped = '';
+const PLAN_ORDER = 'After this task, in order';
+
+function say(text: string) {
+  one('[data-fit-said]')!.textContent = text;
+}
 
 function drawBeside() {
   const p = view();
@@ -69,7 +76,11 @@ function drawBeside() {
 
   // How many tasks fit each time, from minutes left, after every tick.
   const counts = fitCounts(page.order, states, leftOf, MINUTES) as Map<number, number>;
-  if (picked !== null && !counts.get(picked)) picked = null;
+  if (picked !== null && !counts.get(picked)) {
+    dropped = `Nothing left fits ${minutesLabel(picked)}. Showing the plan order again.`;
+    picked = null;
+    say(dropped);
+  }
   for (const b of all<HTMLButtonElement>('[data-fit]')) {
     const n = counts.get(Number(b.dataset.fit)) ?? 0;
     one('[data-fit-count]', b)!.textContent = fitCountLabel(n) as string;
@@ -87,17 +98,23 @@ function drawBeside() {
     : fits.slice(0, FIT_ROWS);
   fill(one<HTMLElement>('[data-queue]')!, queue);
   one<HTMLElement>('[data-others]')!.hidden = queue.length === 0;
-  one('[data-queue-head]')!.textContent = picked === null ? 'After this, in order' : fitHeading(picked) as string;
+  const head = picked === null ? PLAN_ORDER : fitHeading(picked) as string;
+  one('[data-queue-head]')!.textContent = head;
+  // On a phone the fold's own words follow the list it opens.
+  one('[data-queue-summary]')!.textContent = picked === null ? 'Not this task today?' : head;
+  one<HTMLElement>('[data-queue-note]')!.hidden = picked !== null;
   one<HTMLElement>('[data-fit-clear-row]')!.hidden = picked === null;
   const allBtn = one<HTMLElement>('[data-fit-all]')!;
   allBtn.hidden = fits.length <= FIT_ROWS;
   allBtn.textContent = `Show all ${fits.length}`;
   one<HTMLElement>('[data-plan-link]')!.hidden = !allBtn.hidden;
 
-  // What the time buys if she keeps to the order.
-  const start = nextOf(p)?.id ?? null;
+  // What the time buys if she keeps to the order, from the task on screen
+  // when it is open, else from the one we suggest.
+  const shown = page.current && states(page.current) === 'open' ? page.current : null;
+  const start = shown ?? nextOf(p)?.id ?? null;
   const run = picked === null ? [] : inOrderRun(page.order, start, states, leftOf, picked) as string[];
-  fitAnswer.textContent = picked === null ? '' : runLine(picked, run.map((id) => page.byId.get(id)!.title)) as string;
+  fitAnswer.textContent = picked === null ? dropped : runLine(picked, run.map((id) => page.byId.get(id)!.title)) as string;
 
   // Any-time work she might forget while the main line has her attention.
   const isAlongside = (id: string) => page.byId.get(id)?.sk.alongside === true;
@@ -121,19 +138,21 @@ function drawBeside() {
 function chooseMinutes(btn: HTMLButtonElement) {
   const have = Number(btn.dataset.fit);
   picked = picked === have ? null : have;
+  dropped = '';
   // On a phone the list is folded under the task; a pick opens it.
   if (picked !== null) one<HTMLDetailsElement>('[data-others]')!.open = true;
   render();
   const n = picked === null ? 0 : (fitList(page.order, stateById(view()), (id: string) => left(page.byId.get(id)!), picked) as string[]).length;
-  one('[data-fit-said]')!.textContent = picked === null
+  say(picked === null
     ? 'Showing the tasks after this one, in order.'
-    : `${n} ${n === 1 ? 'task fits' : 'tasks fit'} in ${minutesLabel(picked)}. The first ${Math.min(n, FIT_ROWS)} are listed after the time buttons.`;
+    : `${n} ${n === 1 ? 'task fits' : 'tasks fit'} in ${minutesLabel(picked)}. The first ${Math.min(n, FIT_ROWS)} are listed after the time buttons.`);
 }
 
 function clearMinutes() {
   picked = null;
+  dropped = '';
   render();
-  one('[data-fit-said]')!.textContent = 'Showing the tasks after this one, in order.';
+  say('Showing the tasks after this one, in order.');
 }
 
 // The dock ---------------------------------------------------------------
