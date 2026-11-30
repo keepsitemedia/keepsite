@@ -103,6 +103,7 @@ function drawBeside() {
   // On a phone the fold's own words follow the list it opens.
   one('[data-queue-summary]')!.textContent = picked === null ? 'Not this task today?' : head;
   one<HTMLElement>('[data-queue-note]')!.hidden = picked !== null;
+  one<HTMLElement>('[data-others]')!.toggleAttribute('data-picked', picked !== null);
   one<HTMLElement>('[data-fit-clear-row]')!.hidden = picked === null;
   const allBtn = one<HTMLElement>('[data-fit-all]')!;
   allBtn.hidden = fits.length <= FIT_ROWS;
