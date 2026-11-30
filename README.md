@@ -202,6 +202,57 @@ store is ever unreachable.
 refuses to run without them; `intro.json` feeds `client-design-proposals` at
 stage one. The filename matters — the skill looks for exactly those names.
 
+## Client checklists
+
+Each client gets a private checklist page at `/checklist/{slug}/`: stages of work split into timed sittings, each with steps the client ticks off. The content and the tick progress are JSON documents in Netlify Blobs, and `scripts/checklist.mjs` is the one tool for managing them.
+
+Client content must never be committed to this repository, which is public. Keep each client's file in their own folder beside this repo and upload it with `push`.
+
+### Content shape
+
+`netlify/functions/lib/checklist/fixtures/sample.json` is the reference: a client with stages, sittings, steps, shared links, reference notes and habits. `push` validates the file and lists every problem before it uploads anything. A sitting has an `id`, `title`, `minutes` and `steps`, plus these optional fields:
+
+| Field | What it does |
+|---|---|
+| `alongside` | Takes the sitting out of the main line: it is listed separately and never offered as the next sitting. |
+| `skippable` | Lets the client mark the whole sitting as not applicable. |
+| `skipLabel` | The wording of that skip control. |
+| `waitsOn` | A list of sitting ids that must finish first. Needs a `waitsNote`. |
+| `waitsNote` | The note shown while the sitting waits. |
+| `where` | Where the work happens, such as "Google profile". |
+| `kind` | The type of work, such as "Photos and alt text". |
+| `haveReady` | A list of things to have to hand before starting. |
+| `context` | A paragraph of background shown above the steps. |
+
+### Commands
+
+```bash
+# Print the client's link and 4-digit PIN. Needs only the secret.
+KEEPSITE_TOKEN_SECRET=... node scripts/checklist.mjs link sample-bakery
+
+# Validate a content file without uploading. Needs no credentials.
+node scripts/checklist.mjs push --check ../sample-bakery/checklist.json
+
+# Upload it. The file's own slug is used; --slug asserts it matches.
+NETLIFY_SITE_ID=... NETLIFY_AUTH_TOKEN=... node scripts/checklist.mjs push ../sample-bakery/checklist.json
+
+# Read progress: JSON on stdout, a one-line summary on stderr.
+NETLIFY_SITE_ID=... NETLIFY_AUTH_TOKEN=... node scripts/checklist.mjs pull sample-bakery
+
+# Clear progress and the PIN lock. Without --yes it only says what it would clear.
+NETLIFY_SITE_ID=... NETLIFY_AUTH_TOKEN=... node scripts/checklist.mjs reset sample-bakery --yes
+```
+
+`push`, `pull` and `reset` take `--preview` to use the preview store instead. Deploy previews and local `astro dev` read that separate store, so ticks made while reviewing never reach a client's real progress. The site ID and token are the same ones `pull-intake.mjs` uses.
+
+### The lock
+
+The page needs the link and a 4-digit PIN. Both derive from `KEEPSITE_TOKEN_SECRET` and the slug, so nothing is stored per client, and rotating the secret changes every link and PIN at once. A correct PIN is remembered for 90 days on that device. Five wrong tries lock PIN entry until the end of a 15-minute window. Devices that already remember the PIN keep working while it is locked. `reset` clears the lock.
+
+### Local development
+
+Set `CHECKLIST_STORE_DIR=.checklist-data` (already git-ignored) so `astro dev` keeps content and progress in files instead of Blobs.
+
 ## The office (/office)
 
 A private back office for running clients: pipeline stages, tasks, a

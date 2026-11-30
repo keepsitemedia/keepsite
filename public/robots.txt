@@ -7,5 +7,6 @@ Disallow: /questionnaire/
 Disallow: /office/
 Disallow: /pay/
 Disallow: /sign/
+Disallow: /checklist/
 
 Sitemap: https://www.keepsitemedia.com/sitemap-index.xml

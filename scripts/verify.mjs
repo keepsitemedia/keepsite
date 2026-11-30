@@ -71,7 +71,7 @@ check('renamed routes are gone', () => {
 });
 check('noindex pages are out of the sitemap', () => {
   const s = read('sitemap-0.xml');
-  if (s.includes('/start/thanks') || s.includes('/404') || s.includes('/questionnaire/') || s.includes('/sign/'))
+  if (s.includes('/start/thanks') || s.includes('/404') || s.includes('/questionnaire/') || s.includes('/sign/') || s.includes('/checklist/'))
     throw new Error('noindex page in sitemap');
 });
 check('private routes are disallowed and unlisted', () => {
