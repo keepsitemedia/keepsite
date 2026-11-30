@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { admit, submitPin, submitPinRequest, parseStep, lockTime } from './gate.mjs';
+import { admit, admitRequest, submitPin, parseStep, lockTime } from './gate.mjs';
 import { checklistStore } from './store.mjs';
 import { linkToken, pinFor, sealCookie, cookieName, COOKIE_DAYS } from './access.mjs';
 import { memoryBackend } from '../office/backends.mjs';
@@ -141,18 +141,14 @@ test('right pin returns a cookie that admits', async () => {
   assert.deepEqual(await submitPin({ slug, token, pin: wrongPin, secret, nowMs: 0 }, s), { kind: 'wrong', left: 4 });
 });
 
-test('submitPinRequest reads the secret and clock from the server', async () => {
+test('admitRequest takes the secret and clock from deps and the cookie from the request', async () => {
   const s = await seeded();
-  const prev = process.env.KEEPSITE_TOKEN_SECRET;
-  process.env.KEEPSITE_TOKEN_SECRET = secret;
-  try {
-    const r = await submitPinRequest({ slug, token, pin: pinFor(secret, slug) }, s);
-    assert.equal(r.kind, 'ok');
-    delete process.env.KEEPSITE_TOKEN_SECRET;
-    assert.deepEqual(await submitPinRequest({ slug, token, pin: pinFor(secret, slug) }, s), { kind: 'missing' });
-  } finally {
-    if (prev === undefined) delete process.env.KEEPSITE_TOKEN_SECRET; else process.env.KEEPSITE_TOKEN_SECRET = prev;
-  }
+  const cookie = `${cookieName(slug)}=${sealCookie(secret, slug, 0)}`;
+  const req = new Request('https://x.test/', { headers: { cookie } });
+  assert.equal((await admitRequest(req, slug, token, { store: s, secret, now: () => 1000 })).kind, 'open');
+  const expired = COOKIE_DAYS * 86400000 + 1;
+  assert.equal((await admitRequest(req, slug, token, { store: s, secret, now: () => expired })).kind, 'pin');
+  assert.equal((await admitRequest(req, slug, token, { store: s, secret: undefined, now: () => 1000 })).kind, 'missing');
 });
 
 test('parseStep accepts a step tick or a sitting skip, nothing else', () => {

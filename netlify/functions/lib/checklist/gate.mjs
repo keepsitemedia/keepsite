@@ -71,19 +71,16 @@ const DENVER = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', ho
 // Newer ICU puts a narrow no-break space before AM/PM.
 export const lockTime = (ms) => DENVER.format(ms).replace(/\u202f/g, ' ');
 
-// Request plumbing shared by the page and the API routes.
-export function admitRequest(request, slug, token, store) {
+// Request plumbing shared by the page and the API routes. deps carries the
+// store, the secret and the clock (see requestDeps in routes.mjs).
+export function admitRequest(request, slug, token, deps) {
   return admit({
     slug,
     token,
     cookieHeader: request.headers.get('cookie') ?? '',
-    secret: process.env.KEEPSITE_TOKEN_SECRET,
-    nowMs: Date.now(),
-  }, store);
-}
-
-export function submitPinRequest({ slug, token, pin }, store) {
-  return submitPin({ slug, token, pin, secret: process.env.KEEPSITE_TOKEN_SECRET, nowMs: Date.now() }, store);
+    secret: deps.secret,
+    nowMs: deps.now(),
+  }, deps.store);
 }
 
 // One body for every kind of bad link, so a 404 never says which check failed.

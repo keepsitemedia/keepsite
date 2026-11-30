@@ -243,7 +243,21 @@ NETLIFY_SITE_ID=... NETLIFY_AUTH_TOKEN=... node scripts/checklist.mjs pull sampl
 NETLIFY_SITE_ID=... NETLIFY_AUTH_TOKEN=... node scripts/checklist.mjs reset sample-bakery --yes
 ```
 
-`push`, `pull` and `reset` take `--preview` to use the preview store instead. Deploy previews and local `astro dev` read that separate store, so ticks made while reviewing never reach a client's real progress. The site ID and token are the same ones `pull-intake.mjs` uses.
+`push`, `pull` and `reset` take `--preview` to use the preview store instead. The site ID and token are the same ones `pull-intake.mjs` uses.
+
+### Which store the site uses
+
+The site picks the Blobs store from the deploy context Netlify attaches to each request: `production` reads and writes `checklists`; `deploy-preview`, `branch-deploy` and `dev` use `checklists-preview`. Ticks made while reviewing a preview never reach a client's real progress. A request whose context is anything else, or missing, gets a 503 ("The checklist is unavailable right now") instead of a guessed store. `CHECKLIST_STORE_DIR` overrides all of this for local work.
+
+### Prove the stores are separate
+
+Once, after the first deploy that carries the checklist, with the sample content pushed to both stores (`push` and `push --preview`):
+
+1. Open the sample link on a deploy preview (`link sample-bakery --host https://deploy-preview-N--SITE.netlify.app`), enter the PIN and tick one step.
+2. `pull sample-bakery --preview` shows that step; `pull sample-bakery` does not.
+3. Open the production link, tick a different step.
+4. `pull sample-bakery` shows the production step only; `pull sample-bakery --preview` still shows only the preview one.
+5. `reset sample-bakery --yes` and `reset sample-bakery --preview --yes`.
 
 ### The lock
 

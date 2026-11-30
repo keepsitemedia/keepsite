@@ -10,10 +10,19 @@ const WINDOW_MS = 15 * 60000;
 // minutes, not fifteen from the fifth try.
 export const windowEnd = (nowMs) => (Math.floor(nowMs / WINDOW_MS) + 1) * WINDOW_MS;
 
-export const storeName = (context) => (context === 'production' ? 'checklists' : 'checklists-preview');
+// Netlify gives functions no CONTEXT variable at runtime, so the deploy
+// context comes from the request. An unnamed context throws rather than
+// guess: guessing preview would put real progress where a preview reset
+// wipes it, and guessing production would let a preview write it.
+const PREVIEW = new Set(['deploy-preview', 'branch-deploy', 'dev']);
+export function storeName(context) {
+  if (context === 'production') return 'checklists';
+  if (PREVIEW.has(context)) return 'checklists-preview';
+  throw new Error(`unknown deploy context: ${context}`);
+}
 
 const assertId = (what) => (v) => {
-  if (!ID.test(String(v))) throw new Error(`bad ${what}: ${v}`);
+  if (typeof v !== 'string' || !ID.test(v)) throw new Error(`bad ${what}: ${v}`);
   return v;
 };
 const assertSlug = assertId('slug');
@@ -27,11 +36,14 @@ async function readJSONOrNull(backend, key) {
 }
 const writeJSON = (backend, key, doc) => backend.setText(key, JSON.stringify(doc, null, 2));
 
-export function checklistStore(backend) {
-  // Chosen per call, not at import, so tests can import without Blobs.
-  const b = backend ?? (process.env.CHECKLIST_STORE_DIR
-    ? fileBackend(process.env.CHECKLIST_STORE_DIR)
-    : blobsBackend(storeName(process.env.CONTEXT)));
+// The store a request uses. CHECKLIST_STORE_DIR wins so plain astro dev and
+// tests work without Blobs; it is read per call, not at import.
+export function openChecklistStore(context) {
+  const dir = process.env.CHECKLIST_STORE_DIR;
+  return checklistStore(dir ? fileBackend(dir) : blobsBackend(storeName(context)));
+}
+
+export function checklistStore(b) {
   const contentKey = (slug) => `content/${assertSlug(slug)}.json`;
   const progressKey = (slug) => `progress/${assertSlug(slug)}.json`;
   // Each PIN attempt claims one of five slots in a fixed fifteen-minute

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checklistStore, storeName } from './store.mjs';
+import { checklistStore, openChecklistStore, storeName } from './store.mjs';
 import { memoryBackend } from '../office/backends.mjs';
 
 test('two devices ticking different steps both survive', async () => {
@@ -62,6 +62,15 @@ test('bad step or sitting id throws', async () => {
   await assert.rejects(s.setStep('acme', 'A b', true, 't'), /bad/);
   await assert.rejects(s.setSkipped('acme', '../x', true, 't'), /bad/);
 });
+test('an id or slug that is not a string throws, even if it stringifies to a valid one', async () => {
+  const b = memoryBackend(); const s = checklistStore(b);
+  const sneaky = { toString: () => 'acme' };
+  await assert.rejects(s.getContent(sneaky), /bad slug/);
+  await assert.rejects(s.getContent(['acme']), /bad slug/);
+  await assert.rejects(s.setStep('acme', ['a'], true, 't'), /bad step id/);
+  await assert.rejects(s.setSkipped('acme', 7, true, 't'), /bad sitting id/);
+  assert.deepEqual(await b.list(''), []);
+});
 const W = 15 * 60000;
 test('five claims succeed, the sixth is refused until the window ends', async () => {
   const s = checklistStore(memoryBackend());
@@ -112,14 +121,29 @@ test('a right pin clears every window for that slug only', async () => {
 });
 test('storeName keeps previews out of production', () => {
   assert.equal(storeName('production'), 'checklists');
-  for (const c of ['deploy-preview', 'branch-deploy', 'dev', undefined]) assert.equal(storeName(c), 'checklists-preview');
+  for (const c of ['deploy-preview', 'branch-deploy', 'dev']) assert.equal(storeName(c), 'checklists-preview', c);
 });
-test('default backend is chosen when called, not at import', async () => {
+test('storeName throws on a context it does not know', () => {
+  for (const c of [undefined, null, '', 'Production', 'preview', 'staging'])
+    assert.throws(() => storeName(c), /unknown deploy context/, String(c));
+});
+test('openChecklistStore throws without a context or a store dir', () => {
+  const prev = process.env.CHECKLIST_STORE_DIR;
+  delete process.env.CHECKLIST_STORE_DIR;
+  try {
+    assert.throws(() => openChecklistStore(undefined), /unknown deploy context: undefined/);
+    assert.ok(openChecklistStore('production'));
+  } finally {
+    if (prev !== undefined) process.env.CHECKLIST_STORE_DIR = prev;
+  }
+});
+test('CHECKLIST_STORE_DIR wins over the context, and is read when called', async () => {
   const dir = await (await import('node:fs/promises')).mkdtemp((await import('node:os')).tmpdir() + '/cl-');
   const prev = process.env.CHECKLIST_STORE_DIR;
   process.env.CHECKLIST_STORE_DIR = dir;
   try {
-    const s = checklistStore();
+    // An unknown context would throw if the dir were not checked first.
+    const s = openChecklistStore(undefined);
     await s.putContent('acme', { ok: true });
     const fs = await import('node:fs/promises');
     assert.match(await fs.readFile(`${dir}/content/acme.json`, 'utf8'), /ok/);

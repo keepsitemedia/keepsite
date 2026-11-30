@@ -1,6 +1,7 @@
 import { defineMiddleware } from 'astro:middleware';
 import { requireAdmin } from '../netlify/functions/lib/office/session.mjs';
 import { isOffice, isPublic, isSign, isChecklist, decide, applyHeaders } from '../netlify/functions/lib/office/guard.mjs';
+import { unavailableOnError } from '../netlify/functions/lib/checklist/routes.mjs';
 
 // decide() can also return 'skip' and 'public', but the isOffice/isPublic
 // checks below already rule those out before decide() is ever called; this
@@ -19,7 +20,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // The signing and checklist pages are public but must carry the same
   // headers the office does: netlify.toml headers never reach a rendered route.
   if (isSign(pathname)) return applyHeaders(await next());
-  if (isChecklist(pathname)) return applyHeaders(await next());
+  if (isChecklist(pathname)) return applyHeaders(await unavailableOnError(next));
   if (!isOffice(pathname)) return next();
   if (isPublic(pathname)) return applyHeaders(await next());
 

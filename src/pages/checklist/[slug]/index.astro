@@ -6,7 +6,7 @@ import '@fontsource/arimo/latin-700.css';
 import '@fontsource/montserrat/latin-700.css';
 import '../../../styles/checklist.css';
 import site from '../../../data/site.json';
-import { checklistStore } from '../../../../netlify/functions/lib/checklist/store.mjs';
+import { requestDeps } from '../../../../netlify/functions/lib/checklist/routes.mjs';
 import { admitRequest, notFound, lockTime } from '../../../../netlify/functions/lib/checklist/gate.mjs';
 import { summary, nextSitting, alongside, sittingState } from '../../../../netlify/functions/lib/checklist/content.mjs';
 import Sitting from '../../../components/checklist/Sitting.astro';
@@ -21,7 +21,8 @@ type Admit =
 
 const slug = Astro.params.slug ?? '';
 const t = Astro.url.searchParams.get('t') ?? '';
-const r = (await admitRequest(Astro.request, slug, t, checklistStore())) as Admit;
+const deps = requestDeps(Astro.locals);
+const r = (await admitRequest(Astro.request, slug, t, deps)) as Admit;
 if (r.kind === 'missing') return notFound();
 
 // The lock comes from the store, not the URL; e=locked only says a submit
@@ -35,7 +36,7 @@ const list = (v: unknown): any[] => (Array.isArray(v) ? v : []);
 let view: any = null;
 if (r.kind === 'open') {
   const content = r.content;
-  const progress = await checklistStore().getProgress(slug);
+  const progress = await deps.store.getProgress(slug);
   const sum = summary(content, progress);
   const stages = list(content.stages);
   const all = stages.flatMap((st) => list(st.sittings).map((s) => ({ s, stage: st })));
