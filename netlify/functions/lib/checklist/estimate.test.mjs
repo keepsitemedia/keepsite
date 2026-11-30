@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sittingLeft, stageLeft, overallLeft, leftLabel, todayCount, totalLabel, stageLine } from './estimate.mjs';
+import { sittingLeft, stageLeft, overallLeft, leftLabel, todayCount, totalLabel, stageLine, headLine } from './estimate.mjs';
 
 const sk = (id, minutes, steps, extra = {}) => ({
   id, minutes, alongside: false, skippable: false, waitsOn: [],
@@ -106,4 +106,12 @@ test('the stage line leads with the stage, its count and its time', () => {
   assert.equal(stageLine('Tracking', 2, 6, 25), 'Tracking: 2 of 6 done, 25 min');
   assert.equal(stageLine('Tracking', 6, 6, 0), 'Tracking: all 6 done');
   assert.equal(stageLine('Waiting', 0, 3, 0), 'Waiting: 0 of 3 done');
+});
+
+test('the head names the stage she is in, or says why there is none', () => {
+  const here = { title: 'Tracking', done: 2, total: 6, minutes: 25 };
+  assert.equal(headLine(here, false), 'Tracking: 2 of 6 done, 25 min');
+  assert.equal(headLine(here, true), 'Tracking: 2 of 6 done, 25 min', 'a waiting piece elsewhere does not change it');
+  assert.equal(headLine(null, false), 'Everything is done');
+  assert.equal(headLine(null, true), 'Nothing is open just now');
 });

@@ -54,6 +54,7 @@ const view: any = r.kind === 'open' ? dashboardView(r) : null;
           sharedLinks={view.sharedLinks}
           hasReference={list(view.content.reference).length > 0}
           hasHabits={list(view.content.habits).length > 0}
+          waiting={Object.values(view.states).includes('waiting')}
         />
 
         <div class="work">

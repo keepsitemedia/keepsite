@@ -5,7 +5,7 @@
 // stands beside the sitting as a rail; narrower it lies across the top as
 // a strip, with the tools folded behind More. The page script keeps the
 // counts and marks current.
-import { stageLeft, overallLeft, totalLabel, stageLine } from '../../../netlify/functions/lib/checklist/estimate.mjs';
+import { stageLeft, overallLeft, totalLabel, headLine } from '../../../netlify/functions/lib/checklist/estimate.mjs';
 
 interface Props {
   name: string;
@@ -17,8 +17,9 @@ interface Props {
   sharedLinks: { url: string; label?: string }[];
   hasReference: boolean;
   hasHabits: boolean;
+  waiting: boolean;
 }
-const { name, sum, skeleton, stages, progress, currentStage, sharedLinks, hasReference, hasHabits } = Astro.props;
+const { name, sum, skeleton, stages, progress, currentStage, sharedLinks, hasReference, hasHabits, waiting } = Astro.props;
 
 const stateOf = (i: number) => {
   const row = sum.stages[i];
@@ -27,8 +28,12 @@ const stateOf = (i: number) => {
   return row.doneSittings > 0 ? 'begun' : 'ahead';
 };
 const at = stages.findIndex((st) => st.id === currentStage);
-const line = at === -1 ? 'Everything is done'
-  : stageLine(stages[at].title, sum.stages[at].doneSittings, sum.stages[at].totalSittings, stageLeft(skeleton.stages[at], progress));
+const line = headLine(at === -1 ? null : {
+  title: stages[at].title,
+  done: sum.stages[at].doneSittings,
+  total: sum.stages[at].totalSittings,
+  minutes: stageLeft(skeleton.stages[at], progress),
+}, waiting);
 ---
 <header class="road" data-road>
   <h1 class="road-name">{name} checklist</h1>

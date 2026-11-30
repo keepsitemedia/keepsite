@@ -1,7 +1,7 @@
 // The road's words and marks: the stage line at its head, today's tally,
 // each stop's state and count, and the whole list behind its fold. Also
 // the two folds themselves (Whole list, and More where the tools fold).
-import { stageLeft, overallLeft, todayCount, totalLabel, stageLine } from '../../../netlify/functions/lib/checklist/estimate.mjs';
+import { stageLeft, overallLeft, todayCount, totalLabel, headLine } from '../../../netlify/functions/lib/checklist/estimate.mjs';
 import { page, one, onRender, view, nextOf, stateOf } from './state';
 import { recallDevice, rememberDevice } from './memory';
 
@@ -22,7 +22,7 @@ function drawRoad() {
   todayEl.textContent = `Today: ${today} ${today === 1 ? 'step' : 'steps'}`;
 
   const here = page.current ? page.byId.get(page.current)?.sk.stage ?? null : null;
-  let line = 'Everything is done';
+  let stage: { title: string; done: number; total: number; minutes: number } | null = null;
   for (const [i, st] of page.skeleton.stages.entries()) {
     const li = one<HTMLElement>(`[data-stop="${CSS.escape(st.id)}"]`);
     const row = summary.stages.find((r) => r.id === st.id) ?? summary.stages[i];
@@ -35,13 +35,13 @@ function drawRoad() {
     if (st.id === here) {
       btn.setAttribute('aria-current', 'step');
       const title = one('.stop-title', li)!.lastChild?.textContent ?? '';
-      line = stageLine(title, row.doneSittings, row.totalSittings, stageLeft(st, p));
+      stage = { title, done: row.doneSittings, total: row.totalSittings, minutes: stageLeft(st, p) as number };
     } else btn.removeAttribute('aria-current');
   }
   // With nothing left open (a link may still show a finished piece), the
   // head says so rather than naming that piece's stage.
   const waiting = page.meta.some((m) => stateOf(m, p) === 'waiting');
-  one('[data-stage-line]')!.textContent = nextOf(p) ? line : waiting ? 'Nothing is open just now' : 'Everything is done';
+  one('[data-stage-line]')!.textContent = headLine(nextOf(p) ? stage : null, waiting) as string;
 }
 
 // A button that shows or hides the panel it controls.

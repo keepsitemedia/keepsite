@@ -68,3 +68,13 @@ export function stageLine(title, done, total, minutes) {
   const time = left === 'Done' ? '' : `, ${left.replace(/ left$/, '')}`;
   return `${title}: ${done} of ${total} done${time}`;
 }
+
+/**
+ * The head of the road for the server and the page alike. `here` is the
+ * stage she is in ({ title, done, total, minutes }), or null with nothing
+ * open; then a piece waiting on another is why, or everything is done.
+ */
+export function headLine(here, waiting) {
+  if (here) return stageLine(here.title, here.done, here.total, here.minutes);
+  return waiting ? 'Nothing is open just now' : 'Everything is done';
+}
