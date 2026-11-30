@@ -26,3 +26,8 @@ const md = new Marked({
 
 export const block = (src) => (src ? md.parse(String(src), { async: false }) : '');
 export const inline = (src) => (src ? md.parseInline(String(src), { async: false }) : '');
+
+// Rendered text with the tags dropped, for an attribute that names a step.
+const DECODE = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
+export const plain = (src) =>
+  inline(src).replace(/<[^>]*>/g, '').replace(/&(?:amp|lt|gt|quot|#39);/g, (e) => DECODE[e]).trim();

@@ -12,6 +12,7 @@ import { summary, nextSitting, alongside, sittingState } from '../../../../netli
 import Sitting from '../../../components/checklist/Sitting.astro';
 import StageRow from '../../../components/checklist/StageRow.astro';
 import Reference from '../../../components/checklist/Reference.astro';
+import Browse from '../../../components/checklist/Browse.astro';
 
 type Admit =
   | { kind: 'missing' }
@@ -46,8 +47,14 @@ if (r.kind === 'open') {
   const byId = new Map(all.map((x) => [x.s.id, x.s]));
   const others = all.filter(({ s }) => states[s.id] === 'open' && s.id !== current);
   const sharedLinks = list(content.sharedLinks).filter((l) => typeof l?.url === 'string' && l.url.startsWith('https://'));
+  // What search looks through, built here so the browser never needs the
+  // step HTML twice. Markdown syntax stays; it rarely gets in a word's way.
+  const texts = Object.fromEntries(all.map(({ s }) => [s.id, [
+    s.title, s.where, s.kind,
+    ...list(s.steps).flatMap((st) => [st?.text, st?.code]),
+  ].filter((x) => typeof x === 'string').join('\n').toLowerCase()]));
   // "<" escaped so a title holding "</script>" cannot close the block.
-  const boot = JSON.stringify({ slug, t, progress, summary: sum }).replace(/</g, '\\u003c');
+  const boot = JSON.stringify({ slug, t, progress, summary: sum, texts }).replace(/</g, '\\u003c');
   view = { content, progress, sum, stages, all, states, along, current, ticked, byId, others, sharedLinks, boot };
 }
 ---
@@ -71,6 +78,7 @@ if (r.kind === 'open') {
 
         <section class="next" aria-labelledby="h-next">
           <h2 id="h-next" class="label">Next up</h2>
+          <p class="back" data-back-row hidden><button type="button" class="link-btn" data-back>Back to results</button></p>
           {view.all.map(({ s, stage }: any) => (
             <Sitting
               sitting={s}
@@ -94,7 +102,7 @@ if (r.kind === 'open') {
           <div class="asides" data-asides hidden={view.current === null}>
             <details class="aside">
               <summary>Stuck on a step?</summary>
-              <p>Write to <span class="select">{view.content.helpEmail}</span>, or <a data-help href={`mailto:${view.content.helpEmail}?subject=${encodeURIComponent(view.current ? view.byId.get(view.current).title : 'Checklist')}`}>send an email about this sitting</a>.</p>
+              <p>Write to <span class="select">{view.content.helpEmail}</span>, or <a data-help data-email={view.content.helpEmail} href={`mailto:${view.content.helpEmail}?subject=${encodeURIComponent(view.current ? view.byId.get(view.current).title : 'Checklist')}`}>send an email about this sitting</a>.</p>
               <p>You won't be bothering us.</p>
             </details>
             <details class="aside" data-others hidden={view.others.length === 0}>
@@ -106,9 +114,13 @@ if (r.kind === 'open') {
                   </li>
                 ))}
               </ul>
+              <p><button type="button" class="link-btn" data-browse-open>Browse all</button></p>
             </details>
           </div>
+          <p class="browse-all"><button type="button" class="quiet-btn" data-browse-open>Browse all</button></p>
         </section>
+
+        <Browse rows={view.all.map(({ s, stage }: any) => ({ s, stage, state: view.states[s.id] }))} stages={view.stages} />
 
         <section class="also" aria-labelledby="h-also" data-also hidden={!view.along.some((id: string) => id !== view.current)}>
           <h2 id="h-also" class="label">Also open</h2>
@@ -124,7 +136,7 @@ if (r.kind === 'open') {
         <section class="road" aria-labelledby="h-road">
           <h2 id="h-road" class="label">The road</h2>
           {view.stages.map((st: any, i: number) => (
-            <StageRow stage={st} row={view.sum.stages[i]} states={view.states} current={view.current} />
+            <StageRow stage={st} row={view.sum.stages[i]} />
           ))}
         </section>
 

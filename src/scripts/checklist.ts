@@ -1,19 +1,31 @@
 // The checklist dashboard. The server renders the right sitting with the
 // right boxes ticked; this keeps it right as boxes are ticked here, saved one
-// at a time, and ticked on her other devices.
+// at a time, and ticked on her other devices. Browse is the one way to see
+// many sittings at once, and it stays closed until she asks for it.
+import { matchSitting, sortSittings } from '../../netlify/functions/lib/checklist/filter.mjs';
+
 type Progress = { steps: Record<string, unknown>; skipped: Record<string, unknown>; updatedAt: string | null };
 type Summary = { done: number; total: number; stages: { id: string; doneSittings: number; totalSittings: number }[] };
 type Reply = { progress: Progress; summary: Summary };
-type Boot = Reply & { slug: string; t: string };
+type Boot = Reply & { slug: string; t: string; texts: Record<string, string> };
 type State = 'open' | 'done' | 'skipped' | 'waiting';
+type Item = { id: string; title: string; stage: string; where: string | null; kind: string | null; minutes: number; text: string };
 type Meta = {
   id: string; el: HTMLElement; title: string; minutes: string;
-  alongside: boolean; skippable: boolean; waits: string[]; steps: string[];
+  alongside: boolean; skippable: boolean; waits: string[]; steps: string[]; item: Item;
+};
+type Status = 'todo' | 'done' | 'all';
+type Sort = 'suggested' | 'shortest';
+type Filters = {
+  q: string; status: Status; where: string | null; kind: string | null;
+  stage: string | null; maxMinutes: number | null; sort: Sort;
 };
 
 const SAVE_FAILED = "Couldn't save. Check your connection and tap again.";
 const EXPIRED = 'Your PIN expired on this device. Reload the page to enter it again.';
 const POLL_MS = 60_000;
+const PAGE = 30;
+const DEFAULTS: Filters = { q: '', status: 'todo', where: null, kind: null, stage: null, maxMinutes: null, sort: 'suggested' };
 
 const dataEl = document.getElementById('checklist-data');
 if (dataEl) start(JSON.parse(dataEl.textContent || '{}') as Boot);
@@ -22,16 +34,25 @@ function start(boot: Boot) {
   const all = <T extends Element>(sel: string, root: ParentNode = document) => [...root.querySelectorAll<T>(sel)];
   const one = <T extends Element>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel);
 
-  const meta: Meta[] = all<HTMLElement>('article.sitting').map((el) => ({
-    id: el.dataset.sitting ?? '',
-    el,
-    title: el.dataset.title ?? '',
-    minutes: el.dataset.minutes ?? '',
-    alongside: el.dataset.alongside === 'true',
-    skippable: el.dataset.skippable === 'true',
-    waits: (el.dataset.waits ?? '').split(' ').filter(Boolean),
-    steps: all<HTMLInputElement>('input[type=checkbox]', el).map((i) => i.value),
-  }));
+  const meta: Meta[] = all<HTMLElement>('article.sitting').map((el) => {
+    const id = el.dataset.sitting ?? '';
+    const title = el.dataset.title ?? '';
+    const minutes = el.dataset.minutes ?? '';
+    return {
+      id, el, title, minutes,
+      alongside: el.dataset.alongside === 'true',
+      skippable: el.dataset.skippable === 'true',
+      waits: (el.dataset.waits ?? '').split(' ').filter(Boolean),
+      steps: all<HTMLInputElement>('input[type=checkbox]', el).map((i) => i.value),
+      item: {
+        id, title, minutes: Number(minutes),
+        stage: el.dataset.stage ?? '',
+        where: el.dataset.where ?? null,
+        kind: el.dataset.kind ?? null,
+        text: boot.texts?.[id] ?? title.toLowerCase(),
+      },
+    };
+  });
   const byId = new Map(meta.map((m) => [m.id, m]));
   const sittingOfStep = new Map(meta.flatMap((m) => m.steps.map((s) => [s, m] as const)));
 
@@ -48,6 +69,8 @@ function start(boot: Boot) {
   const after = one<HTMLElement>('[data-after]')!;
   const doneLine = one<HTMLElement>('[data-done-line]')!;
   const nextBtn = one<HTMLButtonElement>('[data-next]')!;
+  const nextSection = one<HTMLElement>('section.next')!;
+  const backRow = one<HTMLElement>('[data-back-row]')!;
 
   const has = (o: Record<string, unknown> | undefined, k: string) => o != null && Object.hasOwn(o, k);
   const overlay = (base: Record<string, unknown>, pending: Map<string, boolean>) => {
@@ -79,7 +102,170 @@ function start(boot: Boot) {
     return open.find((m) => !m.alongside) ?? open[0] ?? null;
   };
 
-  const STATE_LABEL: Record<State, string> = { open: '', done: ' · Done', skipped: ' · Skipped', waiting: ' · Waiting' };
+  // Status messages ---------------------------------------------------
+
+  // Errors show under the steps; confirmations ("Copied", "Done: …") are
+  // already on screen elsewhere and are only announced.
+  function say(text: string, visible = true) {
+    status.classList.toggle('visually-hidden', !visible);
+    status.textContent = text;
+  }
+
+  // Browse ------------------------------------------------------------
+
+  const browse = one<HTMLElement>('[data-browse]')!;
+  const search = one<HTMLInputElement>('[data-f="q"]', browse)!;
+  const selectOf = (name: string) => one<HTMLSelectElement>(`select[data-f="${name}"]`, browse);
+  const results = one<HTMLElement>('[data-results]', browse)!;
+  const countEl = one<HTMLElement>('[data-browse-count]', browse)!;
+  const emptyEl = one<HTMLElement>('[data-empty]', browse)!;
+  const moreBtn = one<HTMLButtonElement>('[data-more]', browse)!;
+  const barClear = one<HTMLButtonElement>('.browse-bar [data-clear]', browse)!;
+  const rows = new Map(all<HTMLElement>('[data-row]', results).map((li) => [li.dataset.row ?? '', li]));
+  const items = meta.map((m) => m.item);
+  const storeKey = `ks-cl-filters-${boot.slug}`;
+
+  // Stored values that no longer exist in the content fall back to Any.
+  const option = (name: string, v: unknown) => {
+    const sel = selectOf(name);
+    return typeof v === 'string' && v !== '' && sel && [...sel.options].some((o) => o.value === v) ? v : null;
+  };
+  function loadFilters(): Filters {
+    let raw: Record<string, unknown> | null = null;
+    try { raw = JSON.parse(localStorage.getItem(storeKey) ?? 'null'); } catch { raw = null; }
+    const f = { ...DEFAULTS };
+    if (!raw || typeof raw !== 'object') return f;
+    if (typeof raw.q === 'string') f.q = raw.q;
+    if (raw.status === 'todo' || raw.status === 'done' || raw.status === 'all') f.status = raw.status;
+    f.where = option('where', raw.where);
+    f.kind = option('kind', raw.kind);
+    f.stage = option('stage', raw.stage);
+    if (raw.maxMinutes === 15 || raw.maxMinutes === 30) f.maxMinutes = raw.maxMinutes;
+    if (raw.sort === 'shortest') f.sort = 'shortest';
+    return f;
+  }
+  function saveFilters() {
+    try { localStorage.setItem(storeKey, JSON.stringify(filters)); } catch { /* the page works without storage */ }
+  }
+
+  let filters = loadFilters();
+  let limit = PAGE;
+  let browseOpen = false;
+  let opener: HTMLElement | null = null;
+  let domOrder = '';
+  let lastCount = -1;
+  let lastResult: string | null = null;
+  let resultScroll = 0;
+
+  function writeControls() {
+    search.value = filters.q;
+    for (const name of ['where', 'kind', 'stage'] as const) {
+      const sel = selectOf(name);
+      if (sel) sel.value = filters[name] ?? '';
+    }
+    selectOf('maxMinutes')!.value = filters.maxMinutes == null ? '' : String(filters.maxMinutes);
+    selectOf('sort')!.value = filters.sort;
+    for (const b of all<HTMLButtonElement>('[data-status-btn]', browse)) {
+      b.setAttribute('aria-pressed', String(b.dataset.statusBtn === filters.status));
+    }
+  }
+
+  // Rows are rendered once on the server; filtering only toggles hidden,
+  // and the list is reordered only when the order itself changes.
+  function runFilter() {
+    const p = view();
+    const ordered = sortSittings(items, filters.sort) as Item[];
+    const key = ordered.map((i) => i.id).join(' ');
+    if (key !== domOrder) {
+      for (const i of ordered) results.append(rows.get(i.id)!);
+      domOrder = key;
+    }
+    let n = 0;
+    for (const i of ordered) {
+      const hit = matchSitting(i, stateOf(byId.get(i.id)!, p), filters);
+      if (hit) n += 1;
+      const hide = !hit || n > limit;
+      const li = rows.get(i.id)!;
+      if (li.hidden !== hide) li.hidden = hide;
+    }
+    if (n !== lastCount) {
+      countEl.textContent = `${n} ${n === 1 ? 'sitting' : 'sittings'}`;
+      lastCount = n;
+    }
+    results.hidden = n === 0;
+    emptyEl.hidden = n !== 0;
+    // The empty message carries its own Clear filters.
+    barClear.hidden = n === 0;
+    moreBtn.hidden = n <= limit;
+  }
+
+  function changed() {
+    limit = PAGE;
+    saveFilters();
+    runFilter();
+  }
+
+  function showBrowse() {
+    browseOpen = true;
+    browse.hidden = false;
+    nextSection.hidden = true;
+    writeControls();
+    render();
+  }
+
+  function openBrowse(from: HTMLElement, preset?: Partial<Filters>) {
+    if (preset) {
+      filters = { ...DEFAULTS, sort: filters.sort, ...preset };
+      limit = PAGE;
+      saveFilters();
+    }
+    opener = from;
+    showBrowse();
+    search.focus();
+  }
+
+  function hideBrowse() {
+    browseOpen = false;
+    browse.hidden = true;
+    nextSection.hidden = false;
+    render();
+  }
+
+  function closeBrowse() {
+    hideBrowse();
+    if (opener?.isConnected && opener.getClientRects().length) opener.focus();
+    else if (current) one<HTMLElement>('h3', byId.get(current)!.el)?.focus();
+  }
+
+  function backToResults(btn: HTMLElement) {
+    opener = btn;
+    showBrowse();
+    window.scrollTo(0, resultScroll);
+    const row = lastResult ? rows.get(lastResult) : null;
+    const target = row && !row.hidden ? one<HTMLElement>('.result-open', row) : null;
+    if (target && target.getClientRects().length) target.focus({ preventScroll: true });
+    else search.focus({ preventScroll: true });
+  }
+
+  function showMore() {
+    const before = limit;
+    limit += PAGE;
+    runFilter();
+    const shown = all<HTMLElement>('[data-row]:not([hidden])', results);
+    const first = shown.slice(before).map((li) => one<HTMLElement>('.result-open:not([hidden])', li)).find(Boolean);
+    (first ?? search).focus();
+  }
+
+  function clearFilters() {
+    filters = { ...DEFAULTS, sort: filters.sort };
+    writeControls();
+    changed();
+    search.focus();
+  }
+
+  // Rendering ---------------------------------------------------------
+
+  const STATE_LABEL: Record<State, string> = { open: '', done: 'Done', skipped: 'Skipped', waiting: 'Waiting' };
 
   function render() {
     const p = view();
@@ -89,7 +275,7 @@ function start(boot: Boot) {
     for (const m of meta) {
       m.el.hidden = m.id !== current;
       const skip = one<HTMLButtonElement>('button.skip', m.el);
-      if (skip) skip.textContent = states.get(m.id) === 'skipped' ? 'Undo skip' : 'Skip this place';
+      if (skip) skip.textContent = states.get(m.id) === 'skipped' ? 'Undo skip' : (skip.dataset.skipLabel ?? 'Skip this one');
     }
 
     one('[data-count]')!.textContent = `${summary.done} of ${summary.total} done`;
@@ -105,19 +291,21 @@ function start(boot: Boot) {
       sb.value = row.doneSittings;
     }
 
-    for (const li of all<HTMLElement>('[data-road]')) {
-      const st = states.get(li.dataset.road ?? '') ?? 'open';
+    for (const [id, li] of rows) {
+      const st = states.get(id) ?? 'open';
+      if (li.dataset.state === st) continue;
       li.dataset.state = st;
-      if (li.dataset.road === current) li.setAttribute('aria-current', 'true'); else li.removeAttribute('aria-current');
-      one<HTMLElement>('.road-open', li)!.hidden = st === 'waiting';
-      one<HTMLElement>('.road-waiting', li)!.hidden = st !== 'waiting';
+      one<HTMLElement>('.result-open', li)!.hidden = st === 'waiting';
+      one<HTMLElement>('.result-waiting', li)!.hidden = st !== 'waiting';
       one('[data-state-label]', li)!.textContent = STATE_LABEL[st];
     }
+    if (browseOpen) runFilter();
 
     const pickable = (id: string) => states.get(id) === 'open' && id !== current;
     const alsoItems = all<HTMLElement>('[data-also-item]');
     for (const li of alsoItems) li.hidden = !pickable(li.dataset.alsoItem ?? '');
-    one<HTMLElement>('[data-also]')!.hidden = alsoItems.every((li) => li.hidden);
+    // While browsing, the results are the list; Also open would repeat them.
+    one<HTMLElement>('[data-also]')!.hidden = browseOpen || alsoItems.every((li) => li.hidden);
     const picks = all<HTMLElement>('[data-pick]');
     for (const li of picks) li.hidden = !pickable(li.dataset.pick ?? '');
     one<HTMLElement>('[data-others]')!.hidden = picks.every((li) => li.hidden);
@@ -126,18 +314,25 @@ function start(boot: Boot) {
     one<HTMLElement>('[data-all-done]')!.hidden = nextAfter(p, null) !== null;
     const help = one<HTMLAnchorElement>('[data-help]');
     if (help && current) {
-      const url = new URL(help.href);
-      help.href = `mailto:${url.pathname}?subject=${encodeURIComponent(byId.get(current)?.title ?? '')}`;
+      help.href = `mailto:${help.dataset.email}?subject=${encodeURIComponent(byId.get(current)?.title ?? '')}`;
     }
   }
 
-  function openSitting(id: string) {
+  function openSitting(id: string, fromResults = false) {
     const m = byId.get(id);
     if (!m || stateOf(m, view()) === 'waiting') return;
     after.hidden = true;
+    backRow.hidden = !fromResults;
     current = id;
     render();
     one<HTMLElement>('h3', m.el)?.focus();
+  }
+
+  function chooseResult(id: string) {
+    lastResult = id;
+    resultScroll = window.scrollY;
+    hideBrowse();
+    openSitting(id, true);
   }
 
   // After a sitting finishes or is skipped: say so and offer the next one,
@@ -155,7 +350,10 @@ function start(boot: Boot) {
     after.classList.remove('fade');
     void after.offsetWidth;
     after.classList.add('fade');
+    if (finished) say(doneLine.textContent, false);
   }
+
+  // Saving and polling ------------------------------------------------
 
   // Older answers lose to newer ones: a poll that read before a save
   // landed must not undo it.
@@ -167,9 +365,8 @@ function start(boot: Boot) {
     summary = r.summary;
   }
 
-  function say(text: string) { status.textContent = text; }
-
-  async function call(url: string, init?: RequestInit): Promise<'ok' | 'failed' | 'expired'> {
+  type Result = 'ok' | 'failed' | 'expired';
+  async function call(url: string, init?: RequestInit): Promise<Result> {
     try {
       const res = await fetch(url, { credentials: 'same-origin', ...init });
       if (res.status === 401) return 'expired';
@@ -187,7 +384,7 @@ function start(boot: Boot) {
     body: JSON.stringify({ slug: boot.slug, t: boot.t, ...body }),
   });
 
-  function settle(result: 'ok' | 'failed' | 'expired') {
+  function settle(result: Result) {
     if (result === 'expired') { expired = true; say(EXPIRED); }
     else if (result === 'failed') say(SAVE_FAILED);
     else if (status.textContent && !expired) say('');
@@ -200,6 +397,8 @@ function start(boot: Boot) {
     // A later tap on the same box owns it now; its own save will settle it.
     const mine = pending.get(id) === value;
     if (mine) pending.delete(id);
+    // Whatever the Done line claimed may no longer be true.
+    if (result !== 'ok') after.hidden = true;
     settle(result);
     render();
     return mine && result === 'ok';
@@ -211,14 +410,16 @@ function start(boot: Boot) {
     const m = sittingOfStep.get(id);
     if (!value && m?.id === current) after.hidden = true;
     const saved = await save(pendingSteps, id, value, { id, done: value });
-    if (saved && value && m && m.id === current && isDone(m, view())) showAfter(m, true);
+    // Done is what the server holds, not what is still in flight: a second
+    // quick tick that later fails must not have announced it.
+    if (saved && value && m && m.id === current && isDone(m, progress)) showAfter(m, true);
   }
 
   async function skip(m: Meta) {
     const value = !isSkipped(m, view());
     if (!value) after.hidden = true;
     const saved = await save(pendingSkips, m.id, value, { sitting: m.id, skipped: value });
-    if (saved && value && m.id === current) showAfter(m, false);
+    if (saved && value && m.id === current && isSkipped(m, progress)) showAfter(m, false);
   }
 
   async function poll() {
@@ -245,25 +446,63 @@ function start(boot: Boot) {
     if (!navigator.clipboard) return select();
     navigator.clipboard.writeText(code.textContent ?? '').then(() => {
       btn.textContent = 'Copied';
-      setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+      say('Copied', false);
+      setTimeout(() => {
+        btn.textContent = 'Copy';
+        if (status.textContent === 'Copied') say('');
+      }, 2000);
     }, select);
   }
 
+  // Events ------------------------------------------------------------
+
   document.addEventListener('change', (e) => {
-    const box = e.target as HTMLElement;
-    if (box instanceof HTMLInputElement && box.type === 'checkbox' && box.closest('article.sitting')) tick(box);
+    const el = e.target as HTMLElement;
+    if (el instanceof HTMLInputElement && el.type === 'checkbox' && el.closest('article.sitting')) tick(el);
+    if (el instanceof HTMLSelectElement && el.dataset.f) {
+      const v = el.value;
+      if (el.dataset.f === 'where' || el.dataset.f === 'kind' || el.dataset.f === 'stage') filters[el.dataset.f] = v || null;
+      else if (el.dataset.f === 'maxMinutes') filters.maxMinutes = v ? Number(v) : null;
+      else if (el.dataset.f === 'sort') filters.sort = v === 'shortest' ? 'shortest' : 'suggested';
+      changed();
+    }
+  });
+
+  search.addEventListener('input', () => {
+    filters.q = search.value;
+    changed();
   });
 
   document.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
     if (!btn) return;
-    if (btn.dataset.open) openSitting(btn.dataset.open);
-    else if (btn === nextBtn && btn.dataset.target) openSitting(btn.dataset.target);
+    const d = btn.dataset;
+    if (d.open) openSitting(d.open);
+    else if (d.openResult) chooseResult(d.openResult);
+    else if (btn === nextBtn && d.target) openSitting(d.target);
+    else if (d.browseOpen !== undefined) openBrowse(btn);
+    else if (d.browseStage) openBrowse(btn, { stage: d.browseStage, status: 'all' });
+    else if (d.browseClose !== undefined) closeBrowse();
+    else if (d.back !== undefined) backToResults(btn);
+    else if (d.statusBtn) {
+      filters.status = d.statusBtn as Status;
+      writeControls();
+      changed();
+    }
+    else if (d.clear !== undefined) clearFilters();
+    else if (d.more !== undefined) showMore();
     else if (btn.classList.contains('copy')) copy(btn);
     else if (btn.classList.contains('skip')) {
       const m = byId.get(btn.closest<HTMLElement>('article.sitting')?.dataset.sitting ?? '');
       if (m) skip(m);
     }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !browseOpen) return;
+    // In a search field Escape would also clear the words she typed.
+    e.preventDefault();
+    closeBrowse();
   });
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });

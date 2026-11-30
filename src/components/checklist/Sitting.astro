@@ -1,5 +1,5 @@
 ---
-import { block, inline } from './markdown.mjs';
+import { block, inline, plain } from './markdown.mjs';
 
 interface Props {
   sitting: any;
@@ -24,6 +24,8 @@ const headingId = `sitting-${s.id}`;
   data-stage={stageId}
   data-title={s.title}
   data-minutes={s.minutes}
+  data-where={s.where}
+  data-kind={s.kind}
   data-alongside={s.alongside === true ? 'true' : 'false'}
   data-skippable={s.skippable === true ? 'true' : 'false'}
   data-waits={waitsOn.join(' ')}
@@ -51,13 +53,13 @@ const headingId = `sitting-${s.id}`;
         {st.code && (
           <div class="code">
             <pre tabindex="0"><code>{st.code}</code></pre>
-            <button type="button" class="copy">Copy</button>
+            <button type="button" class="copy" aria-label={`Copy the text for: ${plain(st.text)}`}>Copy</button>
           </div>
         )}
       </li>
     ))}
   </ol>
   {s.skippable === true && (
-    <p class="skip-row"><button type="button" class="quiet-btn skip">{skipped ? 'Undo skip' : 'Skip this place'}</button></p>
+    <p class="skip-row"><button type="button" class="quiet-btn skip" data-skip-label={s.skipLabel ?? 'Skip this one'}>{skipped ? 'Undo skip' : s.skipLabel ?? 'Skip this one'}</button></p>
   )}
 </article>

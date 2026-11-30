@@ -158,3 +158,79 @@ test('emptyProgress returns a fresh document each call', () => {
   assert.deepEqual(emptyProgress(), { steps: {}, skipped: {}, updatedAt: null });
   assert.notEqual(emptyProgress().steps, emptyProgress().steps);
 });
+
+test('where, kind and skipLabel are accepted when valid', () => {
+  const c = clone();
+  const s = c.stages[1].sittings[0];
+  Object.assign(s, { where: 'Google profile', kind: 'Listings', skipLabel: 'I have no listing' });
+  assert.deepEqual(validateContent(c), []);
+  c.stages[0].sittings[0].where = 'x'.repeat(40);
+  c.stages[0].sittings[0].kind = 'y'.repeat(40);
+  s.skipLabel = 'z'.repeat(60);
+  assert.deepEqual(validateContent(c), []);
+});
+
+test('skipLabel without skippable is an error naming the sitting', () => {
+  const c = clone();
+  c.stages[0].sittings[0].skipLabel = 'Not for me';
+  const e = validateContent(c);
+  assert.equal(e.length, 1);
+  assert.match(e[0], /si-first.*skipLabel/);
+});
+
+test('empty, over-long or non-string where, kind and skipLabel are errors', () => {
+  const cases = [['where', ''], ['where', 'x'.repeat(41)], ['where', 7], ['kind', ''], ['kind', 'x'.repeat(41)], ['kind', null], ['skipLabel', ''], ['skipLabel', 'x'.repeat(61)]];
+  for (const [key, value] of cases) {
+    const c = clone();
+    c.stages[1].sittings[0][key] = value;
+    const e = validateContent(c);
+    assert.equal(e.length, 1, `${key}=${JSON.stringify(value)}`);
+    assert.match(e[0], new RegExp(`si-verify.*${key}`));
+  }
+});
+
+test('a list key that is present but not an array is an error', () => {
+  const set = {
+    sharedLinks: (c) => { c.sharedLinks = 'x'; },
+    reference: (c) => { c.reference = {}; },
+    habits: (c) => { c.habits = 'x'; },
+    stages: (c) => { c.stages = {}; },
+    sittings: (c) => { c.stages[0].sittings = 'x'; },
+    steps: (c) => { c.stages[0].sittings[0].steps = {}; },
+    waitsOn: (c) => { c.stages[1].sittings[1].waitsOn = 'si-verify'; },
+    haveReady: (c) => { c.stages[0].sittings[0].haveReady = 'Your portal URL'; },
+  };
+  for (const [key, change] of Object.entries(set)) {
+    const c = clone();
+    change(c);
+    const e = validateContent(c);
+    assert.ok(e.some((m) => m.includes(key) && /must be an array/.test(m)), `${key}: ${e.join('; ')}`);
+  }
+});
+
+test('a missing optional list is still fine', () => {
+  const c = clone();
+  delete c.sharedLinks; delete c.reference; delete c.habits;
+  delete c.stages[0].sittings[0].haveReady;
+  assert.deepEqual(validateContent(c), []);
+});
+
+test('waitsOn naming its own sitting is an error naming it', () => {
+  const c = clone();
+  c.stages[1].sittings[1].waitsOn = ['si-hours'];
+  const e = validateContent(c);
+  assert.equal(e.length, 1);
+  assert.match(e[0], /si-hours/);
+});
+
+test('a waitsOn cycle is one error naming every sitting in it', () => {
+  const c = clone();
+  c.stages[1].sittings[0].waitsOn = ['si-review'];
+  c.stages[1].sittings[0].waitsNote = 'Waits for the read-through.';
+  c.stages[2].sittings[0].waitsOn = ['si-hours'];
+  c.stages[2].sittings[0].waitsNote = 'Waits for the hours.';
+  const e = validateContent(c);
+  assert.equal(e.length, 1, e.join('; '));
+  for (const id of ['si-verify', 'si-hours', 'si-review']) assert.match(e[0], new RegExp(id));
+  assert.doesNotMatch(e[0], /si-first/);
+});

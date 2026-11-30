@@ -31,6 +31,8 @@
           "id": "si-first",
           "title": "Footer and menu",
           "minutes": 15,
+          "where": "Whole site",
+          "kind": "Words",
           "alongside": false,
           "skippable": false,
           "haveReady": [
@@ -40,7 +42,7 @@
           "steps": [
             {
               "id": "s-footer",
-              "text": "Add the hours to the footer."
+              "text": "Add the hours and the TikTok link to the footer."
             },
             {
               "id": "s-menu",
@@ -52,6 +54,8 @@
           "id": "si-photos",
           "title": "Gather photos",
           "minutes": 30,
+          "where": "Product pages",
+          "kind": "Photos and alt text",
           "alongside": true,
           "skippable": false,
           "steps": [
@@ -71,8 +75,11 @@
           "id": "si-verify",
           "title": "Verify your listing",
           "minutes": 10,
+          "where": "Google profile",
+          "kind": "Listings",
           "alongside": false,
           "skippable": true,
+          "skipLabel": "I have no Google listing",
           "steps": [
             {
               "id": "s-claim",
@@ -88,6 +95,8 @@
           "id": "si-hours",
           "title": "Update listing hours",
           "minutes": 10,
+          "where": "Google profile",
+          "kind": "Listings",
           "alongside": false,
           "skippable": false,
           "waitsOn": [
@@ -112,6 +121,8 @@
           "id": "si-review",
           "title": "Final read-through",
           "minutes": 20,
+          "where": "Whole site",
+          "kind": "Words",
           "alongside": false,
           "skippable": false,
           "steps": [

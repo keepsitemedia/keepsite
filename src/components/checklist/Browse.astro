@@ -1,0 +1,96 @@
+---
+interface Props {
+  rows: { s: any; stage: any; state: string }[];
+  stages: { id: string; title: string }[];
+}
+const { rows, stages } = Astro.props;
+// Option lists in the order each value first appears in the content.
+const firsts = (key: string) => [...new Set(rows.map(({ s }) => s[key]).filter((v) => typeof v === 'string' && v !== ''))];
+const wheres = firsts('where');
+const kinds = firsts('kind');
+const STATE: Record<string, string> = { open: '', done: 'Done', skipped: 'Skipped', waiting: 'Waiting' };
+const meta = (s: any) => `${s.minutes} min${s.where ? ` · ${s.where}` : ''}`;
+---
+<section class="browse" data-browse hidden aria-labelledby="h-browse">
+  <div class="browse-head">
+    <h2 id="h-browse" class="label">Browse</h2>
+    <button type="button" class="quiet-btn" data-browse-close>Close</button>
+  </div>
+
+  <label class="field browse-search">
+    <span>Search</span>
+    <input type="search" data-f="q" autocomplete="off" spellcheck="false" />
+  </label>
+
+  <fieldset class="status-group">
+    <legend>Status</legend>
+    <div class="segmented">
+      <button type="button" data-status-btn="todo" aria-pressed="true">To do</button>
+      <button type="button" data-status-btn="done" aria-pressed="false">Done</button>
+      <button type="button" data-status-btn="all" aria-pressed="false">All</button>
+    </div>
+  </fieldset>
+
+  <div class="selects">
+    <label class="field"><span>Stage</span>
+      <select data-f="stage">
+        <option value="">Any stage</option>
+        {stages.map((st) => <option value={st.id}>{st.title}</option>)}
+      </select>
+    </label>
+    {wheres.length > 0 && (
+      <label class="field"><span>Where</span>
+        <select data-f="where">
+          <option value="">Any</option>
+          {wheres.map((w) => <option value={w}>{w}</option>)}
+        </select>
+      </label>
+    )}
+    {kinds.length > 0 && (
+      <label class="field"><span>Kind</span>
+        <select data-f="kind">
+          <option value="">Any</option>
+          {kinds.map((k) => <option value={k}>{k}</option>)}
+        </select>
+      </label>
+    )}
+    <label class="field"><span>Time</span>
+      <select data-f="maxMinutes">
+        <option value="">Any</option>
+        <option value="15">15 minutes or less</option>
+        <option value="30">30 minutes or less</option>
+      </select>
+    </label>
+    <label class="field"><span>Sort</span>
+      <select data-f="sort">
+        <option value="suggested">Suggested order</option>
+        <option value="shortest">Shortest first</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="browse-bar">
+    <p class="browse-count" data-browse-count aria-live="polite"></p>
+    <button type="button" class="link-btn" data-clear>Clear filters</button>
+  </div>
+
+  <ul class="results" data-results>
+    {rows.map(({ s, state }) => (
+      <li class="result" data-row={s.id} data-state={state}>
+        <button type="button" class="result-open" data-open-result={s.id} hidden={state === 'waiting'}>
+          <svg class="tick" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <span class="result-title">{s.title}</span>
+          <span class="result-meta">{meta(s)}</span>
+          <span class="result-state" data-state-label>{STATE[state]}</span>
+        </button>
+        <div class="result-waiting" hidden={state !== 'waiting'}>
+          <span class="result-title">{s.title}</span>
+          <span class="result-meta">{meta(s)}</span>
+          <span class="result-state">Waiting{s.waitsNote ? ` · ${s.waitsNote}` : ''}</span>
+        </div>
+      </li>
+    ))}
+  </ul>
+  <p class="empty" data-empty hidden>Nothing matches. <button type="button" class="link-btn" data-clear>Clear filters</button></p>
+  <p><button type="button" class="quiet-btn" data-more hidden>Show 30 more</button></p>
+</section>

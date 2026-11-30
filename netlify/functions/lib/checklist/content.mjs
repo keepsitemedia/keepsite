@@ -3,6 +3,9 @@ export const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const list = (v) => (Array.isArray(v) ? v : []);
 
+// Optional sitting strings: [key, max length].
+const LABELS = [['where', 40], ['kind', 40], ['skipLabel', 60]];
+
 export function validateContent(doc) {
   const errors = [];
   if (!isObj(doc)) return ['content: not an object'];
@@ -17,20 +20,30 @@ export function validateContent(doc) {
       seen.add(id);
     }
   };
+  // A list that is there but is not an array is a typo to report, not an
+  // empty list to skip over.
+  const optionalList = (obj, key, where) => {
+    if (obj[key] === undefined) return [];
+    if (Array.isArray(obj[key])) return obj[key];
+    errors.push(`${where}: ${key} must be an array`);
+    return [];
+  };
 
   if (typeof doc.helpEmail !== 'string' || !doc.helpEmail.includes('@')) {
     errors.push('helpEmail: must contain @');
   }
-  list(doc.sharedLinks).forEach((l, i) => {
+  optionalList(doc, 'sharedLinks', 'content').forEach((l, i) => {
     if (!isObj(l) || typeof l.url !== 'string' || !l.url.startsWith('https://')) {
       errors.push(`sharedLinks[${i}]: url must start with https://`);
     }
   });
   for (const key of ['reference', 'habits']) {
-    list(doc[key]).forEach((x, i) => claim(isObj(x) ? x.id : undefined, `${key}[${i}]`));
+    optionalList(doc, key, 'content').forEach((x, i) => claim(isObj(x) ? x.id : undefined, `${key}[${i}]`));
   }
 
-  if (!Array.isArray(doc.stages) || doc.stages.length === 0) {
+  if (doc.stages !== undefined && !Array.isArray(doc.stages)) {
+    errors.push('content: stages must be an array');
+  } else if (!Array.isArray(doc.stages) || doc.stages.length === 0) {
     errors.push('stages: must be a non-empty array');
   }
   const sittingIds = new Set();
@@ -48,23 +61,59 @@ export function validateContent(doc) {
     });
   });
 
+  const graph = new Map();
   for (const [s, name] of sittings) {
     if (!Number.isInteger(s.minutes) || s.minutes < 5 || s.minutes > 45) {
       errors.push(`${name}: minutes must be an integer from 5 to 45`);
     }
-    if (!Array.isArray(s.steps) || s.steps.length === 0) {
+    if (s.steps !== undefined && !Array.isArray(s.steps)) {
+      errors.push(`${name}: steps must be an array`);
+    } else if (!Array.isArray(s.steps) || s.steps.length === 0) {
       errors.push(`${name}: needs at least one step`);
     }
     list(s.steps).forEach((st, k) => claim(isObj(st) ? st.id : undefined, `${name}.steps[${k}]`));
-    const waits = list(s.waitsOn);
+    optionalList(s, 'haveReady', name);
+    for (const [key, max] of LABELS) {
+      if (s[key] === undefined) continue;
+      if (typeof s[key] !== 'string' || s[key] === '' || s[key].length > max) {
+        errors.push(`${name}: ${key} must be text of 1 to ${max} characters`);
+      }
+    }
+    if (s.skipLabel !== undefined && s.skippable !== true) {
+      errors.push(`${name}: skipLabel needs skippable: true`);
+    }
+    const waits = optionalList(s, 'waitsOn', name);
     for (const w of waits) {
-      if (!sittingIds.has(w)) errors.push(`${name}: waitsOn names unknown sitting ${JSON.stringify(w)}`);
+      if (w === s.id) errors.push(`${name}: waitsOn names its own sitting`);
+      else if (!sittingIds.has(w)) errors.push(`${name}: waitsOn names unknown sitting ${JSON.stringify(w)}`);
     }
     if (waits.length > 0 && (typeof s.waitsNote !== 'string' || s.waitsNote === '')) {
       errors.push(`${name}: waitsOn needs a waitsNote`);
     }
+    if (typeof s.id === 'string') graph.set(s.id, waits.filter((w) => w !== s.id && sittingIds.has(w)));
   }
+  for (const cycle of waitCycles(graph)) errors.push(`waitsOn cycle: ${cycle.join(' -> ')}`);
   return errors;
+}
+
+// Each cycle once, as the path that closes it ("a -> b -> a"). A cycle
+// would leave every sitting in it waiting for ever.
+function waitCycles(graph) {
+  const cycles = [];
+  const state = new Map(); // id -> 'active' | 'finished'
+  const path = [];
+  const visit = (id) => {
+    state.set(id, 'active');
+    path.push(id);
+    for (const next of graph.get(id) ?? []) {
+      if (state.get(next) === 'active') cycles.push([...path.slice(path.indexOf(next)), next]);
+      else if (!state.has(next)) visit(next);
+    }
+    path.pop();
+    state.set(id, 'finished');
+  };
+  for (const id of graph.keys()) if (!state.has(id)) visit(id);
+  return cycles;
 }
 
 export function emptyProgress() {

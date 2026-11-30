@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { block, inline } from './markdown.mjs';
+import { block, inline, plain } from './markdown.mjs';
 
 test('raw HTML renders as text', () => {
   assert.equal(inline('a <b>bold</b> < c'), 'a &lt;b&gt;bold&lt;/b&gt; &lt; c');
@@ -30,4 +30,8 @@ test('images render as their alt text', () => {
 
 test('block markdown renders paragraphs and emphasis', () => {
   assert.equal(block('**Sitting**: one block.'), '<p><strong>Sitting</strong>: one block.</p>\n');
+});
+
+test('plain drops markup and decodes entities once', () => {
+  assert.equal(plain('Add **bold** & [link](https://example.com) <x>'), 'Add bold & link <x>');
 });
