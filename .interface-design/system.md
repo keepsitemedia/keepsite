@@ -254,23 +254,31 @@ themselves; the page never scrolls sideways.
   21rem, so a three-figure count never wraps; a slot with nothing reads
   "no tasks" in `--ink-note` on the inset sheet and is disabled. The
   plan-order list is ruled off below them. On a phone the fold's label
-  follows the list ("Tasks you can finish in 30 minutes").
+  follows the list ("Tasks that take 16 to 30 minutes").
 - **Run rows** (`.run-row`): what on the left, minutes in a right-hand
   column, the place underneath ("On your Home page"). Used for "After
   this task, in order" and "You can do these any time"; reuse them for any
   short list of tasks to open.
-- **Side column** (`Beside.astro`): "Short on time?" with its helper and
-  the four time slots, each saying how many open tasks fit it by minutes
-  left ("15 minutes / 9 tasks"; "none" and disabled when nothing fits; one
-  sentence instead of the slots if no time has a fit). Picking a time
-  never changes the task on screen: the list below becomes "Tasks you can
-  finish in 15 minutes" (the fits in plan order, five shown, "Show all
-  35" opening the whole plan with that time set, the task on screen
-  marked "On screen now"), with "In 30 minutes you could finish the next
-  2 tasks in order: …" above it when the in-order run is not empty, and
-  "Show the plan order again" (or the same time again) going back. The
-  pick lasts for the visit only. Unpicked, the list is "After this, in
-  order" (five on a desk, three narrower). Then "You can do these any
+- **Side column** (`Beside.astro`): "Short on time?" with "Pick how long
+  you have and we'll list tasks that fill it." and the four time slots.
+  Each time is a band, not a ceiling (`FIT_TIMES` and `timeBand` in
+  `order.mjs`): 5 is 1 to 5 minutes, 15 is 6 to 15, 30 is 16 to 30, 45 is
+  31 to 45, the lower bound taken from the time before, so a task sits
+  under one time only and a part-done task moves down as its minutes left
+  shrink. Each slot shows its band's count ("15 minutes / 9 tasks"; "no
+  tasks" and disabled when empty; one sentence instead of the slots if
+  every band is empty). Picking a time never changes the task on screen:
+  the list becomes "Tasks that take 6 to 15 minutes" ("…5 minutes or
+  less" for the first), in plan order, five shown, "Show all 35" opening
+  the whole plan with the same band, the task on screen marked "On screen
+  now". Under the list, the other way to spend the time: "Or work in
+  order: in 30 minutes you could finish the next 2 tasks, “A” and “B”."
+  (a ceiling, from the task on screen when open; left out when empty or a
+  single task already listed). "Show the plan order again" or the same
+  time again goes back; when ticks empty the band, "Nothing left takes 6
+  to 15 minutes. Showing the plan order again." is shown and said. The
+  pick lasts for the visit only. Unpicked, the list is "After this task,
+  in order" (five on a desk, three narrower). Then "You can do these any
   time" with its helper: every open any-time task the first list does
   not show (`alsoOpen` in `order.mjs`), so none is listed twice or drops
   out of sight.
@@ -284,8 +292,10 @@ themselves; the page never scrolls sideways.
 - **The whole plan** (`Browse.astro`): the answer to "what do I do in
   what order". Its heading, "Back to my task", one sentence on how to read
   it; then "Find a task": search, Show (All tasks / Still to do / Done),
-  Stage, Place, Type of work, Time ("Can finish in 15 minutes": open
-  tasks by minutes left, as the side column counts) and Order, folded behind "Search or
+  Stage, Place, Type of work, Time (the same bands in the same words,
+  "5 minutes or less", "6 to 15 minutes", "16 to 30 minutes", "31 to 45
+  minutes": open tasks by minutes left, so counts agree with the side
+  column; a value that is no band narrows nothing) and Order, folded behind "Search or
   narrow the plan" on a phone. Under them the outline: each stage a
   disclosure button ("Stage 1: Cleanup sprint", "You are here", "0 of 21
   done") with its summary, opening its tasks in plan order (main line,
