@@ -911,7 +911,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
    so how long she has and the next three stay in view together. */
 @media (min-width: 42.5em) {
   .beside-work { max-width: 24rem; }
-  .beside .fit-choices, .beside .fit-answer { max-width: none; }
+  .beside .fit-choices, .beside .fit-note { max-width: none; }
   .beside-work > * + * { margin-top: var(--space-3); }
 }
 
@@ -962,11 +962,11 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .queue-back .link-btn { min-height: 0; }
 .run-now { grid-column: 1 / -1; color: var(--ink); font-size: 0.8125rem; font-weight: 700; }
 .queue-more [data-fit-all]:not([hidden]) + .link-btn { margin-left: var(--space-2); }
-.fit-answer { margin: var(--space-1) 0 0; font-size: var(--step--1); color: var(--ink-soft); max-width: 22rem; }
+.fit-note { margin: var(--space-1) 0 0; font-size: var(--step--1); color: var(--ink-soft); max-width: 22rem; }
 /* One line under a heading, saying what the control does: small, quiet,
    never a box. */
 .helper { margin: calc(-1 * var(--space-0)) 0 var(--space-1); color: var(--ink-note); font-size: 0.8125rem; line-height: 1.35; }
-.fit-answer:empty { display: none; }
+.fit-note:empty { display: none; }
 
 /* The queue folds into "Not this one today" until there is room for it. */
 .queue > summary {

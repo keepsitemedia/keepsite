@@ -118,7 +118,7 @@ function drawBeside() {
   // It is a ceiling, offered as the other way; a lone task already listed
   // would only repeat the list.
   const run = picked === null ? [] : inOrderRun(page.order, start, states, leftOf, picked) as string[];
-  const repeat = run.length === 1 && queue.includes(run[0]);
+  const repeat = run.length === 1 && fits.includes(run[0]);
   const runEl = one<HTMLElement>('[data-fit-run]')!;
   runEl.textContent = picked === null || repeat ? '' : runLine(picked, run.map((id) => page.byId.get(id)!.title)) as string;
   runEl.hidden = runEl.textContent === '';

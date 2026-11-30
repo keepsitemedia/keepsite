@@ -25,8 +25,9 @@ const docked = [reference.length > 0 && 'reference', habits.length > 0 && 'habit
           <button type="button" class="fit-btn" data-fit={m} aria-pressed="false"><span class="fit-n">{m}</span> minutes<span class="fit-count" data-fit-count></span></button>
         ))}
       </div>
-      <p class="fit-none" data-fit-none hidden>No task left is short enough to finish in 45 minutes or less.</p>
-      <p class="fit-answer" data-fit-note></p>
+      {/* Shown only while tasks are open: with none, the column's own note says so. */}
+      <p class="fit-none" data-fit-none hidden>Every task left takes longer than {FIT_TIMES.at(-1)} minutes.</p>
+      <p class="fit-note" data-fit-note></p>
     </section>
 
     <details class="queue" data-others>
