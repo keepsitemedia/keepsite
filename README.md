@@ -210,7 +210,7 @@ Client content must never be committed to this repository, which is public. Keep
 
 ### Content shape
 
-`netlify/functions/lib/checklist/fixtures/sample.json` is the reference: a client with stages, sittings, steps, shared links, reference notes and habits. `push` validates the file and lists every problem before it uploads anything. A sitting has an `id`, `title`, `minutes` and `steps`, plus these optional fields:
+`netlify/functions/lib/checklist/fixtures/sample.json` is the reference: a client with stages, sittings, steps, shared links, reference notes and habits. `push` validates the file and lists every problem before it uploads anything. A sitting has an `id`, `title`, `minutes` and `steps`, plus these optional fields. A stage has an `id`, `title` and `sittings`, and may have a `summary`: one line of plain text, up to 140 characters, saying what the stage is for; the page shows it in the plan. The page calls a sitting a task and its steps steps; the files keep the word sitting.
 
 | Field | What it does |
 |---|---|

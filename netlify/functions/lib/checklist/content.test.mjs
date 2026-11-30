@@ -274,3 +274,23 @@ test('the skeleton carries no words and gives the same states and next sitting',
   assert.equal(skSittings[0].stage, 'st-cleanup');
   assert.deepEqual(skSittings.map((s) => s.minutes), sittings(sample).map((s) => s.minutes));
 });
+
+test('a stage summary is optional, and one line of plain text when given', () => {
+  const c = clone();
+  delete c.stages[0].summary;
+  assert.deepEqual(validateContent(c), []);
+  c.stages[0].summary = 'Fix the small things that show on every page.';
+  assert.deepEqual(validateContent(c), []);
+  c.stages[0].summary = 'x'.repeat(140);
+  assert.deepEqual(validateContent(c), []);
+});
+
+test('an empty, over-long, multi-line, marked-up or non-string summary is an error naming the stage', () => {
+  for (const bad of ['', '   ', 'x'.repeat(141), 'One line.\nTwo lines.', 'A <b>bold</b> stage.', 42, null]) {
+    const c = clone();
+    c.stages[1].summary = bad;
+    const e = validateContent(c);
+    assert.equal(e.length, 1, JSON.stringify(bad));
+    assert.match(e[0], /st-listings: summary/);
+  }
+});

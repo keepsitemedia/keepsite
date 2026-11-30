@@ -52,6 +52,14 @@ export function validateContent(doc) {
   list(doc.stages).forEach((stage, i) => {
     if (!isObj(stage)) return errors.push(`stages[${i}]: not an object`);
     claim(stage.id, `stages[${i}]`);
+    // Shown as text in the plan: one sentence, so no line breaks, and no
+    // tags that would print as themselves.
+    if (stage.summary !== undefined) {
+      const s = stage.summary;
+      if (typeof s !== 'string' || s.trim() === '' || s.length > 140 || /[\r\n<>]/.test(s)) {
+        errors.push(`${stage.id ?? `stages[${i}]`}: summary must be one line of plain text, 1 to 140 characters`);
+      }
+    }
     if (!Array.isArray(stage.sittings)) errors.push(`${stage.id ?? `stages[${i}]`}: sittings must be an array`);
     list(stage.sittings).forEach((s, j) => {
       const where = `stages[${i}].sittings[${j}]`;
