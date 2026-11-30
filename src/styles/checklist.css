@@ -748,8 +748,11 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 
 .skip-row { margin-bottom: var(--space-3); }
 
-.after { max-width: var(--measure); margin: var(--space-3) 0; }
+/* The moment a sitting is done: a slate rule (slate is "settled"), the
+   words, and the one thing to do next. */
+.after { max-width: var(--measure); margin: var(--space-3) 0 0; padding-top: var(--space-2); border-top: 2px solid var(--settled); }
 .done-line { font-weight: 700; margin-bottom: var(--space-2); }
+.after .btn { padding: 0.625rem 1.125rem; border-radius: var(--r-control); font-family: inherit; font-size: var(--step--1); letter-spacing: normal; text-transform: none; }
 @media (prefers-reduced-motion: no-preference) {
   .after.fade { animation: cl-fade 300ms ease-out; }
 }
@@ -792,6 +795,9 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 .go:hover .go-title { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
 .go:active { background: var(--sheet-press); }
 
+/* Neither side to go to: no empty pair of rules. */
+.goes:not(:has(.go:not([hidden]))) { display: none; }
+.nothing { margin: 0; color: var(--ink-note); font-size: var(--step--1); }
 .foot-help { margin: var(--space-1) 0 0; font-size: var(--step--1); }
 .sitting-foot > .help-panel { margin-left: 0; }
 .select { user-select: all; font-weight: 700; }

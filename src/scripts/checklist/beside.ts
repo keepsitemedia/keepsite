@@ -62,6 +62,11 @@ function drawBeside() {
   fill(one<HTMLElement>('[data-also-list]')!, along.map((m) => m.id));
   one<HTMLElement>('[data-also]')!.hidden = along.length === 0;
 
+  // With nothing open there is nothing to fit into her time.
+  const open = page.meta.some((m) => stateOf(m, p) === 'open');
+  one<HTMLElement>('.fit')!.hidden = !open;
+  one<HTMLElement>('[data-nothing]')!.hidden = open;
+
   // A choice made for one sitting stops being pressed once she moves on.
   if (fitFor !== null && fitFor !== page.current) {
     fitFor = null;

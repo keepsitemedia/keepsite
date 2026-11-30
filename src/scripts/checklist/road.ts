@@ -2,7 +2,7 @@
 // each stop's state and count, and the whole list behind its fold. Also
 // the two folds themselves (Whole list, and More where the tools fold).
 import { stageLeft, overallLeft, todayCount, totalLabel, stageLine } from '../../../netlify/functions/lib/checklist/estimate.mjs';
-import { page, one, onRender, view } from './state';
+import { page, one, onRender, view, nextOf, stateOf } from './state';
 import { recallDevice, rememberDevice } from './memory';
 
 // The rail shows its tools; narrower they fold behind More. Matches the
@@ -38,7 +38,10 @@ function drawRoad() {
       line = stageLine(title, row.doneSittings, row.totalSittings, stageLeft(st, p));
     } else btn.removeAttribute('aria-current');
   }
-  one('[data-stage-line]')!.textContent = line;
+  // With nothing left open (a link may still show a finished piece), the
+  // head says so rather than naming that piece's stage.
+  const waiting = page.meta.some((m) => stateOf(m, p) === 'waiting');
+  one('[data-stage-line]')!.textContent = nextOf(p) ? line : waiting ? 'Nothing is open just now' : 'Everything is done';
 }
 
 // A button that shows or hides the panel it controls.
