@@ -4,6 +4,7 @@
 // many sittings at once, and it stays closed until she asks for it.
 import { matchSitting, sortSittings } from '../../netlify/functions/lib/checklist/filter.mjs';
 import { sittingState, suggested, picks } from '../../netlify/functions/lib/checklist/content.mjs';
+import { saveQueue, timeoutSignal } from '../../netlify/functions/lib/checklist/save-queue.mjs';
 
 type Progress = { steps: Record<string, unknown>; skipped: Record<string, unknown>; updatedAt: string | null };
 type Summary = { done: number; total: number; stages: { id: string; doneSittings: number; totalSittings: number }[] };
@@ -27,6 +28,9 @@ const SAVE_FAILED = "Couldn't save. Check your connection and tap again.";
 const STALE = 'This checklist was updated. Reload the page.';
 const EXPIRED = 'Your PIN expired on this device. Reload the page to enter it again.';
 const POLL_MS = 60_000;
+// A request on a bad connection can hang without failing; past this it
+// counts as failed. data-save-timeout lets a browser test shorten it.
+const TIMEOUT_MS = 15_000;
 const PAGE = 10;
 const DEFAULTS: Filters = { q: '', status: 'todo', where: null, kind: null, stage: null, maxMinutes: null, sort: 'suggested' };
 
@@ -72,6 +76,7 @@ function start(boot: Boot) {
   // whatever a poll or another save reports until its own save answers.
   const pendingSteps = new Map<string, boolean>();
   const pendingSkips = new Map<string, boolean>();
+  const timeoutMs = Number(dataEl?.dataset.saveTimeout) || TIMEOUT_MS;
 
   const status = one<HTMLElement>('[data-status]')!;
   const after = one<HTMLElement>('[data-after]')!;
@@ -353,7 +358,7 @@ function start(boot: Boot) {
     after.classList.remove('fade');
     void after.offsetWidth;
     after.classList.add('fade');
-    if (finished) say(doneLine.textContent, false);
+    if (finished && !failed.size) say(doneLine.textContent, false);
   }
 
   // Saving and polling ------------------------------------------------
@@ -382,44 +387,64 @@ function start(boot: Boot) {
       accept((await res.json()) as Reply);
       return 'ok';
     } catch {
+      // A network error, or a timeout aborting the request through its signal.
       return 'failed';
     }
   }
 
-  const post = (body: object) => call('/checklist/api/step', {
+  const post = (body: object, signal: AbortSignal) => call('/checklist/api/step', {
     method: 'POST',
+    signal,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ slug: boot.slug, t: boot.t, ...body }),
   });
 
-  function settle(result: Result) {
+  // The saves the failure message is about. A later save of something else
+  // working must not clear it, or she may never see that a box reverted; it
+  // goes when she next acts, or when every one of these saves after all.
+  const failed = new Set<string>();
+
+  function settle(result: Result, key = '') {
     if (result === 'expired') { expired = true; say(EXPIRED); }
     else if (result === 'stale') say(STALE);
-    else if (result === 'failed') say(SAVE_FAILED);
-    else if (status.textContent && !expired) say('');
+    else if (result === 'failed') {
+      failed.add(key);
+      // Once for a run of failures, not once each.
+      if (status.textContent !== SAVE_FAILED) say(SAVE_FAILED);
+    }
+    else {
+      failed.delete(key);
+      if (!failed.size && status.textContent && !expired) say('');
+    }
   }
 
-  // The server's save is read-then-write, so two in flight at once can each
-  // read the old document and the second write drops the first tick. Saves
-  // go out one at a time; each starts when the one before it settles,
-  // whether it worked or not.
-  let queue: Promise<unknown> = Promise.resolve();
-  function enqueue(body: object): Promise<Result> {
-    const run = queue.then(() => post(body));
-    queue = run.catch(() => undefined);
-    return run;
+  function acted() {
+    failed.clear();
+    if (status.textContent === SAVE_FAILED) say('');
   }
+
+  // A save that timed out may still have reached the server, so once the
+  // queue is empty after a failure, ask the server what it holds.
+  const enqueue = saveQueue(async (body: object, signal: AbortSignal) => {
+    const result = await post(body, signal);
+    if (result !== 'ok') throw result;
+    return result;
+  }, { timeoutMs, onIdle: (anyFailed: boolean) => { if (anyFailed) poll(); } });
 
   async function save(pending: Map<string, boolean>, id: string, value: boolean, body: object) {
+    const key = `${pending === pendingSteps ? 'step' : 'skip'}:${id}`;
     pending.set(id, value);
     render();
-    const result = await enqueue(body);
+    const result: Result = await enqueue(body).then(
+      () => 'ok' as const,
+      (e: unknown) => (e === 'expired' || e === 'stale' ? e : 'failed'),
+    );
     // A later tap on the same box owns it now; its own save will settle it.
     const mine = pending.get(id) === value;
     if (mine) pending.delete(id);
     // Whatever the Done line claimed may no longer be true.
     if (result !== 'ok') after.hidden = true;
-    settle(result);
+    settle(result, key);
     render();
     return mine && result === 'ok';
   }
@@ -427,6 +452,7 @@ function start(boot: Boot) {
   async function tick(box: HTMLInputElement) {
     const id = box.dataset.step ?? '';
     const value = box.checked;
+    acted();
     const m = sittingOfStep.get(id);
     if (!value && m?.id === current) after.hidden = true;
     const saved = await save(pendingSteps, id, value, { id, done: value });
@@ -437,6 +463,7 @@ function start(boot: Boot) {
 
   async function skip(m: Meta) {
     const value = stateOf(m, view()) !== 'skipped';
+    acted();
     if (!value) after.hidden = true;
     const saved = await save(pendingSkips, m.id, value, { sitting: m.id, skipped: value });
     if (saved && value && m.id === current && stateOf(m, progress) === 'skipped') showAfter(m, false);
@@ -445,7 +472,10 @@ function start(boot: Boot) {
   async function poll() {
     if (document.hidden || expired) return;
     const q = new URLSearchParams({ slug: boot.slug, t: boot.t });
-    const result = await call(`/checklist/api/progress?${q}`);
+    const t = timeoutSignal(timeoutMs);
+    // A poll that times out is skipped; the next one tries again.
+    const result = await call(`/checklist/api/progress?${q}`, { signal: t.signal });
+    t.clear();
     if (result === 'expired') settle(result);
     if (result !== 'ok') return;
     // Ticked on another device while this one showed "Everything is ticked."
@@ -469,7 +499,7 @@ function start(boot: Boot) {
     if (!navigator.clipboard) return select();
     navigator.clipboard.writeText(code.textContent ?? '').then(() => {
       btn.textContent = 'Copied';
-      say('Copied', false);
+      if (!failed.size) say('Copied', false);
       setTimeout(() => {
         btn.textContent = 'Copy';
         if (status.textContent === 'Copied') say('');

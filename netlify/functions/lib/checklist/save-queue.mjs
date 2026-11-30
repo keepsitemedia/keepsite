@@ -1,0 +1,62 @@
+// The checklist's save queue. Runs in the browser as well as under
+// node --test, so it imports nothing.
+//
+// The server's save is read-then-write, so two in flight at once can each
+// read the old document and the second write drops the first tick. Saves go
+// out one at a time, in order; each starts when the one before it settles,
+// worked, failed or timed out, so one stalled request cannot hold the rest.
+
+/**
+ * A signal that aborts after ms; clear() stops the fallback timer early.
+ * @param {number} ms
+ * @returns {{ signal: AbortSignal, clear: () => void }}
+ */
+export function timeoutSignal(ms) {
+  if (typeof AbortSignal.timeout === 'function') return { signal: AbortSignal.timeout(ms), clear() {} };
+  const c = new AbortController();
+  const timer = setTimeout(() => c.abort(), ms);
+  return { signal: c.signal, clear: () => clearTimeout(timer) };
+}
+
+/**
+ * @template J, R
+ * @param {(job: J, signal: AbortSignal) => Promise<R>} send
+ * @param {{ timeoutMs?: number, onIdle?: (failed: boolean) => void }} [options]
+ *   onIdle runs once each time the queue empties; failed is whether any job
+ *   since the last time rejected or timed out.
+ * @returns {(job: J) => Promise<R>}
+ */
+export function saveQueue(send, { timeoutMs = 15_000, onIdle = () => {} } = {}) {
+  /** @type {Promise<void>} */
+  let tail = Promise.resolve();
+  let queued = 0;
+  let failed = false;
+
+  // A send that ignores its signal still ends here at the timeout.
+  /** @param {J} job @returns {Promise<R>} */
+  const run = (job) => new Promise((resolve, reject) => {
+    const t = timeoutSignal(timeoutMs);
+    const stop = () => reject(t.signal.reason);
+    t.signal.addEventListener('abort', stop, { once: true });
+    Promise.resolve()
+      .then(() => send(job, t.signal))
+      .then(resolve, reject)
+      .finally(() => {
+        t.signal.removeEventListener('abort', stop);
+        t.clear();
+      });
+  });
+
+  return function enqueue(job) {
+    queued += 1;
+    const result = tail.then(() => run(job));
+    tail = result.then(() => {}, () => { failed = true; }).then(() => {
+      queued -= 1;
+      if (queued > 0) return;
+      const any = failed;
+      failed = false;
+      onIdle(any);
+    });
+    return result;
+  };
+}
