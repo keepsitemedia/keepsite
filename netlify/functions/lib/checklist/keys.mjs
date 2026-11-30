@@ -10,15 +10,15 @@
 
 /** What the ? sheet lists, in the order it lists them. */
 export const KEYS = [
-  { keys: ['j'], label: 'Next step', action: 'step-next' },
-  { keys: ['k'], label: 'Previous step', action: 'step-prev' },
-  { keys: ['x'], label: 'Tick or untick the step', action: 'tick' },
-  { keys: ['n'], label: 'Next piece', action: 'sitting-next' },
-  { keys: ['p'], label: 'Previous piece', action: 'sitting-prev' },
-  { keys: ['/'], label: 'Search', action: 'search' },
-  { keys: ['b'], label: 'Browse all', action: 'browse' },
-  { keys: ['r'], label: 'Reference', action: 'reference' },
-  { keys: ['?'], label: 'This list', action: 'sheet' },
+  { keys: ['j'], label: 'Go to the next step', action: 'step-next' },
+  { keys: ['k'], label: 'Go to the previous step', action: 'step-prev' },
+  { keys: ['x'], label: 'Tick or untick the step you are on', action: 'tick' },
+  { keys: ['n'], label: 'Open the next task', action: 'sitting-next' },
+  { keys: ['p'], label: 'Open the previous task', action: 'sitting-prev' },
+  { keys: ['/'], label: 'Search the whole plan', action: 'search' },
+  { keys: ['b'], label: 'See the whole plan', action: 'browse' },
+  { keys: ['r'], label: 'Open the reference', action: 'reference' },
+  { keys: ['?'], label: 'Show this list of keys', action: 'sheet' },
   { keys: ['Esc'], label: 'Close what is open', action: 'close' },
 ];
 
