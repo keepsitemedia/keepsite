@@ -69,7 +69,11 @@ export function joinTitles(titles) {
   return `${q.slice(0, -1).join(', ')} and ${q.at(-1)}`;
 }
 
-/** A task's state as she reads it in the plan. */
+/**
+ * A task's state as she reads it in the plan.
+ * @param {string} state
+ * @param {{ suggested?: boolean, anyTime?: boolean, waitingOn?: string[] }} [opts]
+ */
 export function stateWords(state, { suggested = false, anyTime = false, waitingOn: titles = [] } = {}) {
   if (state === 'done') return 'Done';
   if (state === 'skipped') return 'Skipped';
@@ -104,7 +108,15 @@ export function overallLine(done, total) {
 }
 
 /** The count over the whole plan: its size, or how many tasks a search leaves. */
-export function planCount({ shown, total, stages = 0, filtered }) {
-  if (filtered) return `${shown} of ${total} tasks ${shown === 1 ? 'matches' : 'match'}`;
+export function planCount({ shown, total, stages = 0, filtered, shortest = false }) {
+  const order = shortest ? ', shortest first' : '';
+  if (filtered) return `${shown} of ${total} tasks ${shown === 1 ? 'matches' : 'match'}${order}`;
+  if (shortest) return `${plural(total, 'task', 'tasks')}${order}`;
   return `${plural(total, 'task', 'tasks')} in ${plural(stages, 'stage', 'stages')}`;
+}
+
+/** A stage's count in the plan: "0 of 21 done", or all of them. */
+export function stopCount(done, total) {
+  if (total > 0 && done >= total) return total === 1 ? 'Done' : `All ${total} done`;
+  return `${done} of ${total} done`;
 }

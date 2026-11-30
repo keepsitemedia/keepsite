@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   stageTasks, planPositions, placePhrase, taskFacts, stageFacts, waitingOn,
-  joinTitles, stateWords, waitSentence, roleLabel, fitLine, overallLine, planCount,
+  joinTitles, stateWords, waitSentence, roleLabel, fitLine, overallLine, planCount, stopCount,
 } from './plan.mjs';
 
 const sk = {
@@ -116,4 +116,13 @@ test('the plan count says what is shown', () => {
   assert.equal(planCount({ shown: 1, total: 1, stages: 1, filtered: false }), '1 task in 1 stage');
   assert.equal(planCount({ shown: 3, total: 142, filtered: true }), '3 of 142 tasks match');
   assert.equal(planCount({ shown: 1, total: 142, filtered: true }), '1 of 142 tasks matches');
+  assert.equal(planCount({ shown: 142, total: 142, filtered: false, shortest: true }), '142 tasks, shortest first');
+  assert.equal(planCount({ shown: 3, total: 142, filtered: true, shortest: true }), '3 of 142 tasks match, shortest first');
+});
+
+test('a stage in the plan says how many of its tasks are done', () => {
+  assert.equal(stopCount(0, 21), '0 of 21 done');
+  assert.equal(stopCount(3, 6), '3 of 6 done');
+  assert.equal(stopCount(6, 6), 'All 6 done');
+  assert.equal(stopCount(1, 1), 'Done');
 });
