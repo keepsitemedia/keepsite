@@ -957,6 +957,7 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   .fit-btn:nth-child(4) { border-radius: 0 0 var(--r-control) 0; }
 }
 .fit-none { margin: 0; color: var(--ink-soft); font-size: var(--step--1); }
+.fit-run { margin: var(--space-1) 0 0; color: var(--ink-soft); font-size: var(--step--1); }
 .queue-back { margin: 0 0 var(--space-1); font-size: var(--step--1); }
 .queue-back .link-btn { min-height: 0; }
 .run-now { grid-column: 1 / -1; color: var(--ink); font-size: 0.8125rem; font-weight: 700; }

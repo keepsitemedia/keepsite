@@ -4,7 +4,8 @@
 // search and the choices above it narrow the same outline; sorted by
 // length it becomes one list. Closed until she asks for it.
 import { sittingLeft } from '../../../netlify/functions/lib/checklist/estimate.mjs';
-import { taskTime, stageTasks, placePhrase, stateWords, stopCount, waitingOn, waitSentence } from '../../../netlify/functions/lib/checklist/plan.mjs';
+import { FIT_TIMES, timeBand } from '../../../netlify/functions/lib/checklist/order.mjs';
+import { bandLabel, taskTime, stageTasks, placePhrase, stateWords, stopCount, waitingOn, waitSentence } from '../../../netlify/functions/lib/checklist/plan.mjs';
 
 interface Props {
   rows: { s: any; stage: any; state: string }[];
@@ -70,7 +71,7 @@ const waitsFor = (s: any) => titlesOf(waitingOn(s, (id: string) => byId.get(id)?
       <label class="field time-field"><span>Time</span>
         <select data-f="maxMinutes">
           <option value="">Any length</option>
-          {[5, 15, 30, 45].map((m) => <option value={m}>{m} minutes or less</option>)}
+          {FIT_TIMES.map((m) => <option value={m}>{bandLabel(timeBand(FIT_TIMES, m)!)}</option>)}
         </select>
       </label>
       <label class="field order-field"><span>Order</span>

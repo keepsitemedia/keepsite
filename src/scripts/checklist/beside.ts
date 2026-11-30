@@ -1,9 +1,9 @@
 // The side column: the tasks that fit the time she has, the short queue
 // in plan order, the any-time tasks, and the reference docked next to the
 // task from half a screen up.
-import { upNext, fitCounts, fitList, inOrderRun, queueRows, alsoOpen, nextQueued } from '../../../netlify/functions/lib/checklist/order.mjs';
-import { sittingLeft, minutesLabel } from '../../../netlify/functions/lib/checklist/estimate.mjs';
-import { placePhrase, runLine, fitCountLabel, fitHeading } from '../../../netlify/functions/lib/checklist/plan.mjs';
+import { upNext, fitCounts, fitList, inOrderRun, timeBand, FIT_TIMES, queueRows, alsoOpen, nextQueued } from '../../../netlify/functions/lib/checklist/order.mjs';
+import { sittingLeft } from '../../../netlify/functions/lib/checklist/estimate.mjs';
+import { placePhrase, runLine, fitCountLabel, fitHeading, bandLabel } from '../../../netlify/functions/lib/checklist/plan.mjs';
 import { wordStart } from '../../../netlify/functions/lib/checklist/filter.mjs';
 import { page, one, all, onRender, render, view, stateOf, stateById, nextOf, returnFocus, type Meta } from './state';
 import { recall, remember } from './memory';
@@ -56,10 +56,10 @@ function fill(list: HTMLElement, ids: string[]) {
   list.replaceChildren(...ids.map((id) => runRow(page.byId.get(id)!)));
 }
 
-const MINUTES = [5, 15, 30, 45];
 const FIT_ROWS = 5;
-let fitAnswer: HTMLElement;
-// The time she picked, for this visit only: a reload starts from the plan order.
+let fitNote: HTMLElement;
+// The time band she picked, by its top, for this visit only: a reload
+// starts from the plan order.
 let picked: number | null = null;
 // Said once when ticks leave nothing in the picked time, until she picks again.
 let dropped = '';
@@ -74,10 +74,10 @@ function drawBeside() {
   const states = stateById(p);
   const leftOf = (id: string) => left(page.byId.get(id)!);
 
-  // How many tasks fit each time, from minutes left, after every tick.
-  const counts = fitCounts(page.order, states, leftOf, MINUTES) as Map<number, number>;
+  // How many tasks fall in each band, from minutes left, after every tick.
+  const counts = fitCounts(page.order, states, leftOf, FIT_TIMES) as Map<number, number>;
   if (picked !== null && !counts.get(picked)) {
-    dropped = `Nothing left fits ${minutesLabel(picked)}. Showing the plan order again.`;
+    dropped = `Nothing left takes ${bandLabel(timeBand(FIT_TIMES, picked)!)}. Showing the plan order again.`;
     picked = null;
     say(dropped);
   }
@@ -91,14 +91,15 @@ function drawBeside() {
   one<HTMLElement>('[data-fit-choices]')!.hidden = !anyFit;
   one<HTMLElement>('[data-fit-none]')!.hidden = anyFit;
 
-  // With a time picked the list holds what fits it; otherwise the plan order.
-  const fits = picked === null ? [] : fitList(page.order, states, leftOf, picked) as string[];
+  // With a time picked the list holds its band; otherwise the plan order.
+  const band = picked === null ? null : timeBand(FIT_TIMES, picked);
+  const fits = band === null ? [] : fitList(page.order, states, leftOf, band) as string[];
   const queue = picked === null
     ? upNext(page.order, page.current, states, queueRows(deskUp.matches)) as string[]
     : fits.slice(0, FIT_ROWS);
   fill(one<HTMLElement>('[data-queue]')!, queue);
   one<HTMLElement>('[data-others]')!.hidden = queue.length === 0;
-  const head = picked === null ? PLAN_ORDER : fitHeading(picked) as string;
+  const head = band === null ? PLAN_ORDER : fitHeading(band) as string;
   one('[data-queue-head]')!.textContent = head;
   // On a phone the fold's own words follow the list it opens.
   one('[data-queue-summary]')!.textContent = picked === null ? 'Not this task today?' : head;
@@ -114,8 +115,14 @@ function drawBeside() {
   // when it is open, else from the one we suggest.
   const shown = page.current && states(page.current) === 'open' ? page.current : null;
   const start = shown ?? nextOf(p)?.id ?? null;
+  // It is a ceiling, offered as the other way; a lone task already listed
+  // would only repeat the list.
   const run = picked === null ? [] : inOrderRun(page.order, start, states, leftOf, picked) as string[];
-  fitAnswer.textContent = picked === null ? dropped : runLine(picked, run.map((id) => page.byId.get(id)!.title)) as string;
+  const repeat = run.length === 1 && queue.includes(run[0]);
+  const runEl = one<HTMLElement>('[data-fit-run]')!;
+  runEl.textContent = picked === null || repeat ? '' : runLine(picked, run.map((id) => page.byId.get(id)!.title)) as string;
+  runEl.hidden = runEl.textContent === '';
+  fitNote.textContent = picked === null ? dropped : '';
 
   // Any-time work she might forget while the main line has her attention.
   const isAlongside = (id: string) => page.byId.get(id)?.sk.alongside === true;
@@ -143,10 +150,11 @@ function chooseMinutes(btn: HTMLButtonElement) {
   // On a phone the list is folded under the task; a pick opens it.
   if (picked !== null) one<HTMLDetailsElement>('[data-others]')!.open = true;
   render();
-  const n = picked === null ? 0 : (fitList(page.order, stateById(view()), (id: string) => left(page.byId.get(id)!), picked) as string[]).length;
-  say(picked === null
+  const band = picked === null ? null : timeBand(FIT_TIMES, picked);
+  const n = band === null ? 0 : (fitList(page.order, stateById(view()), (id: string) => left(page.byId.get(id)!), band) as string[]).length;
+  say(band === null
     ? 'Showing the tasks after this one, in order.'
-    : `${n} ${n === 1 ? 'task fits' : 'tasks fit'} in ${minutesLabel(picked)}. The first ${Math.min(n, FIT_ROWS)} are listed after the time buttons.`);
+    : `${n} ${n === 1 ? 'task takes' : 'tasks take'} ${bandLabel(band)}. The first ${Math.min(n, FIT_ROWS)} are listed after the time buttons.`);
 }
 
 function clearMinutes() {
@@ -303,7 +311,7 @@ function mark(panel: HTMLElement, ws: string[]) {
 }
 
 export function initBeside() {
-  fitAnswer = one<HTMLElement>('[data-fit-answer]')!;
+  fitNote = one<HTMLElement>('[data-fit-note]')!;
   dock = one<HTMLElement>('[data-dock]');
   filterBox = one<HTMLInputElement>('[data-dock-filter]');
   onRender(drawBeside);

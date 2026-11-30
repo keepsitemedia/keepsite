@@ -5,6 +5,7 @@
 import { matchSitting, sortSittings, facetCounts, wordStart } from '../../../netlify/functions/lib/checklist/filter.mjs';
 import { snippet } from '../../../netlify/functions/lib/checklist/snippet.mjs';
 import { sittingLeft } from '../../../netlify/functions/lib/checklist/estimate.mjs';
+import { FIT_TIMES, timeBand } from '../../../netlify/functions/lib/checklist/order.mjs';
 import { stageTasks, stateWords, stopCount, waitingOn, waitSentence, planCount } from '../../../netlify/functions/lib/checklist/plan.mjs';
 import { page, one, all, render, onRender, view, stateOf, stateById, nextOf, returnFocus, type Item, type State } from './state';
 import { openSitting, timeOf } from './sitting';
@@ -13,10 +14,10 @@ type Status = 'all' | 'todo' | 'done';
 type Sort = 'suggested' | 'shortest';
 type Filters = {
   q: string; status: Status; where: string | null; kind: string | null;
-  stage: string | null; maxMinutes: number | null; sort: Sort;
+  stage: string | null; minMinutes: number | null; maxMinutes: number | null; sort: Sort;
 };
 const PAGE = 10;
-const DEFAULTS: Filters = { q: '', status: 'all', where: null, kind: null, stage: null, maxMinutes: null, sort: 'suggested' };
+const DEFAULTS: Filters = { q: '', status: 'all', where: null, kind: null, stage: null, minMinutes: null, maxMinutes: null, sort: 'suggested' };
 const FACETS = ['where', 'kind'] as const;
 
 let browse: HTMLElement;
@@ -44,6 +45,14 @@ let resultScroll = 0;
 // Stages she has open in the outline. Searching opens every stage with a
 // match; clearing the search goes back to the stage she is in.
 const openStages = new Set<string>();
+
+// A time is a band, the same bands as the side column's; a value that is
+// no band (an old ceiling) narrows nothing.
+function setBand(top: number | null) {
+  const band = top === null ? null : timeBand(FIT_TIMES, top) as { min: number; max: number } | null;
+  filters.minMinutes = band?.min ?? null;
+  filters.maxMinutes = band?.max ?? null;
+}
 
 const narrowed = () =>
   filters.q.trim() !== '' || filters.status !== 'all' || filters.where !== null || filters.kind !== null
@@ -229,6 +238,7 @@ function showBrowse() {
  */
 export function openBrowse(from: HTMLElement | null, stage: string | null = null, preset: Partial<Filters> = {}) {
   filters = { ...DEFAULTS, ...preset };
+  setBand(filters.maxMinutes);
   opener = from ?? (document.activeElement as HTMLElement | null);
   unfoldChoices(Object.keys(preset).length > 0);
   changed();
@@ -387,7 +397,7 @@ export function initBrowse() {
     if (!(el instanceof HTMLSelectElement) || !el.dataset.f || !browse.contains(el)) return;
     const v = el.value;
     if (el.dataset.f === 'where' || el.dataset.f === 'kind' || el.dataset.f === 'stage') filters[el.dataset.f] = v || null;
-    else if (el.dataset.f === 'maxMinutes') filters.maxMinutes = v ? Number(v) : null;
+    else if (el.dataset.f === 'maxMinutes') setBand(v ? Number(v) : null);
     else if (el.dataset.f === 'sort') filters.sort = v === 'shortest' ? 'shortest' : 'suggested';
     writeControls();
     changed();

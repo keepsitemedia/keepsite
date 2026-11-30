@@ -5,13 +5,13 @@
 // reference when she opens it. The page script fills the lists; they hold
 // tasks, never steps.
 import Reference from './Reference.astro';
+import { FIT_TIMES } from '../../../netlify/functions/lib/checklist/order.mjs';
 
 interface Props {
   reference: any[];
   habits: any[];
 }
 const { reference, habits } = Astro.props;
-const MINUTES = [5, 15, 30, 45];
 const docked = [reference.length > 0 && 'reference', habits.length > 0 && 'habits'].filter(Boolean);
 ---
 <aside class="beside" aria-label="Other tasks" data-beside>
@@ -19,14 +19,14 @@ const docked = [reference.length > 0 && 'reference', habits.length > 0 && 'habit
     <p class="nothing" data-nothing hidden>Nothing else is open right now. <button type="button" class="link-btn" data-browse-open>See the whole plan</button> for what is done and what is waiting.</p>
     <section class="fit" aria-labelledby="h-fit">
       <h2 id="h-fit" class="cue">Short on time?</h2>
-      <p class="helper" id="fit-help">Pick how long you have and we'll list the tasks you can finish in it.</p>
+      <p class="helper" id="fit-help">Pick how long you have and we'll list tasks that fill it.</p>
       <div class="fit-choices" role="group" aria-labelledby="h-fit" aria-describedby="fit-help" data-fit-choices>
-        {MINUTES.map((m) => (
+        {FIT_TIMES.map((m) => (
           <button type="button" class="fit-btn" data-fit={m} aria-pressed="false"><span class="fit-n">{m}</span> minutes<span class="fit-count" data-fit-count></span></button>
         ))}
       </div>
       <p class="fit-none" data-fit-none hidden>No task left is short enough to finish in 45 minutes or less.</p>
-      <p class="fit-answer" data-fit-answer></p>
+      <p class="fit-answer" data-fit-note></p>
     </section>
 
     <details class="queue" data-others>
@@ -34,6 +34,8 @@ const docked = [reference.length > 0 && 'reference', habits.length > 0 && 'habit
       <h2 class="cue queue-head" id="h-queue" data-queue-head>After this task, in order</h2>
       <p class="queue-back" data-fit-clear-row hidden><button type="button" class="link-btn" data-fit-clear>Show the plan order again</button></p>
       <ol class="run" data-queue aria-labelledby="h-queue"></ol>
+      {/* The other way to spend the time: in plan order, under the band's list. */}
+      <p class="fit-run" data-fit-run hidden></p>
       <p class="queue-more">
         <button type="button" class="link-btn" data-fit-all hidden></button>
         <button type="button" class="link-btn" data-browse-open data-plan-link>See the whole plan</button>
