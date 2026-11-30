@@ -52,7 +52,7 @@ const leftOf = (id) => left[id];
 const TIMES = [5, 15, 30, 45];
 
 test('each time is a band from just over the time before it', () => {
-  assert.deepEqual(timeBand(TIMES, 5), { min: 1, max: 5 });
+  assert.deepEqual(timeBand(TIMES, 5), { min: 0, max: 5 }, 'the first band takes a task with nothing left to time');
   assert.deepEqual(timeBand(TIMES, 15), { min: 6, max: 15 });
   assert.deepEqual(timeBand(TIMES, 30), { min: 16, max: 30 });
   assert.deepEqual(timeBand(TIMES, 45), { min: 31, max: 45 });
@@ -75,6 +75,20 @@ test('band edges: 5, 6, 15, 16, 30, 31 and 45 each land in one band', () => {
 test('fit counts leave out done, skipped and waiting tasks', () => {
   const st = states({ a3: 'done', b1: 'skipped', a2: 'waiting' });
   assert.deepEqual([...fitCounts(order, st, leftOf, [5, 15])], [[5, 0], [15, 0]]);
+});
+
+test('an open task with 0 minutes left lands in the first band', () => {
+  const at = { z: 0, f: 5, g: 6 };
+  assert.deepEqual([...fitCounts(['z', 'f', 'g'], states(), (id) => at[id], TIMES)], [[5, 2], [15, 1], [30, 0], [45, 0]]);
+  assert.deepEqual(fitList(['z', 'f', 'g'], states(), (id) => at[id], timeBand(TIMES, 5)), ['z', 'f']);
+});
+
+test('the band counts add up to every open task of 45 minutes or less', () => {
+  const mins = { a: 0, b: 1, c: 5, d: 6, e: 15, f: 16, g: 30, h: 31, i: 45, j: 50 };
+  const ids = Object.keys(mins);
+  const st = states({ b: 'done', h: 'waiting' });
+  const total = [...fitCounts(ids, st, (id) => mins[id], TIMES).values()].reduce((x, y) => x + y, 0);
+  assert.equal(total, ids.filter((id) => st(id) === 'open' && mins[id] <= 45).length);
 });
 
 test('a partly done task moves down a band as its minutes left shrink', () => {
