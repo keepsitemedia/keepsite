@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { saveQueue, timeoutSignal, disagreeing } from './save-queue.mjs';
+import { saveQueue, timeoutSignal, disagreeing, nextStatus } from './save-queue.mjs';
 
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
@@ -99,4 +99,51 @@ test('disagreeing keeps only the failed saves the server does not yet hold', () 
   assert.equal(wanted.size, 4, 'the input is left alone');
   assert.equal(disagreeing(new Map([['step:a', true], ['step:b', false]]), { steps: { a: {} }, skipped: {} }).size, 0);
   assert.equal(disagreeing(new Map([['step:a', false]]), { steps: null }).size, 0);
+});
+
+const msg = (kind, text = kind) => ({ kind, text });
+const KINDS = ['expired', 'stale', 'failed', 'info'];
+
+test('nextStatus: every message shows when nothing is up', () => {
+  for (const k of KINDS) {
+    const m = msg(k);
+    assert.equal(nextStatus(null, m), m);
+  }
+});
+
+test('nextStatus: every pair of current and incoming follows the priority', () => {
+  // Rows: what is showing. Columns: what arrives. 'new' means the incoming
+  // message replaces it, 'keep' that the current one stays as it is.
+  const table = {
+    expired: { expired: 'keep', stale: 'keep', failed: 'keep', info: 'keep' },
+    stale: { expired: 'new', stale: 'keep', failed: 'keep', info: 'keep' },
+    failed: { expired: 'new', stale: 'new', failed: 'keep', info: 'keep' },
+    info: { expired: 'new', stale: 'new', failed: 'new', info: 'new' },
+  };
+  for (const cur of KINDS) {
+    for (const inc of KINDS) {
+      const c = msg(cur, `${cur} now`);
+      const i = msg(inc, `${inc} later`);
+      const want = table[cur][inc] === 'new' ? i : c;
+      assert.equal(nextStatus(c, i), want, `${cur} showing, ${inc} arrives`);
+    }
+  }
+});
+
+test('nextStatus: clearing removes only that kind, and never expired or stale', () => {
+  for (const cur of KINDS) {
+    for (const k of KINDS) {
+      const c = msg(cur);
+      const gone = cur === k && (k === 'failed' || k === 'info');
+      assert.equal(nextStatus(c, { clear: k }), gone ? null : c, `clear ${k} while ${cur} showing`);
+    }
+  }
+  assert.equal(nextStatus(null, { clear: 'failed' }), null);
+});
+
+test('nextStatus: clearing with a text removes only that exact message', () => {
+  const copied = msg('info', 'Copied');
+  const done = msg('info', 'Done: Footer.');
+  assert.equal(nextStatus(copied, { clear: 'info', text: 'Copied' }), null);
+  assert.equal(nextStatus(done, { clear: 'info', text: 'Copied' }), done);
 });

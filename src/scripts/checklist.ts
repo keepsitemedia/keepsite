@@ -4,7 +4,7 @@
 // many sittings at once, and it stays closed until she asks for it.
 import { matchSitting, sortSittings } from '../../netlify/functions/lib/checklist/filter.mjs';
 import { sittingState, suggested, picks } from '../../netlify/functions/lib/checklist/content.mjs';
-import { saveQueue, timeoutSignal, disagreeing } from '../../netlify/functions/lib/checklist/save-queue.mjs';
+import { saveQueue, timeoutSignal, disagreeing, nextStatus } from '../../netlify/functions/lib/checklist/save-queue.mjs';
 
 type Progress = { steps: Record<string, unknown>; skipped: Record<string, unknown>; updatedAt: string | null };
 type Summary = { done: number; total: number; stages: { id: string; doneSittings: number; totalSittings: number }[] };
@@ -76,7 +76,10 @@ function start(boot: Boot) {
   // whatever a poll or another save reports until its own save answers.
   const pendingSteps = new Map<string, boolean>();
   const pendingSkips = new Map<string, boolean>();
-  const timeoutMs = Number(dataEl?.dataset.saveTimeout) || TIMEOUT_MS;
+  // AbortSignal.timeout throws on a negative or unbounded value, which
+  // would fail every save at once.
+  const asked = Number(dataEl?.dataset.saveTimeout);
+  const timeoutMs = Number.isFinite(asked) && asked > 0 ? Math.min(asked, 60_000) : TIMEOUT_MS;
 
   const status = one<HTMLElement>('[data-status]')!;
   const after = one<HTMLElement>('[data-after]')!;
@@ -107,11 +110,17 @@ function start(boot: Boot) {
 
   // Status messages ---------------------------------------------------
 
-  // Errors show under the steps; confirmations ("Copied", "Done: …") are
-  // already on screen elsewhere and are only announced.
-  function say(text: string, visible = true) {
-    status.classList.toggle('visually-hidden', !visible);
-    status.textContent = text;
+  // Errors show under the steps; info ("Copied", "Done: …") is already on
+  // screen elsewhere and is only announced. nextStatus decides which wins.
+  type Shown = { kind: 'expired' | 'stale' | 'failed' | 'info'; text: string };
+  let shown: Shown | null = null;
+  function say(incoming: Shown | { clear: Shown['kind']; text?: string }) {
+    const next = nextStatus(shown, incoming) as Shown | null;
+    // Unchanged is not rewritten, so a run of failures is announced once.
+    if (next === shown) return;
+    shown = next;
+    status.classList.toggle('visually-hidden', next?.kind === 'info');
+    status.textContent = next?.text ?? '';
   }
 
   // Browse ------------------------------------------------------------
@@ -358,7 +367,7 @@ function start(boot: Boot) {
     after.classList.remove('fade');
     void after.offsetWidth;
     after.classList.add('fade');
-    if (finished && !failed.size) say(doneLine.textContent, false);
+    if (finished) say({ kind: 'info', text: doneLine.textContent ?? '' });
   }
 
   // Saving and polling ------------------------------------------------
@@ -405,24 +414,29 @@ function start(boot: Boot) {
   // of these saves after all, or when a poll shows the server holds them.
   let failed = new Map<string, boolean>();
 
-  function settle(result: Result, key = '', value = false) {
-    if (result === 'expired') { expired = true; say(EXPIRED); }
-    else if (result === 'stale') say(STALE);
+  // superseded: a newer save of the same box is queued or in flight, and
+  // its answer, not this one, says whether her last wish was kept.
+  function settle(result: Result, key = '', value = false, superseded = false) {
+    if (result === 'expired') { expired = true; say({ kind: 'expired', text: EXPIRED }); }
+    else if (result === 'stale') say({ kind: 'stale', text: STALE });
     else if (result === 'failed') {
+      if (superseded) return;
       failed.set(key, value);
-      // Once for a run of failures, not once each.
-      if (status.textContent !== SAVE_FAILED) say(SAVE_FAILED);
+      say({ kind: 'failed', text: SAVE_FAILED });
     }
     else {
       failed.delete(key);
-      if (!failed.size && status.textContent && !expired) say('');
+      if (!failed.size) say({ clear: 'failed' });
     }
   }
 
   function acted() {
     failed.clear();
-    if (status.textContent === SAVE_FAILED) say('');
+    say({ clear: 'failed' });
   }
+
+  // The latest save asked for each box, by number.
+  const latest = new Map<string, number>();
 
   // A save that timed out may still have reached the server, so once the
   // queue is empty after a failure, ask the server what it holds.
@@ -434,6 +448,8 @@ function start(boot: Boot) {
 
   async function save(pending: Map<string, boolean>, id: string, value: boolean, body: object) {
     const key = `${pending === pendingSteps ? 'step' : 'skip'}:${id}`;
+    const seq = (latest.get(key) ?? 0) + 1;
+    latest.set(key, seq);
     pending.set(id, value);
     render();
     const result: Result = await enqueue(body).then(
@@ -441,11 +457,11 @@ function start(boot: Boot) {
       (e: unknown) => (e === 'expired' || e === 'stale' ? e : 'failed'),
     );
     // A later tap on the same box owns it now; its own save will settle it.
-    const mine = pending.get(id) === value;
+    const mine = latest.get(key) === seq;
     if (mine) pending.delete(id);
     // Whatever the Done line claimed may no longer be true.
     if (result !== 'ok') after.hidden = true;
-    settle(result, key, value);
+    settle(result, key, value, !mine);
     render();
     return mine && result === 'ok';
   }
@@ -482,7 +498,7 @@ function start(boot: Boot) {
     // A save that timed out may have landed; then "tap again" is wrong.
     if (failed.size) {
       failed = disagreeing(failed, progress);
-      if (!failed.size && status.textContent === SAVE_FAILED) say('');
+      if (!failed.size) say({ clear: 'failed' });
     }
     // Ticked on another device while this one showed "Everything is ticked."
     if (current === null) {
@@ -505,10 +521,10 @@ function start(boot: Boot) {
     if (!navigator.clipboard) return select();
     navigator.clipboard.writeText(code.textContent ?? '').then(() => {
       btn.textContent = 'Copied';
-      if (!failed.size) say('Copied', false);
+      say({ kind: 'info', text: 'Copied' });
       setTimeout(() => {
         btn.textContent = 'Copy';
-        if (status.textContent === 'Copied') say('');
+        say({ clear: 'info', text: 'Copied' });
       }, 2000);
     }, select);
   }

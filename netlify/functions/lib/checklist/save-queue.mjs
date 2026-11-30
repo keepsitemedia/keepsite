@@ -77,3 +77,27 @@ export function disagreeing(wanted, progress) {
   }
   return out;
 }
+
+// expired and stale need a reload, so nothing short of one may hide them,
+// and expired outranks stale. A save failure stays until it is cleared, so
+// a run of them shows once. Info ("Copied", "Done: …") yields to them all.
+const RANK = { info: 0, failed: 1, stale: 2, expired: 3 };
+
+/**
+ * What the status region should show next. Returns current itself when it
+ * stays, so the caller can skip rewriting (and re-announcing) it.
+ * @typedef {{ kind: 'expired' | 'stale' | 'failed' | 'info', text: string }} Status
+ * @param {Status | null} current
+ * @param {Status | { clear: Status['kind'], text?: string }} incoming
+ *   a message to show, or a request to clear one kind (and, given text, only
+ *   that exact message); expired and stale ignore a clear
+ * @returns {Status | null}
+ */
+export function nextStatus(current, incoming) {
+  if ('clear' in incoming) {
+    const match = current && current.kind === incoming.clear && (incoming.text == null || incoming.text === current.text);
+    return match && RANK[current.kind] < RANK.stale ? null : current;
+  }
+  if (!current || current.kind === 'info') return incoming;
+  return RANK[incoming.kind] > RANK[current.kind] ? incoming : current;
+}
