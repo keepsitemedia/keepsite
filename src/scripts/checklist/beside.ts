@@ -177,9 +177,11 @@ function jump(id: string) {
   const column = one<HTMLElement>('[data-beside]');
   const head = one<HTMLElement>('.dock-head');
   if (!entry || !column) return;
-  const under = head ? head.getBoundingClientRect().bottom : column.getBoundingClientRect().top;
-  column.scrollTop += entry.getBoundingClientRect().top - under - 8;
-  one<HTMLElement>('h3', entry)?.focus({ preventScroll: true });
+  const title = one<HTMLElement>('h3', entry) ?? entry;
+  // Where the head will sit once stuck: at the column's top.
+  const under = column.getBoundingClientRect().top + (head?.offsetHeight ?? 0);
+  column.scrollTop += title.getBoundingClientRect().top - under - 16;
+  title.focus({ preventScroll: true });
 }
 
 // The filter hides what does not match, down to a table row or a list
