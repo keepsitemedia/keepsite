@@ -27,20 +27,25 @@ export function neighbours(order, current, stateOf) {
   };
 }
 
-/** Up to n open sittings after current; from the top when there is none. */
+/**
+ * Up to n open sittings after current, carrying on from the top of the
+ * order once the end is reached, so the queue is only short when little is
+ * left. Never the current sitting itself.
+ */
 export function upNext(order, current, stateOf, n) {
   const at = order.indexOf(current);
-  return order.slice(at + 1).filter(isOpen(stateOf)).slice(0, n);
+  const around = [...order.slice(at + 1), ...order.slice(0, Math.max(at, 0))];
+  return around.filter((id) => id !== current && stateOf(id) === 'open').slice(0, n);
 }
 
 /**
- * The first open sitting, in order, whose minutes left fit in `have`; the
- * one already open is passed over so a choice always moves her on. With
+ * The first open sitting, in order, whose minutes left fit in `have`. With
  * nothing that fits, the shortest open one (the first of equals) with
- * fits: false; with nothing open at all, null.
+ * fits: false; with nothing open at all, null. The sitting she has open
+ * is a candidate like any other: if it fits, she is already there.
  */
-export function fitSitting(order, stateOf, leftOf, have, current = null) {
-  const open = order.filter((id) => id !== current && stateOf(id) === 'open');
+export function fitSitting(order, stateOf, leftOf, have) {
+  const open = order.filter((id) => stateOf(id) === 'open');
   const fit = open.find((id) => leftOf(id) <= have);
   if (fit) return { id: fit, fits: true };
   if (open.length === 0) return null;

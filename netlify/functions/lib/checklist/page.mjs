@@ -43,7 +43,9 @@ export function dashboardView({ slug, t, content, progress }) {
     head: [s.title, s.where, s.kind].filter(str).join('\n'),
     steps: list(s.steps).map((st) => [st?.text, st?.code].filter(str).join('\n')),
   }]));
+  const sk = skeleton(content);
+  const stageOf = new Map(all.map(({ s, stage }) => [s.id, stage.id]));
   // "<" escaped so a title holding "</script>" cannot close the block.
-  const boot = JSON.stringify({ slug, t, progress, summary: sum, texts, skeleton: skeleton(content) }).replace(/</g, '\\u003c');
-  return { content, progress, sum, stages, all, states, along, current, ticked, byId, pickIds, sharedLinks, boot };
+  const boot = JSON.stringify({ slug, t, progress, summary: sum, texts, skeleton: sk }).replace(/</g, '\\u003c');
+  return { content, progress, sum, stages, all, states, along, current, ticked, byId, pickIds, sharedLinks, sk, stageOf, boot };
 }

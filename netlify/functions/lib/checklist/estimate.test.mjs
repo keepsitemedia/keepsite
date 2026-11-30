@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sittingLeft, stageLeft, overallLeft, leftLabel, todayCount } from './estimate.mjs';
+import { sittingLeft, stageLeft, overallLeft, leftLabel, todayCount, totalLabel } from './estimate.mjs';
 
 const sk = (id, minutes, steps, extra = {}) => ({
   id, minutes, alongside: false, skippable: false, waitsOn: [],
@@ -93,4 +93,10 @@ test('a tick stamped later today than the clock (another device ahead) still cou
   const now = new Date(2026, 10, 30, 9);
   const progress = { steps: { a: { at: new Date(2026, 10, 30, 9, 5).toISOString() } } };
   assert.equal(todayCount(progress, now), 1);
+});
+
+test('the whole-list line reads as a sentence, and says when nothing is left', () => {
+  assert.equal(totalLabel(3060), 'In all, about 51 h of work left.');
+  assert.equal(totalLabel(20), 'In all, 20 min of work left.');
+  assert.equal(totalLabel(0), 'Nothing left to do.');
 });

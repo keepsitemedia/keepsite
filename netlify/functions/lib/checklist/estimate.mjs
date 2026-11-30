@@ -51,3 +51,9 @@ export function todayCount(progress, now) {
   }
   return n;
 }
+
+/** The whole list's time, said once, quietly, at the foot of the road. */
+export function totalLabel(minutes) {
+  const left = leftLabel(minutes);
+  return left === 'Done' ? 'Nothing left to do.' : `In all, ${left.replace(/ left$/, '')} of work left.`;
+}

@@ -41,7 +41,8 @@ test('an unknown or missing current sitting has no previous and the first open a
 test('up next is the next open sittings after the current one, at most n', () => {
   assert.deepEqual(upNext(order, 'a1', states(), 3), ['a3', 'b1', 'b3']);
   assert.deepEqual(upNext(order, 'a1', states({ b1: 'waiting', a3: 'done' }), 5), ['b3', 'a2', 'b2']);
-  assert.deepEqual(upNext(order, 'b2', states(), 5), [], 'nothing after the last');
+  assert.deepEqual(upNext(order, 'b2', states(), 5), ['a1', 'a3', 'b1', 'b3', 'a2'], 'after the last it carries on from the top');
+  assert.deepEqual(upNext(order, 'b1', states({ a1: 'done', a3: 'done', b3: 'done', a2: 'done', b2: 'done' }), 5), [], 'never the current one');
   assert.deepEqual(upNext(order, null, states({ a1: 'done' }), 2), ['a3', 'b1']);
 });
 
@@ -54,9 +55,8 @@ test('fit opens the first open sitting in suggested order whose time left fits',
   assert.deepEqual(fitSitting(order, states({ a3: 'done' }), leftOf, 15), { id: 'b1', fits: true });
 });
 
-test('fit skips the sitting already open, so a choice always moves her on', () => {
-  const leftOf = () => 10;
-  assert.deepEqual(fitSitting(order, states(), leftOf, 15, 'a1'), { id: 'a3', fits: true });
+test('fit can answer with the sitting already open', () => {
+  assert.deepEqual(fitSitting(order, states(), () => 10, 15), { id: 'a1', fits: true });
 });
 
 test('fit falls back to the shortest open sitting, first of equals, when nothing fits', () => {

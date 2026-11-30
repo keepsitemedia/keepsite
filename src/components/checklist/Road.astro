@@ -1,0 +1,71 @@
+---
+// The road: the stages drawn as one route with stops, and the head of the
+// page above it. A stop opens browse at that stage. On a desk it stands
+// beside the sitting the whole time; at half a screen it lies across the
+// top. The page script keeps the counts, marks and times current.
+import { leftLabel, stageLeft, overallLeft, todayCount, totalLabel } from '../../../netlify/functions/lib/checklist/estimate.mjs';
+
+interface Props {
+  name: string;
+  sum: { done: number; total: number; stages: { id: string; doneSittings: number; totalSittings: number }[] };
+  skeleton: { stages: any[] };
+  stages: { id: string; title: string }[];
+  progress: any;
+  currentStage: string | null;
+  sharedLinks: { url: string; label?: string }[];
+  hasReference: boolean;
+  hasHabits: boolean;
+}
+const { name, sum, skeleton, stages, progress, currentStage, sharedLinks, hasReference, hasHabits } = Astro.props;
+
+const stateOf = (i: number) => {
+  const row = sum.stages[i];
+  if (row.doneSittings === row.totalSittings) return 'done';
+  if (stages[i].id === currentStage) return 'here';
+  return row.doneSittings > 0 ? 'begun' : 'ahead';
+};
+const today = todayCount(progress, new Date());
+---
+<aside class="road" aria-labelledby="h-road">
+  <div class="road-head">
+    <h1>{name} checklist</h1>
+    <p class="tally">
+      <span data-count>{sum.done} of {sum.total} done</span>
+      <span class="today" data-today hidden={today === 0}>Today: {today} {today === 1 ? 'step' : 'steps'}</span>
+    </p>
+    <p class="saved" data-saved data-kind="saved">
+      <span class="saved-mark" aria-hidden="true"></span>
+      <span data-saved-text>All saved</span>
+      <span class="saved-when" data-saved-when></span>
+    </p>
+  </div>
+
+  <nav class="route" aria-labelledby="h-road">
+    <h2 id="h-road" class="cue">The road</h2>
+    <ol class="stops">
+      {stages.map((st, i) => {
+        const row = sum.stages[i];
+        const left = leftLabel(stageLeft(skeleton.stages[i], progress));
+        return (
+          <li class="stop" data-stop={st.id} data-state={stateOf(i)}>
+            <button type="button" class="stop-btn" data-browse-stage={st.id}>
+              <span class="stop-mark" aria-hidden="true"></span>
+              <span class="stop-title">{st.title}</span>
+              <span class="stop-count"><span data-stop-count>{row.doneSittings} of {row.totalSittings}</span><span class="visually-hidden"> sittings done</span></span>
+              <span class="stop-left" data-stop-left>{left}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+    <p class="road-total" data-total>{totalLabel(overallLeft(skeleton, progress))}</p>
+  </nav>
+
+  <ul class="road-tools" aria-label="More">
+    <li><button type="button" class="tool" data-browse-open>Browse all</button></li>
+    {hasReference && <li><button type="button" class="tool" data-dock-open="reference">Reference</button></li>}
+    {hasHabits && <li><button type="button" class="tool" data-dock-open="habits">Ongoing habits</button></li>}
+    {sharedLinks.map((l) => <li><a class="tool" href={l.url} target="_blank" rel="noopener noreferrer">{l.label || l.url}</a></li>)}
+    <li class="tool-keys"><button type="button" class="tool" data-sheet-open aria-haspopup="dialog">Keyboard shortcuts</button></li>
+  </ul>
+</aside>

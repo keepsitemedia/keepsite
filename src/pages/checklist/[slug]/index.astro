@@ -10,9 +10,10 @@ import { requestDeps } from '../../../../netlify/functions/lib/checklist/routes.
 import { notFound, lockTime } from '../../../../netlify/functions/lib/checklist/gate.mjs';
 import { pageState, dashboardView } from '../../../../netlify/functions/lib/checklist/page.mjs';
 import Sitting from '../../../components/checklist/Sitting.astro';
-import StageRow from '../../../components/checklist/StageRow.astro';
-import Reference from '../../../components/checklist/Reference.astro';
+import Road from '../../../components/checklist/Road.astro';
+import Beside from '../../../components/checklist/Beside.astro';
 import Browse from '../../../components/checklist/Browse.astro';
+import { KEYS } from '../../../../netlify/functions/lib/checklist/keys.mjs';
 
 type Page =
   | { kind: 'missing' }
@@ -42,91 +43,91 @@ const view: any = r.kind === 'open' ? dashboardView(r) : null;
   </head>
   <body>
     {r.kind === 'open' ? (
-      <main id="main" class="cl">
-        <header>
-          <h1>{view.content.name} checklist</h1>
-          <p class="count"><span data-count>{view.sum.done} of {view.sum.total} done</span></p>
-          <progress data-bar max={Math.max(view.sum.total, 1)} value={view.sum.done} aria-label="Steps done"></progress>
-        </header>
+      <main id="main" class="cl" data-mode="sitting">
+        <Road
+          name={view.content.name}
+          sum={view.sum}
+          skeleton={view.sk}
+          stages={view.stages}
+          progress={view.progress}
+          currentStage={view.current ? view.stageOf.get(view.current) : null}
+          sharedLinks={view.sharedLinks}
+          hasReference={list(view.content.reference).length > 0}
+          hasHabits={list(view.content.habits).length > 0}
+        />
 
-        {/* At main level so a message is still announced while browse hides Next up. */}
-        <p class="status" data-status aria-live="polite"></p>
+        <div class="work">
+          {/* At this level so a message is still announced while browse hides the sitting. */}
+          <p class="status" data-status aria-live="polite"></p>
 
-        <section class="next" aria-labelledby="h-next">
-          <h2 id="h-next" class="label" data-eyebrow>Next up</h2>
-          <p class="back" data-back-row hidden><button type="button" class="link-btn" data-back>Back to results</button></p>
-          {view.all.map(({ s, stage }: any) => (
-            <Sitting
-              sitting={s}
-              stageTitle={stage.title}
-              stageId={stage.id}
-              ticked={view.ticked}
-              skipped={view.states[s.id] === 'skipped'}
-              shown={s.id === view.current}
-            />
-          ))}
-          <div class="after" data-after hidden>
-            <p class="done-line" data-done-line hidden></p>
-            <p><button type="button" class="btn" data-next hidden></button></p>
-          </div>
-          <div class="all-done" data-all-done hidden={view.current !== null}>
-            <p class="all-done-line">Everything is ticked.</p>
-            <p>If something still needs doing, write to <a href={`mailto:${view.content.helpEmail}`}>{view.content.helpEmail}</a>.</p>
-          </div>
-          <div class="asides" data-asides hidden={view.current === null}>
-            <details class="aside">
-              <summary>Stuck on a step?</summary>
-              <p>Write to <span class="select">{view.content.helpEmail}</span>, or <a data-help data-email={view.content.helpEmail} href={`mailto:${view.content.helpEmail}?subject=${encodeURIComponent(view.current ? view.byId.get(view.current).title : 'Checklist')}`}>send an email about this sitting</a>.</p>
-              <p>You won't be bothering us.</p>
-            </details>
-            <details class="aside" data-others hidden={view.pickIds.length === 0}>
-              <summary>Not this one today</summary>
-              <ul class="pick-list">
-                {view.all.map(({ s }: any) => (
-                  <li data-pick={s.id} hidden={!view.pickIds.includes(s.id)}>
-                    <button type="button" class="pick" data-open={s.id}>{s.title}<span class="pick-meta"> · {s.minutes} min</span></button>
-                  </li>
-                ))}
-              </ul>
-              <p><button type="button" class="link-btn" data-browse-open>Browse all</button></p>
-            </details>
-          </div>
-          <p class="browse-all"><button type="button" class="quiet-btn" data-browse-open>Browse all</button></p>
-        </section>
-
-        <Browse rows={view.all.map(({ s, stage }: any) => ({ s, stage, state: view.states[s.id] }))} stages={view.stages} />
-
-        <section class="also" aria-labelledby="h-also" data-also hidden={!view.along.some((id: string) => id !== view.current)}>
-          <h2 id="h-also" class="label">Also open</h2>
-          <ul class="pick-list">
-            {view.all.filter(({ s }: any) => s.alongside === true).map(({ s }: any) => (
-              <li data-also-item={s.id} hidden={!(view.along.includes(s.id) && s.id !== view.current)}>
-                <button type="button" class="pick" data-open={s.id}>{s.title}<span class="pick-meta"> · {s.minutes} min</span></button>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section class="road" aria-labelledby="h-road">
-          <h2 id="h-road" class="label">The road</h2>
-          {view.stages.map((st: any, i: number) => (
-            <StageRow stage={st} row={view.sum.stages[i]} />
-          ))}
-        </section>
-
-        {view.sharedLinks.length > 0 && (
-          <section class="links" aria-labelledby="h-links">
-            <h2 id="h-links" class="label">Useful links</h2>
-            <ul>
-              {view.sharedLinks.map((l: any) => <li><a href={l.url} target="_blank" rel="noopener noreferrer">{l.label || l.url}</a></li>)}
-            </ul>
+          <section class="welcome" data-welcome hidden aria-label="About this page">
+            <p>This is your checklist from {site.brand}, cut into short sittings.</p>
+            <p>It opens on the next small thing to do, so you can start straight away.</p>
+            <p>Your ticks save as you go and follow you to your other devices.</p>
+            <p class="welcome-close"><button type="button" class="quiet-btn" data-welcome-close>Got it</button></p>
           </section>
-        )}
 
-        <div class="panels">
-          <Reference heading="Ongoing habits" items={list(view.content.habits)} />
-          <Reference heading="Reference" items={list(view.content.reference)} />
+          <section class="next" aria-labelledby="h-next">
+            <h2 id="h-next" class="visually-hidden" data-eyebrow>Next up</h2>
+            <p class="since" data-since hidden><span data-since-text></span> <button type="button" class="link-btn" data-go-suggested>Go to the suggested sitting</button></p>
+            <p class="back" data-back-row hidden><button type="button" class="link-btn" data-back>Back to results</button></p>
+            {view.all.map(({ s, stage }: any) => (
+              <Sitting
+                sitting={s}
+                stageTitle={stage.title}
+                stageId={stage.id}
+                ticked={view.ticked}
+                skipped={view.states[s.id] === 'skipped'}
+                shown={s.id === view.current}
+                progress={view.progress}
+              />
+            ))}
+            <div class="help-panel" data-help-panel hidden>
+              <p>Write to <span class="select">{view.content.helpEmail}</span> about this step. You won't be bothering us.</p>
+              <p class="help-actions">
+                <a class="help-mail" data-help-mail href={`mailto:${view.content.helpEmail}`}>Email about this step</a>
+                <button type="button" class="quiet-btn" data-help-copy data-email={view.content.helpEmail}>Copy address</button>
+              </p>
+            </div>
+            <div class="after" data-after hidden>
+              <p class="done-line" data-done-line hidden></p>
+              <p><button type="button" class="btn" data-next hidden></button></p>
+            </div>
+            <div class="all-done" data-all-done hidden={view.current !== null}>
+              <p class="all-done-line">Everything is ticked.</p>
+              <p>If something still needs doing, write to <a href={`mailto:${view.content.helpEmail}`}>{view.content.helpEmail}</a>.</p>
+            </div>
+            <div class="sitting-foot" data-foot hidden={view.current === null}>
+              <nav class="goes" aria-label="Other sittings" data-goes>
+                <button type="button" class="go go-prev" data-go="prev" hidden><span class="go-cue">Previous</span><span class="go-title" data-go-title></span><span class="go-min" data-go-min></span></button>
+                <button type="button" class="go go-next" data-go="next" hidden><span class="go-cue">Next</span><span class="go-title" data-go-title></span><span class="go-min" data-go-min></span></button>
+              </nav>
+              <div class="asides" data-asides>
+                <details class="aside">
+                  <summary>Stuck on a step?</summary>
+                  <p>Write to <span class="select">{view.content.helpEmail}</span>, or <a data-help data-email={view.content.helpEmail} href={`mailto:${view.content.helpEmail}?subject=${encodeURIComponent(view.current ? view.byId.get(view.current).title : 'Checklist')}`}>send an email about this sitting</a>.</p>
+                  <p>You won't be bothering us.</p>
+                </details>
+                <p class="aside"><button type="button" class="link-btn" data-copy-link>Copy link to this sitting</button></p>
+              </div>
+            </div>
+          </section>
+
+          <Browse rows={view.all.map(({ s, stage }: any) => ({ s, stage, state: view.states[s.id] }))} stages={view.stages} />
         </div>
+
+        <Beside reference={list(view.content.reference)} habits={list(view.content.habits)} />
+
+        <dialog class="sheet" data-sheet aria-labelledby="h-keys">
+          <h2 id="h-keys" class="sheet-title">Keyboard shortcuts</h2>
+          <dl class="keys">
+            {KEYS.map((k) => (
+              <div class="key-row"><dt>{k.keys.map((key, i) => <>{i > 0 && ' or '}<kbd>{key}</kbd></>)}</dt><dd>{k.label}</dd></div>
+            ))}
+          </dl>
+          <p class="sheet-note">They rest while you type in a box.</p>
+          <form method="dialog"><button class="quiet-btn" data-sheet-close>Close</button></form>
+        </dialog>
 
         <script is:inline type="application/json" id="checklist-data" set:html={view.boot}></script>
       </main>

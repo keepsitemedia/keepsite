@@ -1,5 +1,6 @@
 ---
 import { block, inline, plain } from './markdown.mjs';
+import { sittingLeft, leftLabel } from '../../../netlify/functions/lib/checklist/estimate.mjs';
 
 interface Props {
   sitting: any;
@@ -8,12 +9,18 @@ interface Props {
   ticked: Set<string>;
   skipped: boolean;
   shown: boolean;
+  progress: any;
 }
-const { sitting: s, stageTitle, stageId, ticked, skipped, shown } = Astro.props;
+const { sitting: s, stageTitle, stageId, ticked, skipped, shown, progress } = Astro.props;
 const steps: any[] = Array.isArray(s.steps) ? s.steps : [];
 const haveReady: string[] = Array.isArray(s.haveReady) ? s.haveReady : [];
 const waitsOn: string[] = Array.isArray(s.waitsOn) ? s.waitsOn : [];
 const headingId = `sitting-${s.id}`;
+const done = steps.filter((st) => ticked.has(st.id)).length;
+const left = skipped ? 'Skipped' : leftLabel(sittingLeft(s, progress));
+// The first unticked step is where she is; the page script moves it.
+const here = skipped ? null : steps.find((st) => !ticked.has(st.id))?.id ?? null;
+const firstLine = (text: unknown) => plain(String(text ?? '').split(/\n\s*\n/)[0]);
 ---
 <article
   class="sitting"
@@ -29,13 +36,18 @@ const headingId = `sitting-${s.id}`;
   data-skippable={s.skippable === true ? 'true' : 'false'}
   data-waits={waitsOn.join(' ')}
 >
-  <p class="label stage-name">{stageTitle}</p>
-  <h3 id={headingId} tabindex="-1">{s.title}</h3>
-  <p class="meta">{s.minutes} min · {steps.length} {steps.length === 1 ? 'step' : 'steps'}</p>
+  <header class="sitting-head">
+    <p class="stage-name">{stageTitle}{s.where && <span class="sitting-where">, {s.where}</span>}</p>
+    <h3 id={headingId} tabindex="-1">{s.title}</h3>
+    <p class="sitting-tally">
+      <span class="sitting-done" data-sitting-done>{done} of {steps.length}</span>
+      <span class="sitting-left" data-sitting-left>{left}</span>
+    </p>
+  </header>
   {s.context && <div class="md context" set:html={block(s.context)} />}
   {haveReady.length > 0 && (
     <div class="ready">
-      <h4 class="label">Have ready</h4>
+      <h4 class="cue">Have ready</h4>
       <ul>
         {haveReady.map((h) => <li set:html={inline(h)} />)}
       </ul>
@@ -43,7 +55,7 @@ const headingId = `sitting-${s.id}`;
   )}
   <ol class="steps">
     {steps.map((st) => (
-      <li>
+      <li data-step-li={st.id} aria-current={st.id === here ? 'step' : undefined}>
         {/* Step text can hold paragraphs and lists, which a label may not
             wrap, so the text names the box by id and a click on it is
             passed to the box by the page script. */}
@@ -51,10 +63,11 @@ const headingId = `sitting-${s.id}`;
           <input type="checkbox" id={`step-${st.id}`} data-step={st.id} value={st.id} autocomplete="off" checked={ticked.has(st.id)} aria-labelledby={`step-${st.id}-text`} />
           <div class="step-text md" id={`step-${st.id}-text`} set:html={block(st.text)} />
         </div>
+        <button type="button" class="step-help" data-step-help={firstLine(st.text)} aria-expanded="false" aria-label={`Stuck on: ${firstLine(st.text)}`}>Stuck?</button>
         {st.code && (
           <div class="code">
             <pre tabindex="0"><code>{st.code}</code></pre>
-            <button type="button" class="copy" aria-label={`Copy the text for: ${plain(String(st.text).split(/\n\s*\n/)[0])}`}>Copy</button>
+            <button type="button" class="copy" aria-label={`Copy the text for: ${firstLine(st.text)}`}>Copy</button>
           </div>
         )}
       </li>

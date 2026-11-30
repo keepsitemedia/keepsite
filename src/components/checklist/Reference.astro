@@ -2,16 +2,17 @@
 import { block } from './markdown.mjs';
 
 interface Props {
+  id: string;
   heading: string;
   items: { id: string; title: string; body: string }[];
 }
-const { heading, items } = Astro.props;
+const { id, heading, items } = Astro.props;
 ---
 {items.length > 0 && (
-  <details class="panel">
-    <summary><h2 class="label">{heading}</h2></summary>
+  <details class="panel" data-panel={id} id={`panel-${id}`}>
+    <summary><h2 class="panel-title">{heading}</h2></summary>
     {items.map((x) => (
-      <section class="panel-item" aria-label={x.title}>
+      <section class="panel-item" aria-label={x.title} data-panel-item>
         <h3>{x.title}</h3>
         <div class="md" set:html={block(x.body)} />
       </section>
