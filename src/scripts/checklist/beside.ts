@@ -2,6 +2,7 @@
 // alongside, and the reference docked next to the sitting on a desk.
 import { upNext, fitSitting, queueRows, alsoOpen, nextQueued } from '../../../netlify/functions/lib/checklist/order.mjs';
 import { sittingLeft, minutesLabel } from '../../../netlify/functions/lib/checklist/estimate.mjs';
+import { fitLine } from '../../../netlify/functions/lib/checklist/plan.mjs';
 import { wordStart } from '../../../netlify/functions/lib/checklist/filter.mjs';
 import { page, one, all, onRender, render, view, stateOf, stateById, returnFocus, type Meta } from './state';
 import { openSitting } from './sitting';
@@ -96,16 +97,16 @@ function chooseMinutes(btn: HTMLButtonElement) {
   if (r.fits) {
     openSitting(r.id, { focus: false });
     fitFor = page.current;
-    fitAnswer.textContent = `${m.title} fits: ${minutesLabel(left(m))}.`;
+    fitAnswer.textContent = fitLine(left(m), have) as string;
     return;
   }
   fitFor = page.current;
-  fitAnswer.append(`Nothing open fits in ${have} minutes. The shortest is ${m.title}, ${minutesLabel(left(m))}. `);
+  fitAnswer.append(`No task left fits in ${minutesLabel(have)}. The shortest is “${m.title}”, ${minutesLabel(left(m))}. `);
   const open = document.createElement('button');
   open.type = 'button';
   open.className = 'link-btn';
   open.dataset.open = r.id;
-  open.textContent = 'Open it';
+  open.textContent = 'Open that task';
   fitAnswer.append(open);
 }
 
@@ -150,7 +151,7 @@ export function openDock(which: Panel | null, from: HTMLElement | null = null) {
   for (const b of all<HTMLButtonElement>('[data-dock-tab]')) b.setAttribute('aria-pressed', String(b.dataset.dockTab === want));
   const wideBtn = one<HTMLElement>('[data-dock-wide]');
   wideBtn?.setAttribute('aria-pressed', String(page.root.dataset.dockSize === 'wide'));
-  if (wideBtn) wideBtn.textContent = page.root.dataset.dockSize === 'wide' ? 'Narrow' : 'Widen';
+  if (wideBtn) wideBtn.textContent = page.root.dataset.dockSize === 'wide' ? 'Make narrower' : 'Make wider';
   remember('dock', { ...saved, panel: want });
   filterDock();
   filterBox?.focus();
@@ -170,7 +171,7 @@ function toggleWide(btn: HTMLButtonElement) {
   if (wide) page.root.dataset.dockSize = 'wide';
   else delete page.root.dataset.dockSize;
   btn.setAttribute('aria-pressed', String(wide));
-  btn.textContent = wide ? 'Narrow' : 'Widen';
+  btn.textContent = wide ? 'Make narrower' : 'Make wider';
   remember('dock', { ...stored(), wide });
 }
 
@@ -228,7 +229,7 @@ function filterDock() {
   const count = one<HTMLElement>('[data-dock-count]')!;
   const q = filterBox?.value.trim() ?? '';
   count.textContent = !ws.length ? ''
-    : shown === 0 ? `Nothing in ${TITLES[docked]} has “${q}”. Try one word, or clear the filter.`
+    : shown === 0 ? `Nothing in ${TITLES[docked]} has “${q}”. Try one word, or clear the search.`
     : `${shown} of ${items.length} ${items.length === 1 ? 'entry' : 'entries'}`;
   mark(panel, ws);
 }
@@ -261,8 +262,8 @@ export function initBeside() {
   filterBox = one<HTMLInputElement>('[data-dock-filter]');
   onRender(drawBeside);
 
-  // Beside the sitting the queue is always open under its own heading; on a phone,
-  // it folds back into "Not this one today".
+  // Beside the task the queue is always open under its own heading; on a
+  // phone it folds back into "Not this task today?".
   const queue = one<HTMLDetailsElement>('[data-others]')!;
   const fold = () => {
     queue.open = halfUp.matches;
