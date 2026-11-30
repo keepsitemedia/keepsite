@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { suggestedOrder, neighbours, upNext, fitCounts, fitList, inOrderRun, startSitting, queueRows, alsoOpen, nextQueued } from './order.mjs';
+import { suggestedOrder, neighbours, upNext, fitCounts, fitList, inOrderRun, timeBand, startSitting, queueRows, alsoOpen, nextQueued } from './order.mjs';
 
 const s = (id, alongside = false) => ({ id, alongside });
 const skeleton = {
@@ -49,22 +49,45 @@ test('up next is the next open sittings after the current one, at most n', () =>
 const left = { a1: 30, a3: 15, b1: 5, b3: 45, a2: 10, b2: 20 };
 const leftOf = (id) => left[id];
 
-test('each time counts the open tasks whose minutes left fit in it', () => {
-  const counts = fitCounts(order, states(), leftOf, [5, 15, 30, 45]);
-  assert.deepEqual([...counts], [[5, 1], [15, 3], [30, 5], [45, 6]]);
+const TIMES = [5, 15, 30, 45];
+
+test('each time is a band from just over the time before it', () => {
+  assert.deepEqual(timeBand(TIMES, 5), { min: 1, max: 5 });
+  assert.deepEqual(timeBand(TIMES, 15), { min: 6, max: 15 });
+  assert.deepEqual(timeBand(TIMES, 30), { min: 16, max: 30 });
+  assert.deepEqual(timeBand(TIMES, 45), { min: 31, max: 45 });
+  assert.equal(timeBand(TIMES, 20), null, 'an old ceiling that is no time here');
+  assert.equal(timeBand(TIMES, null), null);
 });
 
-test('fit counts leave out done, skipped and waiting tasks, and use minutes left', () => {
+test('each band counts the open tasks whose minutes left fall in it, each task once', () => {
+  assert.deepEqual([...fitCounts(order, states(), leftOf, TIMES)], [[5, 1], [15, 2], [30, 2], [45, 1]]);
+});
+
+test('band edges: 5, 6, 15, 16, 30, 31 and 45 each land in one band', () => {
+  const ids = ['e5', 'e6', 'e15', 'e16', 'e30', 'e31', 'e45'];
+  const at = (id) => Number(id.slice(1));
+  assert.deepEqual([...fitCounts(ids, states(), at, TIMES)], [[5, 1], [15, 2], [30, 2], [45, 2]]);
+  assert.deepEqual(fitList(ids, states(), at, timeBand(TIMES, 15)), ['e6', 'e15']);
+  assert.deepEqual(fitList(ids, states(), at, timeBand(TIMES, 30)), ['e16', 'e30']);
+});
+
+test('fit counts leave out done, skipped and waiting tasks', () => {
   const st = states({ a3: 'done', b1: 'skipped', a2: 'waiting' });
   assert.deepEqual([...fitCounts(order, st, leftOf, [5, 15])], [[5, 0], [15, 0]]);
-  const partly = { ...left, a1: 5 };
-  assert.equal(fitCounts(order, states(), (id) => partly[id], [5]).get(5), 2, 'a partly done task shrinks');
 });
 
-test('the fit list is every open task that fits, in plan order', () => {
-  assert.deepEqual(fitList(order, states(), leftOf, 15), ['a3', 'b1', 'a2']);
-  assert.deepEqual(fitList(order, states({ a3: 'waiting' }), leftOf, 15), ['b1', 'a2']);
-  assert.deepEqual(fitList(order, () => 'done', leftOf, 45), []);
+test('a partly done task moves down a band as its minutes left shrink', () => {
+  assert.deepEqual(fitList(order, states(), leftOf, timeBand(TIMES, 30)), ['a1', 'b2']);
+  const partly = { ...left, a1: 12 };
+  assert.deepEqual(fitList(order, states(), (id) => partly[id], timeBand(TIMES, 30)), ['b2']);
+  assert.deepEqual(fitList(order, states(), (id) => partly[id], timeBand(TIMES, 15)), ['a1', 'a3', 'a2']);
+});
+
+test('the band list is the open tasks in the band, in plan order', () => {
+  assert.deepEqual(fitList(order, states(), leftOf, timeBand(TIMES, 15)), ['a3', 'a2']);
+  assert.deepEqual(fitList(order, states({ a3: 'waiting' }), leftOf, timeBand(TIMES, 15)), ['a2']);
+  assert.deepEqual(fitList(order, () => 'done', leftOf, timeBand(TIMES, 45)), []);
 });
 
 test('the in-order run takes open tasks from the suggested one on while their minutes fit', () => {

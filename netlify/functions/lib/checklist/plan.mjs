@@ -120,19 +120,25 @@ export function stopCount(done, total) {
   return `${done} of ${total} done`;
 }
 
-/** What a time buys in plan order: "In 30 minutes you could finish the next 2 tasks in order: …". */
+/**
+ * What a time buys in plan order, offered as the other way to use it:
+ * "Or work in order: in 30 minutes you could finish the next 2 tasks, …".
+ */
 export function runLine(have, titles) {
   const n = list(titles).length;
   if (n === 0) return '';
   const what = n === 1 ? 'the next task' : `the next ${n} tasks`;
-  return `In ${minutesLabel(have)} you could finish ${what} in order: ${joinTitles(titles)}.`;
+  return `Or work in order: in ${minutesLabel(have)} you could finish ${what}, ${joinTitles(titles)}.`;
 }
+
+/** A time band in words: "5 minutes or less", "6 to 15 minutes". */
+export const bandLabel = ({ min, max }) => (min <= 1 ? `${minutesLabel(max)} or less` : `${min} to ${minutesLabel(max)}`);
 
 /** Under a time button: how many tasks fit. */
 export const fitCountLabel = (n) => (n === 0 ? 'no tasks' : plural(n, 'task', 'tasks'));
 
-/** The side column's list once a time is picked. */
-export const fitHeading = (have) => `Tasks you can finish in ${minutesLabel(have)}`;
+/** The side column's list once a time band is picked. */
+export const fitHeading = (band) => `Tasks that take ${bandLabel(band)}`;
 
 /**
  * The one time a task shows in any list or head: its estimate until she

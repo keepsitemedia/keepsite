@@ -57,19 +57,35 @@ export function nextQueued(next, shown) {
   return next != null && shown[0] === next;
 }
 
+/** The times the page offers, in order: each is the top of a band. */
+export const FIT_TIMES = [5, 15, 30, 45];
+
 /**
- * For each time, how many open sittings have minutes left that fit in it.
- * leftOf(id) is the minutes left, so a part-done sitting fits sooner.
+ * A time's band: from just over the time before it up to the time itself,
+ * so a task belongs to one band only. Null for a value that is no time in
+ * the list (an old ceiling, say), which then narrows nothing.
+ */
+export function timeBand(times, have) {
+  const at = times.indexOf(have);
+  if (at === -1) return null;
+  return { min: at === 0 ? 1 : times[at - 1] + 1, max: have };
+}
+
+const inBand = (band, m) => band != null && m >= band.min && m <= band.max;
+
+/**
+ * For each time, how many open sittings have minutes left in its band.
+ * leftOf(id) is the minutes left, so a part-done sitting moves down.
  * @returns {Map<number, number>}
  */
 export function fitCounts(order, stateOf, leftOf, times) {
   const open = order.filter((id) => stateOf(id) === 'open').map(leftOf);
-  return new Map(times.map((t) => [t, open.filter((m) => m <= t).length]));
+  return new Map(times.map((t) => [t, open.filter((m) => inBand(timeBand(times, t), m)).length]));
 }
 
-/** Every open sitting whose minutes left fit in `have`, in suggested order. */
-export function fitList(order, stateOf, leftOf, have) {
-  return order.filter((id) => stateOf(id) === 'open' && leftOf(id) <= have);
+/** Every open sitting whose minutes left fall in `band`, in suggested order. */
+export function fitList(order, stateOf, leftOf, band) {
+  return order.filter((id) => stateOf(id) === 'open' && inBand(band, leftOf(id)));
 }
 
 /**

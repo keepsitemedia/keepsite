@@ -27,9 +27,13 @@ test('where, kind and stage each filter alone by exact value', () => {
   assert.equal(matchSitting(s('b'), 'open', f({ where: 'Home page' })), false, 'no where never matches a chosen where');
 });
 
-test('maxMinutes keeps sittings at or under the limit', () => {
-  assert.equal(matchSitting(s('a', { minutes: 15 }), 'open', f({ maxMinutes: 15 })), true);
-  assert.equal(matchSitting(s('a', { minutes: 20 }), 'open', f({ maxMinutes: 15 })), false);
+test('a time band keeps open sittings with minutes from its lower to its upper bound', () => {
+  const band = f({ minMinutes: 6, maxMinutes: 15 });
+  assert.equal(matchSitting(s('a', { minutes: 15 }), 'open', band), true);
+  assert.equal(matchSitting(s('a', { minutes: 6 }), 'open', band), true);
+  assert.equal(matchSitting(s('a', { minutes: 5 }), 'open', band), false, 'a shorter task belongs to the band below');
+  assert.equal(matchSitting(s('a', { minutes: 16 }), 'open', band), false);
+  assert.equal(matchSitting(s('a', { minutes: 4 }), 'open', f({ maxMinutes: 5 })), true, 'no lower bound reads as from 1');
   // A time means a task she could finish in it now: done, skipped and waiting ones never fit.
   for (const st of ['done', 'skipped', 'waiting']) assert.equal(matchSitting(s('a', { minutes: 0 }), st, f({ maxMinutes: 15 })), false, st);
 });

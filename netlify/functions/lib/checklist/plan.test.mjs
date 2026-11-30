@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   stageTasks, planPositions, placePhrase, taskFacts, stageFacts, waitingOn,
-  joinTitles, stateWords, waitSentence, roleLabel, overallLine, planCount, stopCount, runLine, fitCountLabel, fitHeading, taskTime, stageNow,
+  joinTitles, stateWords, waitSentence, roleLabel, overallLine, planCount, stopCount, runLine, fitCountLabel, fitHeading, bandLabel, taskTime, stageNow,
 } from './plan.mjs';
 
 const sk = {
@@ -122,10 +122,16 @@ test('a stage in the plan says how many of its tasks are done', () => {
   assert.equal(stopCount(1, 1), 'Done');
 });
 
-test('the in-order line says what a time buys, or nothing', () => {
-  assert.equal(runLine(30, ['Footer and menu', 'Verify your listing']), 'In 30 minutes you could finish the next 2 tasks in order: “Footer and menu” and “Verify your listing”.');
-  assert.equal(runLine(15, ['Footer and menu']), 'In 15 minutes you could finish the next task in order: “Footer and menu”.');
+test('the in-order line offers working in order instead, or nothing', () => {
+  assert.equal(runLine(30, ['Footer and menu', 'Verify your listing']), 'Or work in order: in 30 minutes you could finish the next 2 tasks, “Footer and menu” and “Verify your listing”.');
+  assert.equal(runLine(15, ['Footer and menu']), 'Or work in order: in 15 minutes you could finish the next task, “Footer and menu”.');
   assert.equal(runLine(5, []), '');
+});
+
+test('a band reads in words, its first as a ceiling', () => {
+  assert.equal(bandLabel({ min: 1, max: 5 }), '5 minutes or less');
+  assert.equal(bandLabel({ min: 6, max: 15 }), '6 to 15 minutes');
+  assert.equal(bandLabel({ min: 31, max: 45 }), '31 to 45 minutes');
 });
 
 test('a time button says how many tasks fit', () => {
@@ -134,8 +140,9 @@ test('a time button says how many tasks fit', () => {
   assert.equal(fitCountLabel(35), '35 tasks');
 });
 
-test('the list heading names the time', () => {
-  assert.equal(fitHeading(15), 'Tasks you can finish in 15 minutes');
+test('the list heading names the band', () => {
+  assert.equal(fitHeading({ min: 6, max: 15 }), 'Tasks that take 6 to 15 minutes');
+  assert.equal(fitHeading({ min: 1, max: 5 }), 'Tasks that take 5 minutes or less');
 });
 
 test('a task shows one time: its estimate untouched, the minutes left once begun', () => {
