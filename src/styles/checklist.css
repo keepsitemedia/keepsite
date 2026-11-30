@@ -806,6 +806,8 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
 
 .beside > * + * { margin-top: var(--space-4); }
 .beside-work > * + * { margin-top: var(--space-4); }
+/* A hidden note ahead of the time slots takes no room above them. */
+.beside-work > .nothing[hidden] + * { margin-top: 0; }
 /* A phone: under the sitting, ruled off from it. */
 @media (max-width: 42.49em) {
   .beside { padding-top: var(--space-2); }
