@@ -7,6 +7,7 @@ import { sittingLeft, leftLabel } from '../../../netlify/functions/lib/checklist
 import { page, one, all, render, onRender, view, has, stateOf, stateById, nextOf, type Meta } from './state';
 import { copyText, say } from './saves';
 import { remember } from './memory';
+import { closeMore } from './road';
 
 let after: HTMLElement;
 let doneLine: HTMLElement;
@@ -208,11 +209,13 @@ function watchHead() {
 
 // Small helps ---------------------------------------------------------
 
+const FLASH_MS = 2000;
+
 function flash(btn: HTMLElement, text: string) {
   const was = btn.dataset.label ?? btn.textContent ?? '';
   btn.dataset.label = was;
   btn.textContent = text;
-  setTimeout(() => { btn.textContent = was; }, 2000);
+  setTimeout(() => { btn.textContent = was; }, FLASH_MS);
 }
 
 function copyCode(btn: HTMLButtonElement) {
@@ -278,8 +281,14 @@ function openHelp(btn: HTMLButtonElement) {
   mail.focus();
 }
 
+// The tools stay unfolded until "Link copied" has been seen, then fold.
 function copyLink(btn: HTMLButtonElement) {
-  copyText(location.href, btn, () => flash(btn, 'Link copied'));
+  const field = one<HTMLInputElement>('[data-link-field]');
+  if (field) field.hidden = true;
+  copyText(location.href, field ?? btn, () => {
+    flash(btn, 'Link copied');
+    setTimeout(() => closeMore(), FLASH_MS);
+  });
 }
 
 // Welcome -------------------------------------------------------------

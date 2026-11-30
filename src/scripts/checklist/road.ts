@@ -56,11 +56,15 @@ let tools: HTMLElement;
 
 export const moreOpen = () => !desk.matches && moreBtn?.getAttribute('aria-expanded') === 'true';
 
+// Focus inside the tools goes back to More, never to the body.
 export function closeMore(refocus = false) {
   if (!moreOpen()) return;
+  const inside = tools.contains(document.activeElement);
   fold(moreBtn, false);
-  if (refocus) moreBtn.focus();
+  if (refocus || inside) moreBtn.focus();
 }
+
+export const moreButton = () => moreBtn;
 
 export function initRoad() {
   onRender(drawRoad);
@@ -87,11 +91,12 @@ export function initRoad() {
   place();
   desk.addEventListener('change', place);
   moreBtn.addEventListener('click', () => fold(moreBtn, !moreOpen()));
-  // A tool chosen, or a click anywhere else, folds the menu again.
+  // A tool chosen, or a click anywhere else, folds the menu again; Copy a
+  // link folds it itself once its "Link copied" has been seen.
   document.addEventListener('click', (e) => {
     if (!moreOpen()) return;
     const t = e.target as HTMLElement;
-    if (t.closest('[data-more-btn]')) return;
+    if (t.closest('[data-more-btn], [data-copy-link]')) return;
     if (!t.closest('[data-tools]') || t.closest('.tool')) fold(moreBtn, false);
   });
   // Tabbing out of the menu closes it, so it never hangs over the sitting.

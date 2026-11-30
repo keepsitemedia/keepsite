@@ -199,9 +199,20 @@ function drawSaved() {
 
 // Copying -------------------------------------------------------------
 
-/** Copies text; on a browser without the clipboard, selects `el` instead. */
+/**
+ * Copies text; on a browser without the clipboard, selects `el` instead,
+ * so she can copy it herself. A field is shown holding the text and
+ * chosen whole; any other element is chosen as it stands.
+ */
 export function copyText(text: string, el: Element, done: () => void) {
   const select = () => {
+    if (el instanceof HTMLInputElement) {
+      el.value = text;
+      el.hidden = false;
+      el.focus();
+      el.select();
+      return;
+    }
     const range = document.createRange();
     range.selectNodeContents(el);
     const sel = getSelection();

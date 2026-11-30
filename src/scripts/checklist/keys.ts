@@ -1,12 +1,12 @@
 // Keyboard shortcuts. keys.mjs decides what a key means; this says where
 // focus is, does it, and keeps the ? sheet.
 import { keyAction } from '../../../netlify/functions/lib/checklist/keys.mjs';
-import { page, one } from './state';
+import { page, one, returnFocus } from './state';
 import { moveStep, tickCurrent, goSitting, helpOpen, closeHelp } from './sitting';
 import { openBrowse, closeBrowse, focusSearch } from './browse';
 import { openDock, closeDock, dockIsOpen } from './beside';
 import { recallDevice, rememberDevice } from './memory';
-import { moreOpen, closeMore } from './road';
+import { moreOpen, closeMore, moreButton } from './road';
 
 type Focus = 'typing' | 'step' | 'control' | 'scroller' | 'none';
 
@@ -29,8 +29,21 @@ let sheet: HTMLDialogElement;
 // user's dictated words must not fire single-letter shortcuts).
 let shortcuts = true;
 
+let sheetOpener: HTMLElement | null = null;
+
 function openSheet() {
-  if (!sheet.open) sheet.showModal();
+  if (sheet.open) return;
+  sheetOpener = document.activeElement as HTMLElement | null;
+  sheet.showModal();
+}
+
+// The browser hands focus back to the opener, but a tool folded behind
+// More is hidden by now: More is where she was.
+function sheetClosed() {
+  const from = sheetOpener;
+  sheetOpener = null;
+  if (from?.closest('[data-tools]') && from.getClientRects().length === 0) moreButton()?.focus();
+  else returnFocus(from);
 }
 
 export function initKeys() {
@@ -44,6 +57,7 @@ export function initKeys() {
       rememberDevice('shortcuts', shortcuts);
     });
   }
+  sheet.addEventListener('close', sheetClosed);
   // A click on the backdrop closes the sheet, as Escape does.
   sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
 
