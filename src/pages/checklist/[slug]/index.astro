@@ -4,14 +4,19 @@ import '../../../styles/global.css';
 import '@fontsource/arimo/latin-400.css';
 import '@fontsource/arimo/latin-700.css';
 import '@fontsource/montserrat/latin-700.css';
+import '../../../styles/checklist.css';
 import site from '../../../data/site.json';
 import { checklistStore } from '../../../../netlify/functions/lib/checklist/store.mjs';
 import { admitRequest, notFound, lockTime } from '../../../../netlify/functions/lib/checklist/gate.mjs';
+import { summary, nextSitting, alongside, sittingState } from '../../../../netlify/functions/lib/checklist/content.mjs';
+import Sitting from '../../../components/checklist/Sitting.astro';
+import StageRow from '../../../components/checklist/StageRow.astro';
+import Reference from '../../../components/checklist/Reference.astro';
 
 type Admit =
   | { kind: 'missing' }
   | { kind: 'pin'; locked: boolean; untilMs: number | null }
-  | { kind: 'open'; content: { name: string } };
+  | { kind: 'open'; content: any };
 
 const slug = Astro.params.slug ?? '';
 const t = Astro.url.searchParams.get('t') ?? '';
@@ -24,6 +29,27 @@ const locked = r.kind === 'pin' && r.locked && r.untilMs != null;
 const left = Number(Astro.url.searchParams.get('left'));
 const wrong = !locked && Astro.url.searchParams.get('e') === 'wrong' && Number.isInteger(left) && left >= 1 && left <= 4;
 const title = r.kind === 'open' ? `${r.content.name} checklist` : 'Enter your PIN';
+
+const list = (v: unknown): any[] => (Array.isArray(v) ? v : []);
+let view: any = null;
+if (r.kind === 'open') {
+  const content = r.content;
+  const progress = await checklistStore().getProgress(slug);
+  const sum = summary(content, progress);
+  const stages = list(content.stages);
+  const all = stages.flatMap((st) => list(st.sittings).map((s) => ({ s, stage: st })));
+  const states: Record<string, string> = Object.fromEntries(all.map(({ s }) => [s.id, sittingState(s, content, progress)]));
+  const along: string[] = alongside(content, progress);
+  // With the main line finished, an open alongside sitting is still work to do.
+  const current: string | null = nextSitting(content, progress) ?? along[0] ?? null;
+  const ticked = new Set(Object.keys(progress.steps ?? {}));
+  const byId = new Map(all.map((x) => [x.s.id, x.s]));
+  const others = all.filter(({ s }) => states[s.id] === 'open' && s.id !== current);
+  const sharedLinks = list(content.sharedLinks).filter((l) => typeof l?.url === 'string' && l.url.startsWith('https://'));
+  // "<" escaped so a title holding "</script>" cannot close the block.
+  const boot = JSON.stringify({ slug, t, progress, summary: sum }).replace(/</g, '\\u003c');
+  view = { content, progress, sum, stages, all, states, along, current, ticked, byId, others, sharedLinks, boot };
+}
 ---
 <!doctype html>
 <html lang="en">
@@ -36,9 +62,78 @@ const title = r.kind === 'open' ? `${r.content.name} checklist` : 'Enter your PI
   </head>
   <body>
     {r.kind === 'open' ? (
-      <main id="main">
-        <h1>{r.content.name}</h1>
-        <p>Checklist</p>
+      <main id="main" class="cl">
+        <header>
+          <h1>{view.content.name} checklist</h1>
+          <p class="count"><span data-count>{view.sum.done} of {view.sum.total} done</span></p>
+          <progress data-bar max={Math.max(view.sum.total, 1)} value={view.sum.done} aria-label="Steps done"></progress>
+        </header>
+
+        <section class="next" aria-labelledby="h-next">
+          <h2 id="h-next" class="label">Next up</h2>
+          {view.all.map(({ s, stage }: any) => (
+            <Sitting
+              sitting={s}
+              stageTitle={stage.title}
+              stageId={stage.id}
+              ticked={view.ticked}
+              skipped={view.states[s.id] === 'skipped'}
+              shown={s.id === view.current}
+              sharedLinks={view.sharedLinks}
+            />
+          ))}
+          <p class="status" data-status aria-live="polite"></p>
+          <div class="after" data-after hidden>
+            <p class="done-line" data-done-line hidden></p>
+            <p><button type="button" class="btn" data-next hidden></button></p>
+          </div>
+          <div class="all-done" data-all-done hidden={view.current !== null}>
+            <p class="all-done-line">Everything is ticked.</p>
+            <p>If something still needs doing, write to <a href={`mailto:${view.content.helpEmail}`}>{view.content.helpEmail}</a>.</p>
+          </div>
+          <div class="asides" data-asides hidden={view.current === null}>
+            <details class="aside">
+              <summary>Stuck on a step?</summary>
+              <p>Write to <span class="select">{view.content.helpEmail}</span>, or <a data-help href={`mailto:${view.content.helpEmail}?subject=${encodeURIComponent(view.current ? view.byId.get(view.current).title : 'Checklist')}`}>send an email about this sitting</a>.</p>
+              <p>You won't be bothering us.</p>
+            </details>
+            <details class="aside" data-others hidden={view.others.length === 0}>
+              <summary>Not this one today</summary>
+              <ul class="pick-list">
+                {view.all.map(({ s }: any) => (
+                  <li data-pick={s.id} hidden={!view.others.some((o: any) => o.s.id === s.id)}>
+                    <button type="button" class="pick" data-open={s.id}>{s.title}<span class="pick-meta"> · {s.minutes} min</span></button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </div>
+        </section>
+
+        <section class="also" aria-labelledby="h-also" data-also hidden={!view.along.some((id: string) => id !== view.current)}>
+          <h2 id="h-also" class="label">Also open</h2>
+          <ul class="pick-list">
+            {view.all.filter(({ s }: any) => s.alongside === true).map(({ s }: any) => (
+              <li data-also-item={s.id} hidden={!(view.along.includes(s.id) && s.id !== view.current)}>
+                <button type="button" class="pick" data-open={s.id}>{s.title}<span class="pick-meta"> · {s.minutes} min</span></button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section class="road" aria-labelledby="h-road">
+          <h2 id="h-road" class="label">The road</h2>
+          {view.stages.map((st: any, i: number) => (
+            <StageRow stage={st} row={view.sum.stages[i]} states={view.states} current={view.current} />
+          ))}
+        </section>
+
+        <div class="panels">
+          <Reference heading="Ongoing habits" items={list(view.content.habits)} />
+          <Reference heading="Reference" items={list(view.content.reference)} />
+        </div>
+
+        <script is:inline type="application/json" id="checklist-data" set:html={view.boot}></script>
       </main>
     ) : (
       <main id="main" class="pin">
@@ -62,6 +157,7 @@ const title = r.kind === 'open' ? `${r.content.name} checklist` : 'Enter your PI
         <p class="field-hint">You only need to enter it once on this device.</p>
       </main>
     )}
+    <script>import '../../../scripts/checklist.ts';</script>
     <style>
       .pin { max-width: 22rem; margin: 0 auto; padding: var(--space-5) var(--space-3); }
       .brand { color: var(--color-muted); margin-bottom: var(--space-3); }

@@ -1,0 +1,63 @@
+---
+import { block, inline } from './markdown.mjs';
+
+interface Props {
+  sitting: any;
+  stageTitle: string;
+  stageId: string;
+  ticked: Set<string>;
+  skipped: boolean;
+  shown: boolean;
+  sharedLinks: { label: string; url: string }[];
+}
+const { sitting: s, stageTitle, stageId, ticked, skipped, shown, sharedLinks } = Astro.props;
+const steps: any[] = Array.isArray(s.steps) ? s.steps : [];
+const haveReady: string[] = Array.isArray(s.haveReady) ? s.haveReady : [];
+const waitsOn: string[] = Array.isArray(s.waitsOn) ? s.waitsOn : [];
+const headingId = `sitting-${s.id}`;
+---
+<article
+  class="sitting"
+  aria-labelledby={headingId}
+  hidden={!shown}
+  data-sitting={s.id}
+  data-stage={stageId}
+  data-title={s.title}
+  data-minutes={s.minutes}
+  data-alongside={s.alongside === true ? 'true' : 'false'}
+  data-skippable={s.skippable === true ? 'true' : 'false'}
+  data-waits={waitsOn.join(' ')}
+>
+  <p class="label stage-name">{stageTitle}</p>
+  <h3 id={headingId} tabindex="-1">{s.title}</h3>
+  <p class="meta">{s.minutes} min · {steps.length} {steps.length === 1 ? 'step' : 'steps'}</p>
+  {s.context && <div class="md context" set:html={block(s.context)} />}
+  {(haveReady.length > 0 || sharedLinks.length > 0) && (
+    <div class="ready">
+      <h4 class="label">Have ready</h4>
+      <ul>
+        {haveReady.map((h) => <li set:html={inline(h)} />)}
+        {sharedLinks.map((l) => <li><a href={l.url} target="_blank" rel="noopener noreferrer">{l.label || l.url}</a></li>)}
+      </ul>
+    </div>
+  )}
+  <ol class="steps">
+    {steps.map((st) => (
+      <li>
+        <label class="step" for={`step-${st.id}`}>
+          <input type="checkbox" id={`step-${st.id}`} value={st.id} autocomplete="off" checked={ticked.has(st.id)} />
+          <span class="step-text" set:html={inline(st.text)} />
+        </label>
+        {st.code && (
+          <div class="code">
+            <pre tabindex="0"><code>{st.code}</code></pre>
+            <button type="button" class="copy">Copy</button>
+          </div>
+        )}
+      </li>
+    ))}
+  </ol>
+  {s.skippable === true && (
+    <p class="skip-row"><button type="button" class="quiet-btn skip">{skipped ? 'Undo skip' : 'Skip this place'}</button></p>
+  )}
+</article>

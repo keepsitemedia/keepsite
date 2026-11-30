@@ -1,0 +1,259 @@
+/* The client checklist, PIN screen and dashboard. One column, one sitting
+   in view, everything else folded away. */
+
+/* global.css has no dark theme yet. These are the same roles at night:
+   ink and paper swap, rust lightens until it clears 4.5:1 on the dark
+   ground. Scoped to this page by being imported only here. */
+:root { color-scheme: light dark; }
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #151412;
+    --color-surface: #1C1B18;
+    --color-surface-alt: #211F1C;
+    --color-ink: #EDEAE4;
+    --color-muted: #A8A39A;
+    --color-brand: #E68A63;
+    --color-brand-deep: #F2AB8C;
+    --color-border: #3A3732;
+  }
+}
+
+body { background: var(--color-bg); }
+
+/* Several rows below set display, which would otherwise beat [hidden]. */
+[hidden] { display: none !important; }
+
+/* global.css writes white on ink, which is light on light in the dark theme. */
+.btn,
+.btn:hover { color: var(--color-bg); }
+
+.cl {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--space-4) clamp(1rem, 5vw, 1.5rem) var(--space-6);
+}
+
+.cl h1 { font-size: var(--step-3); max-width: none; line-height: 1.1; margin-bottom: var(--space-1); }
+.cl h1::before { width: 18px; height: 24px; margin-bottom: var(--space-2); }
+.cl h2::before { content: none; }
+.cl h2.label { font-size: 0.8125rem; letter-spacing: 0.14em; color: var(--color-muted); max-width: none; margin: 0 0 var(--space-2); }
+
+.count { margin: 0 0 var(--space-1); color: var(--color-muted); font-variant-numeric: tabular-nums; }
+
+/* Bars ------------------------------------------------------------ */
+
+progress {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+progress::-webkit-progress-bar { background: var(--color-border); border-radius: 3px; }
+progress::-webkit-progress-value { background: var(--color-ink); border-radius: 3px; }
+progress::-moz-progress-bar { background: var(--color-ink); border-radius: 3px; }
+
+.status:not(:empty) {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  border-left: 3px solid var(--color-brand);
+}
+
+.cl > section { margin-top: var(--space-5); }
+
+/* Next up --------------------------------------------------------- */
+
+.stage-name { color: var(--color-muted); margin: 0 0 var(--space-1); font-size: 0.75rem; }
+.sitting h3 { font-size: var(--step-3); line-height: 1.15; margin-bottom: var(--space-1); }
+.sitting h3:focus { outline: none; }
+.sitting h3:focus-visible { box-shadow: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.meta { color: var(--color-muted); margin-bottom: var(--space-3); }
+
+.md > :last-child { margin-bottom: 0; }
+.context { margin-bottom: var(--space-3); }
+
+.ready { margin-bottom: var(--space-3); }
+.ready h4 { font-size: 0.75rem; color: var(--color-muted); margin: 0 0 var(--space-1); }
+.ready ul { margin: 0; padding-left: 1.25em; }
+.ready li { margin-bottom: var(--space-0); }
+
+.steps { list-style: none; margin: 0 0 var(--space-3); padding: 0; border-top: 1px solid var(--color-border); }
+.steps > li { border-bottom: 1px solid var(--color-border); min-width: 0; }
+.step {
+  display: flex;
+  gap: 0.875rem;
+  align-items: flex-start;
+  min-height: 44px;
+  padding: 0.75rem 0;
+  cursor: pointer;
+}
+.step input {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0.15rem 0 0;
+  accent-color: var(--color-ink);
+  cursor: pointer;
+}
+.step-text { min-width: 0; }
+.step input:checked + .step-text { color: var(--color-muted); }
+
+.code { display: grid; gap: var(--space-1); justify-items: start; margin: 0 0 0.875rem calc(1.375rem + 0.875rem); min-width: 0; }
+.code pre {
+  width: 100%;
+  margin: 0;
+  padding: 0.75rem;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-alt);
+  font: 0.9375rem/1.5 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+.quiet-btn,
+.copy {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.quiet-btn:hover,
+.copy:hover { border-color: var(--color-ink); }
+
+.skip-row { margin-bottom: var(--space-3); }
+
+.after { margin: var(--space-3) 0; }
+.done-line { font-weight: 700; margin-bottom: var(--space-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .after.fade { animation: cl-fade 400ms ease-out; }
+}
+@keyframes cl-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.all-done-line { font-size: var(--step-3); font-weight: 700; line-height: 1.15; margin-bottom: var(--space-2); }
+
+.asides { margin-top: var(--space-3); }
+.aside { margin-bottom: var(--space-1); }
+.aside > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-brand);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  list-style: none;
+}
+.aside > summary::-webkit-details-marker { display: none; }
+.aside > summary:hover { color: var(--color-brand-deep); }
+.aside[open] > summary { margin-bottom: var(--space-1); }
+.aside > p, .aside > ul { margin-left: 0; }
+.select { user-select: all; font-weight: 700; }
+
+/* Lists of sittings to open --------------------------------------- */
+
+.pick-list { list-style: none; margin: 0; padding: 0; }
+.pick {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.625rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-brand);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pick:hover { color: var(--color-brand-deep); text-decoration: underline; text-underline-offset: 0.2em; }
+.pick-meta, .road-meta { color: var(--color-muted); }
+.pick-list > li:first-child .pick { border-top: 1px solid var(--color-border); }
+
+/* The road -------------------------------------------------------- */
+
+.stage { border-top: 1px solid var(--color-border); }
+.stage:last-of-type { border-bottom: 1px solid var(--color-border); }
+.stage > summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-2);
+  align-items: baseline;
+  padding: var(--space-2) 0;
+  cursor: pointer;
+  list-style: none;
+}
+.stage > summary::-webkit-details-marker { display: none; }
+.stage-title { font-weight: 700; }
+.stage-title::before {
+  content: "";
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin: 0 0.6em 0.12em 0.1em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+.stage[open] .stage-title::before { transform: rotate(45deg); }
+.stage-count { color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.stage > summary progress { grid-column: 1 / -1; }
+.stage .road-list { list-style: none; margin: 0 0 var(--space-2); padding: 0; }
+
+.road-open,
+.road-waiting {
+  display: grid;
+  grid-template-columns: 1.25rem 1fr;
+  column-gap: 0.5rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.625rem 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+}
+.road-open { cursor: pointer; }
+[data-state="open"] .road-open .road-title { color: var(--color-brand); }
+.road-open:hover .road-title { text-decoration: underline; text-underline-offset: 0.2em; }
+.road-title, .road-meta, .road-note { grid-column: 2; }
+.road-meta, .road-note { font-size: var(--step--1); }
+.road-waiting { color: var(--color-muted); }
+.tick { grid-row: 1; align-self: center; visibility: hidden; color: var(--color-ink); }
+[data-state="done"] .tick,
+[data-state="skipped"] .tick { visibility: visible; }
+[data-state="done"] .road-title,
+[data-state="skipped"] .road-title { color: var(--color-muted); }
+[aria-current="true"] .road-title { font-weight: 700; }
+
+/* Habits and Reference -------------------------------------------- */
+
+.panels { margin-top: var(--space-5); }
+.panel { border-top: 1px solid var(--color-border); }
+.panel:last-child { border-bottom: 1px solid var(--color-border); }
+.panel > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-1) 0;
+  cursor: pointer;
+  list-style: none;
+}
+.panel > summary::-webkit-details-marker { display: none; }
+.panel > summary::after { content: "+"; margin-left: auto; color: var(--color-muted); font-size: 1.25rem; line-height: 1; }
+.panel[open] > summary::after { content: "\2212"; }
+.panel h2.label { margin: 0; }
+.panel-item { padding-bottom: var(--space-2); }
+.panel-item h3 { font-size: var(--step-1); margin-bottom: var(--space-1); }

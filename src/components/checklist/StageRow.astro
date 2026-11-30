@@ -1,0 +1,37 @@
+---
+interface Props {
+  stage: any;
+  row: { doneSittings: number; totalSittings: number };
+  states: Record<string, string>;
+  current: string | null;
+}
+const { stage, row, states, current } = Astro.props;
+const sittings: any[] = Array.isArray(stage.sittings) ? stage.sittings : [];
+const STATE = { open: '', done: 'Done', skipped: 'Skipped', waiting: 'Waiting' } as Record<string, string>;
+---
+<details class="stage" data-stage-row={stage.id}>
+  <summary>
+    <span class="stage-title">{stage.title}</span>
+    <span class="stage-count" data-stage-count>{row.doneSittings} of {row.totalSittings}</span>
+    <progress max={Math.max(row.totalSittings, 1)} value={row.doneSittings} aria-label={`${stage.title}: sittings done`}></progress>
+  </summary>
+  <ul class="road-list">
+    {sittings.map((s) => {
+      const st = states[s.id];
+      return (
+        <li class="road-item" data-road={s.id} data-state={st} aria-current={s.id === current ? 'true' : undefined}>
+          <button type="button" class="road-open" data-open={s.id} hidden={st === 'waiting'}>
+            <svg class="tick" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <span class="road-title">{s.title}</span>
+            <span class="road-meta">{s.minutes} min<span class="road-state" data-state-label>{STATE[st] ? ` · ${STATE[st]}` : ''}</span></span>
+          </button>
+          <div class="road-waiting" hidden={st !== 'waiting'}>
+            <span class="road-title">{s.title}</span>
+            <span class="road-meta">{s.minutes} min · Waiting</span>
+            {s.waitsNote && <span class="road-note">{s.waitsNote}</span>}
+          </div>
+        </li>
+      );
+    })}
+  </ul>
+</details>
