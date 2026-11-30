@@ -125,7 +125,21 @@ export function runLine(have, titles) {
 }
 
 /** Under a time button: how many tasks fit. */
-export const fitCountLabel = (n) => (n === 0 ? 'none' : plural(n, 'task', 'tasks'));
+export const fitCountLabel = (n) => (n === 0 ? 'no tasks' : plural(n, 'task', 'tasks'));
 
 /** The side column's list once a time is picked. */
 export const fitHeading = (have) => `Tasks you can finish in ${minutesLabel(have)}`;
+
+/**
+ * The one time a task shows in any list or head: its estimate until she
+ * begins it, then the minutes left, said as such.
+ */
+export function taskTime(full, left) {
+  return left > 0 && left < full ? `${minutesLabel(left)} left` : minutesLabel(full);
+}
+
+/** A phone's one line for the plan: "Stage 1 of 4: Cleanup sprint, 0 of 2 done". */
+export function stageNow({ stage, stages, title, done, total }) {
+  const count = stopCount(done, total);
+  return `Stage ${stage} of ${stages}: ${title}, ${count[0].toLowerCase()}${count.slice(1)}`;
+}

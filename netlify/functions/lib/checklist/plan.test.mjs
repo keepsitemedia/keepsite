@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   stageTasks, planPositions, placePhrase, taskFacts, stageFacts, waitingOn,
-  joinTitles, stateWords, waitSentence, roleLabel, overallLine, planCount, stopCount, runLine, fitCountLabel, fitHeading,
+  joinTitles, stateWords, waitSentence, roleLabel, overallLine, planCount, stopCount, runLine, fitCountLabel, fitHeading, taskTime, stageNow,
 } from './plan.mjs';
 
 const sk = {
@@ -129,11 +129,23 @@ test('the in-order line says what a time buys, or nothing', () => {
 });
 
 test('a time button says how many tasks fit', () => {
-  assert.equal(fitCountLabel(0), 'none');
+  assert.equal(fitCountLabel(0), 'no tasks');
   assert.equal(fitCountLabel(1), '1 task');
   assert.equal(fitCountLabel(35), '35 tasks');
 });
 
 test('the list heading names the time', () => {
   assert.equal(fitHeading(15), 'Tasks you can finish in 15 minutes');
+});
+
+test('a task shows one time: its estimate untouched, the minutes left once begun', () => {
+  assert.equal(taskTime(30, 30), '30 minutes');
+  assert.equal(taskTime(30, 10), '10 minutes left');
+  assert.equal(taskTime(15, 1), '1 minute left');
+  assert.equal(taskTime(30, 0), '30 minutes', 'a finished task keeps its estimate beside its state');
+});
+
+test('the phone names the stage she is in, in one line', () => {
+  assert.equal(stageNow({ stage: 1, stages: 4, title: 'Cleanup sprint', done: 0, total: 2 }), 'Stage 1 of 4: Cleanup sprint, 0 of 2 done');
+  assert.equal(stageNow({ stage: 2, stages: 4, title: 'Listings', done: 2, total: 2 }), 'Stage 2 of 4: Listings, all 2 done');
 });
