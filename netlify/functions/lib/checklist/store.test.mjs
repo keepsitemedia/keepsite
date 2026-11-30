@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checklistStore, openChecklistStore, storeName } from './store.mjs';
-import { memoryBackend } from '../office/backends.mjs';
+import { memoryBackend, fileBackend, blobsBackend } from '../office/backends.mjs';
 
 test('two devices ticking different steps both survive', async () => {
   const s = checklistStore(memoryBackend());
@@ -167,3 +167,35 @@ test('CHECKLIST_STORE_DIR wins over the context, and is read when called', async
     if (prev === undefined) delete process.env.CHECKLIST_STORE_DIR; else process.env.CHECKLIST_STORE_DIR = prev;
   }
 });
+// Listing goes through the backend's own list, so each backend is held to it.
+function fakeBlobsModule() {
+  const map = new Map();
+  const store = {
+    async get(key) { return map.has(key) ? map.get(key) : null; },
+    async set(key, value) { map.set(key, value); return { modified: true }; },
+    async list({ prefix }) { return { blobs: [...map.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key })) }; },
+    async delete(key) { map.delete(key); },
+  };
+  return { getStore: () => store };
+}
+for (const [name, make] of [
+  ['memory', async () => memoryBackend()],
+  ['file', async () => {
+    const fs = await import('node:fs/promises');
+    return fileBackend(await fs.mkdtemp((await import('node:os')).tmpdir() + '/cl-list-'));
+  }],
+  ['blobs', async () => blobsBackend('checklists', async () => fakeBlobsModule())],
+]) {
+  test(`${name}: listContent names every uploaded checklist, in order`, async () => {
+    const b = await make(); const s = checklistStore(b);
+    assert.deepEqual(await s.listContent(), []);
+    await s.putContent('sample-bakery', { a: 1 });
+    await s.putContent('acme', { a: 1 });
+    await s.setStep('only-progress', 'a', true, 't');
+    await s.claimAttempt('locked-only', 0);
+    // A stray key that is not a slug never reaches a caller that would throw on it.
+    await b.setText('content/Not A Slug.json', '{}');
+    await b.setText('content/notes.txt', 'x');
+    assert.deepEqual(await s.listContent(), ['acme', 'sample-bakery']);
+  });
+}

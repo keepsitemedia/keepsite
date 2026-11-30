@@ -1,0 +1,94 @@
+---
+export const prerender = false;
+import OfficeLayout from '../../../layouts/OfficeLayout.astro';
+import { officeChecklists } from '../../../../netlify/functions/lib/checklist/office.mjs';
+import { deployContext } from '../../../../netlify/functions/lib/checklist/routes.mjs';
+import { ID } from '../../../../netlify/functions/lib/checklist/content.mjs';
+
+// office.mjs has no type declarations, so astro check sees its return as
+// any; this narrows it to what the page reads.
+type Row = {
+  slug: string; name: string; link: string; pin: string;
+  stages: number; tasks: number; steps: number;
+  progress: { ticked: number; skipped: number; updated: string } | null;
+  lockedUntil: string | null;
+};
+type View = { label: string | null; secretSet: boolean; rows: Row[]; error: string | null };
+
+const view = (await officeChecklists({
+  context: deployContext(Astro.locals),
+  secret: process.env.KEEPSITE_TOKEN_SECRET,
+  // The request's own origin, so a deploy preview hands out preview links.
+  origin: Astro.url.origin,
+  nowMs: Date.now(),
+})) as View;
+const csrf = Astro.locals.csrf;
+const unlockedParam = Astro.url.searchParams.get('unlocked') ?? '';
+const unlocked = ID.test(unlockedParam) ? unlockedParam : '';
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+---
+<OfficeLayout title="Checklists">
+  <div class="page-head">
+    <h1>Checklists</h1>
+    {view.label && <span class="sub">{view.label}</span>}
+  </div>
+  {view.label && (
+    <p class="quiet">
+      {view.label === 'Production'
+        ? 'Showing the production store. These are the links and PINs clients use.'
+        : view.label === 'Preview'
+          ? 'Showing the preview store. These links open this deploy preview, not the live site.'
+          : `Showing ${view.label.charAt(0).toLowerCase()}${view.label.slice(1)}.`}
+    </p>
+  )}
+  {unlocked && <p class="notice notice-ok">PIN entry for {unlocked} is open again.</p>}
+  {view.error && <p class="error">{view.error}</p>}
+  {!view.error && !view.secretSet && <p class="error">KEEPSITE_TOKEN_SECRET is not set, so links cannot be shown.</p>}
+  {!view.error && view.rows.length === 0 && <p class="empty">No checklists uploaded to this store yet.</p>}
+  {view.rows.map((r) => (
+    <section>
+      <h2>{r.name} <span class="count">{r.slug}</span></h2>
+      <p class="quiet">
+        {plural(r.stages, 'stage')} · {plural(r.tasks, 'task')} · {plural(r.steps, 'step')}
+      </p>
+      <p class="quiet">
+        {r.progress
+          ? `${r.progress.ticked} of ${plural(r.steps, 'step')} ticked${r.progress.skipped ? `, ${plural(r.progress.skipped, 'task')} skipped` : ''}. Last update ${r.progress.updated}.`
+          : 'Nothing ticked yet.'}
+      </p>
+      {r.link && (
+        <>
+          <div class="copy-line">
+            <input value={r.link} readonly aria-label={`${r.name} checklist link`} data-copy />
+            <button type="button" class="btn-quiet" data-copy-button>Copy</button>
+          </div>
+          <div class="copy-line">
+            <input value={r.pin} readonly size="6" aria-label={`${r.name} checklist PIN`} data-copy />
+            <button type="button" class="btn-quiet" data-copy-button>Copy</button>
+          </div>
+        </>
+      )}
+      {r.lockedUntil && (
+        <div class="notice">
+          PIN entry locked until {r.lockedUntil}.
+          <form method="POST" action="/office/api/checklist" class="inline">
+            <input type="hidden" name="csrf" value={csrf} />
+            <input type="hidden" name="op" value="unlock" />
+            <input type="hidden" name="slug" value={r.slug} />
+            <button class="link-quiet">Clear the lock</button>
+          </form>
+        </div>
+      )}
+    </section>
+  ))}
+  <script is:inline>
+    document.querySelectorAll('[data-copy-button]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var input = b.parentNode.querySelector('[data-copy]');
+        input.select();
+        var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); };
+        if (navigator.clipboard) navigator.clipboard.writeText(input.value).then(done);
+      });
+    });
+  </script>
+</OfficeLayout>
