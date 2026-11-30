@@ -1,4 +1,4 @@
-// Prints a client's questionnaire links: the three shared forms, and their
+// Prints a client's questionnaire links: the shared forms, and their
 // site review when one is on file. Run when the agreement is
 // signed, alongside creating their Drive folder.
 //
@@ -15,9 +15,9 @@ if (!slug || !secret) {
   process.exit(1);
 }
 
-for (const form of ['intro', 'brand', 'build']) {
-  console.log(`${form.padEnd(6)} ${SITE}/questionnaire/${form}/?c=${slug}&t=${mint(secret, slug, form)}`);
+for (const form of ['intro', 'brand', 'build', 'discovery', 'voice']) {
+  console.log(`${form.padEnd(9)} ${SITE}/questionnaire/${form}/?c=${slug}&t=${mint(secret, slug, form)}`);
 }
 if (REVIEWS[slug]) {
-  console.log(`${REVIEW.padEnd(6)} ${SITE}${reviewPath(slug)}?c=${slug}&t=${mint(secret, slug, REVIEW)}`);
+  console.log(`${REVIEW.padEnd(9)} ${SITE}${reviewPath(slug)}?c=${slug}&t=${mint(secret, slug, REVIEW)}`);
 }

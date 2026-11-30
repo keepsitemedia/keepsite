@@ -23,6 +23,9 @@ import intro from '../../../data/questionnaires/intro.json';
 import brand from '../../../data/questionnaires/brand.json';
 import build from '../../../data/questionnaires/build.json';
 import { REVIEW, REVIEWS, reviewPath } from '../../../../netlify/functions/lib/reviews.mjs';
+import discovery from '../../../data/questionnaires/discovery.json';
+import voice from '../../../data/questionnaires/voice.json';
+import { STEPS } from '../../../../netlify/functions/lib/office/steps.mjs';
 
 // store.mjs and pipeline.mjs have no type declarations, so astro check sees
 // their returns as any; these narrow to what this page actually reads rather
@@ -36,7 +39,7 @@ type ClientDoc = {
 };
 type StageRow = { id: string; name: string };
 type PipelineRow = { stages: StageRow[]; questionnaires?: string[] };
-type TaskDoc = { id: string; slug: string; title: string; due: string; time: string | null; done: boolean; source: string; stage: string | null; questionnaire: string | null; payment: string | null; agreement: string | null };
+type TaskDoc = { id: string; slug: string; title: string; due: string; time: string | null; done: boolean; source: string; stage: string | null; questionnaire: string | null; payment: string | null; agreement: string | null; tab?: string | null };
 type EmailDoc = { id: string; kind: string; template: string | null; to: string[]; subject: string; text: string; sentAt: string; status: string; error: string | null };
 type MeetingDoc = { id: string; slug: string; title: string; ymd: string; time: string; minutes: number; link: string; notes: string };
 type TemplateRow = { id: string; name: string; subject: string; body: string };
@@ -63,7 +66,7 @@ const error = Astro.url.searchParams.get('error');
 const hint = Astro.url.searchParams.get('hint');
 const csrf = Astro.locals.csrf;
 const here = `/office/clients/${slug}/?tab=${tab}`;
-const DEFINITIONS: Record<string, any> = { intro, brand, build };
+const DEFINITIONS: Record<string, any> = { intro, brand, build, discovery, voice };
 const secret = process.env.KEEPSITE_TOKEN_SECRET ?? '';
 // The bookmarklet opens the capture page on whatever origin built it. In
 // production that must be the real site, but Astro.site is the configured
@@ -84,8 +87,16 @@ const reviews = REVIEWS as Record<string, any>;
 // other answers already are.
 const reviewSlug = reviews[slug] ? slug : client?.demo && reviews[client.demo] ? client.demo : '';
 const review = reviewSlug ? reviews[reviewSlug] : undefined;
-const listedForms = review ? [...pipelineForms, REVIEW] : pipelineForms;
 const wantForms = tab === 'questionnaires' || tab === 'overview';
+// A form outside the pipeline shows only for a client who got it as a step, or
+// who answered it before that task was deleted.
+const stepForms = wantForms
+  ? (await Promise.all(Object.keys(DEFINITIONS).filter((form) => !pipelineForms.includes(form)).map(async (form) =>
+      tasks.some((t) => t.questionnaire === form) || (await s.questionnaires.get(slug, form)) ? form : null,
+    ))).filter((form): form is string => Boolean(form))
+  : [];
+const clientForms = [...pipelineForms, ...stepForms];
+const listedForms = review ? [...clientForms, REVIEW] : clientForms;
 const forms = wantForms
   ? await Promise.all(listedForms.map(async (form: string) => {
       const owner = form === REVIEW ? reviewSlug : slug;
@@ -144,7 +155,7 @@ const dollarsOf = (cents: number | null) => (cents == null ? '' : (cents / 100).
 // so a validation error doesn't erase what the admin typed.
 const posted = (name: string) => Astro.url.searchParams.get(name);
 const facts = tab === 'overview'
-  ? (glance({ today, tasks, agreements, payments, forms: pipelineForms, submitted: forms.filter((f) => f.submission && pipelineForms.includes(f.form)).map((f) => f.form), plan: Boolean(pipelinePlan) }) as Fact[])
+  ? (glance({ today, tasks, agreements, payments, forms: clientForms, submitted: forms.filter((f) => f.submission && clientForms.includes(f.form)).map((f) => f.form), plan: Boolean(pipelinePlan) }) as Fact[])
   : [];
 const markOf = (status: string): Fact['state'] =>
   ['paid', 'completed', 'signed', 'sent', 'active', 'submitted'].includes(status) ? 'done'
@@ -154,11 +165,11 @@ const markOf = (status: string): Fact['state'] =>
 // Research shows for the tiers that include it, and for anyone who already
 // has a study, so a tier change never hides work.
 const study = await s.research.get(slug);
-const researchOn = ['Growth', 'Agile', 'Range'].includes(client.tier) || Boolean(study);
+const researchOn = ['Growth', 'Agile', 'Range'].includes(client.tier) || Boolean(study) || tasks.some((t) => t.tab === 'research');
 const tabs: { id: string; label: string; count?: number; dot?: boolean }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'tasks', label: 'Tasks', count: open.length },
-  ...(pipelineForms.length ? [{ id: 'questionnaires', label: 'Questionnaires' }] : []),
+  ...(pipelineForms.length || tasks.some((t) => t.questionnaire) ? [{ id: 'questionnaires', label: 'Questionnaires' }] : []),
   { id: 'meetings', label: 'Meetings' },
   ...(pipelinePlan ? [{ id: 'payments', label: 'Payments' }] : []),
   { id: 'emails', label: 'Emails' },
@@ -283,6 +294,17 @@ const host = (url: string) => { try { return new URL(url).host; } catch { return
         <input type="date" name="due" value={today} required aria-label="Due date" />
         <input type="time" name="time" aria-label="Time" />
         <button class="btn">Add</button>
+      </form>
+      <form method="POST" action="/office/api/task" class="toolbar">
+        <input type="hidden" name="csrf" value={csrf} />
+        <input type="hidden" name="slug" value={slug} />
+        <input type="hidden" name="op" value="step" />
+        <input type="hidden" name="back" value={here} />
+        <select name="step" aria-label="Step to add">
+          {STEPS.map((step: { id: string; name: string }) => <option value={step.id}>{step.name}</option>)}
+        </select>
+        <button class="btn-quiet">Add step</button>
+        <span class="field-hint">Adds the task whatever the stage, then opens its email if it has one.</span>
       </form>
       <h2>Open <span class="count">{open.length}</span></h2>
       {open.length === 0 && <p class="empty">Nothing open.</p>}

@@ -1,0 +1,21 @@
+---
+import { block } from './markdown.mjs';
+
+interface Props {
+  id: string;
+  heading: string;
+  items: { id: string; title: string; body: string }[];
+}
+const { id, heading, items } = Astro.props;
+---
+{items.length > 0 && (
+  <details class="panel" data-panel={id} id={`panel-${id}`}>
+    <summary><h2 class="panel-title">{heading}</h2></summary>
+    {items.map((x, i) => (
+      <section class="panel-item" id={`${id}-${i}`} aria-labelledby={`${id}-${i}-h`} data-panel-item>
+        <h3 id={`${id}-${i}-h`} tabindex="-1">{x.title}</h3>
+        <div class="md" set:html={block(x.body)} />
+      </section>
+    ))}
+  </details>
+)}

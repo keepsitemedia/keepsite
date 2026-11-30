@@ -16,7 +16,8 @@ export default defineConfig({
         !page.includes('/questionnaire/') &&
         !page.includes('/office/') &&
         !page.includes('/pay/') &&
-        !page.includes('/sign/'),
+        !page.includes('/sign/') &&
+        !page.includes('/checklist/'),
     }),
   ],
 });

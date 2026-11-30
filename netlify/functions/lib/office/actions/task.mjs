@@ -5,6 +5,9 @@ import { isYmd, isHhmm } from '../dates.mjs';
 import { OWN_SLUG } from '../clients.mjs';
 import { REPEATS, isRepeat } from '../recurrence.mjs';
 import { newTask, finishTask } from '../tasks.mjs';
+import { findStep, stepTasks } from '../steps.mjs';
+import { loadTemplates, findTemplate } from '../templates.mjs';
+import { todayIn } from '../dates.mjs';
 
 const when = (data) => {
   const due = field(data, 'due');
@@ -49,6 +52,21 @@ export async function task(request, ctx, s = defaultStore(), now = new Date()) {
     if (error) return problem(400, error);
     await s.tasks.put(slug, doc.id, doc);
     return redirect(to);
+  }
+
+  if (op === 'step') {
+    if (own) return problem(400, 'steps are for clients');
+    const step = findStep(field(data, 'step'));
+    if (!step) return problem(400, 'unknown step');
+    const tasks = stepTasks(step, { slug, existing: await s.tasks.list(slug), today: todayIn(undefined, now), now });
+    for (const t of tasks) await s.tasks.put(slug, t.id, t);
+    if (!step.email) return redirect(to);
+    // Templates saved in Settings replace the seed, so a new seed email can be
+    // absent in production. Say so here rather than opening a 404.
+    if (!findTemplate(await loadTemplates(s), step.email)) {
+      return redirect(`${home}${home.includes('?') ? '&' : '?'}error=${encodeURIComponent(`Step added, but Settings has no "${step.email}" email to open.`)}`);
+    }
+    return redirect(`/office/send/${slug}/${step.email}/`);
   }
 
   const id = field(data, 'id');

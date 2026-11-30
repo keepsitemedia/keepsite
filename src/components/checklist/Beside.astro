@@ -1,0 +1,82 @@
+---
+// What she would otherwise have to hunt for, kept beside the task from
+// half a screen up and folded under it on a phone: a task to fit the time
+// she has, what comes after this one, what she can do any time, and the
+// reference when she opens it. The page script fills the lists; they hold
+// tasks, never steps.
+import Reference from './Reference.astro';
+import { FIT_TIMES } from '../../../netlify/functions/lib/checklist/order.mjs';
+
+interface Props {
+  reference: any[];
+  habits: any[];
+}
+const { reference, habits } = Astro.props;
+const docked = [reference.length > 0 && 'reference', habits.length > 0 && 'habits'].filter(Boolean);
+---
+<aside class="beside" aria-label="Other tasks" data-beside>
+  <div class="beside-work" data-beside-work>
+    <p class="nothing" data-nothing hidden>Nothing else is open right now. <button type="button" class="link-btn" data-browse-open>See the whole plan</button> for what is done and what is waiting.</p>
+    <section class="fit" aria-labelledby="h-fit">
+      <h2 id="h-fit" class="cue">Short on time?</h2>
+      <p class="helper" id="fit-help">Pick how long you have and we'll list tasks that fill it.</p>
+      <div class="fit-choices" role="group" aria-labelledby="h-fit" aria-describedby="fit-help" data-fit-choices>
+        {FIT_TIMES.map((m) => (
+          <button type="button" class="fit-btn" data-fit={m} aria-pressed="false"><span class="fit-n">{m}</span> minutes<span class="fit-count" data-fit-count></span></button>
+        ))}
+      </div>
+      {/* Shown only while tasks are open: with none, the column's own note says so. */}
+      <p class="fit-none" data-fit-none hidden>Every task left takes longer than {FIT_TIMES.at(-1)} minutes.</p>
+      <p class="fit-note" data-fit-note></p>
+    </section>
+
+    <details class="queue" data-others>
+      <summary><span data-queue-summary>Not this task today?</span> <span class="summary-note" data-queue-note>See what comes after it</span></summary>
+      <h2 class="cue queue-head" id="h-queue" data-queue-head>After this task, in order</h2>
+      <p class="queue-back" data-fit-clear-row hidden><button type="button" class="link-btn" data-fit-clear>Show the plan order again</button></p>
+      <ol class="run" data-queue aria-labelledby="h-queue"></ol>
+      {/* The other way to spend the time: in plan order, under the band's list. */}
+      <p class="fit-run" data-fit-run hidden></p>
+      <p class="queue-more">
+        <button type="button" class="link-btn" data-fit-all hidden></button>
+        <button type="button" class="link-btn" data-browse-open data-plan-link>See the whole plan</button>
+      </p>
+    </details>
+
+    <section class="also" aria-labelledby="h-also" data-also hidden>
+      <h2 id="h-also" class="cue">You can do these any time</h2>
+      <p class="helper" id="also-help">They don't depend on the order, so fit them in whenever suits you.</p>
+      <ol class="run" data-also-list aria-labelledby="h-also" aria-describedby="also-help"></ol>
+    </section>
+  </div>
+
+  {docked.length > 0 && (
+    <section class="dock" data-dock aria-label={reference.length > 0 ? 'Reference' : 'Ongoing habits'}>
+      <div class="dock-head">
+        <div class="dock-tabs" role="group" aria-label="What to show here">
+          {reference.length > 0 && <button type="button" class="dock-tab" data-dock-tab="reference" aria-pressed="false">Reference</button>}
+          {habits.length > 0 && <button type="button" class="dock-tab" data-dock-tab="habits" aria-pressed="false">Ongoing habits</button>}
+        </div>
+        <div class="dock-tools">
+          <button type="button" class="quiet-btn" data-dock-wide aria-pressed="false">Make wider</button>
+          <button type="button" class="quiet-btn" data-dock-close>Close</button>
+        </div>
+        <label class="dock-filter">
+          <span class="visually-hidden">Search what is open here</span>
+          <input type="search" data-dock-filter placeholder="Search in here" autocomplete="off" spellcheck="false" />
+        </label>
+        <p class="dock-count" data-dock-count aria-live="polite"></p>
+      </div>
+      {[['reference', reference], ['habits', habits]].map(([id, items]: any) => items.length > 1 && (
+        <nav class="dock-jump" data-jump={id} aria-label="Go straight to">
+          <p class="cue">Go straight to</p>
+          <ul>
+            {items.map((x: any, i: number) => <li><a href={`#${id}-${i}`} data-jump-to={`${id}-${i}`}>{x.title}</a></li>)}
+          </ul>
+        </nav>
+      ))}
+      <Reference id="reference" heading="Reference" items={reference} />
+      <Reference id="habits" heading="Ongoing habits" items={habits} />
+    </section>
+  )}
+</aside>

@@ -1,0 +1,28 @@
+[
+  {
+    "id": "discovery",
+    "name": "Discovery questionnaire",
+    "email": "discovery",
+    "tasks": [{ "title": "Discovery questionnaire back", "due": 7, "questionnaire": "discovery" }]
+  },
+  {
+    "id": "research",
+    "name": "Search research",
+    "tasks": [{ "title": "Run search research", "due": 5, "tab": "research" }]
+  },
+  {
+    "id": "voice",
+    "name": "Voice samples",
+    "email": "voice-samples",
+    "tasks": [{ "title": "Voice samples back", "due": 7, "questionnaire": "voice" }]
+  },
+  {
+    "id": "post-demo",
+    "name": "Brand and build questionnaires",
+    "email": "post-demo",
+    "tasks": [
+      { "title": "Brand questionnaire back", "due": 7, "questionnaire": "brand" },
+      { "title": "Build questionnaire back", "due": 7, "questionnaire": "build" }
+    ]
+  }
+]

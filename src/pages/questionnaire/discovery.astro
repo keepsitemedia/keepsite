@@ -1,0 +1,47 @@
+---
+import fs from 'node:fs';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Questionnaire from '../../components/Questionnaire.astro';
+import definition from '../../data/questionnaires/discovery.json';
+
+// Read at build time and inlined, as on the other questionnaire pages.
+const questionnaireScript = fs.readFileSync('src/scripts/questionnaire.js', 'utf8');
+---
+<BaseLayout title={`${definition.title} | Keepsite Media`} description={definition.lead} noindex={true}>
+  <section class="section">
+    <div class="container narrow">
+      <h1>Let's get to know your business.</h1>
+      <p class="lead">{definition.lead}</p>
+      <p>Not just what you offer, but what you're working toward, who you love working with, and what makes your business different.</p>
+      <p>Our job is to bring the research, technical expertise, and strategy. Your job is to tell us about the business you know better than anyone. Together, we'll use both to make informed decisions about how your website can support your goals.</p>
+
+      <h2>A quick note about your project</h2>
+      <p>This questionnaire focuses on the services and offerings included in the website project we've already discussed.</p>
+      <p>We know your business may include other services, ideas, or future plans. You're welcome to tell us about those, too! Having a little context about the bigger picture can help us make smart decisions now without getting in the way of where you might want to grow later.</p>
+      <p>But you don't need to provide detailed information about offerings that aren't part of this project. We won't be researching or building pages for those services as part of your current scope.</p>
+      <p>And if you decide you'd like to expand your website down the road, we're always happy to explore what that could look like together.</p>
+
+      <h2>A few things before you start</h2>
+      <ul>
+        <li>Don't overthink your answers. We're looking for your perspective, not perfectly written responses.</li>
+        <li>Short answers are welcome. If you have more to say, we'd love to hear it!</li>
+        <li>It's okay not to know. Part of our job is finding answers to questions you haven't had the time or resources to investigate.</li>
+        <li>Send us what you already have. Pricing guides, service menus, FAQs, client questionnaires, and other documents are incredibly helpful.</li>
+        <li>Stay focused on your current project. Unless a question specifically asks about the bigger picture, you only need to answer for the offerings we've agreed to include.</li>
+      </ul>
+      <p>We'll use your answers to guide our initial SEO research, identify opportunities worth investigating, and start building a strategy around your actual business goals.</p>
+
+      <Questionnaire definition={definition} slug="" token="" />
+
+      <h2>What happens next?</h2>
+      <p>Once you've submitted your answers, we'll use them to start investigating how people search for the services included in your project, what opportunities exist in your market, and where your website has the most potential to support your goals.</p>
+      <p>We'll look at competitors, related searches, and the different ways customers describe what they're looking for. From there, we'll use what we find to guide our recommendations.</p>
+      <p>You don't need to figure out the SEO strategy. That's what you've partnered with us for.</p>
+      <p>Your insight into your business, paired with our research, is what makes the strategy valuable.</p>
+      <p>We're excited to get to know what you're building.</p>
+      <p>— Sierra &amp; Sam, Keepsite Media</p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline set:html={questionnaireScript} />

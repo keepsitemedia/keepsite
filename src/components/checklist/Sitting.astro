@@ -1,0 +1,99 @@
+---
+import { block, inline } from './markdown.mjs';
+import { sittingLeft } from '../../../netlify/functions/lib/checklist/estimate.mjs';
+import { taskFacts, stageFacts, taskTime } from '../../../netlify/functions/lib/checklist/plan.mjs';
+
+interface Props {
+  sitting: any;
+  stageTitle: string;
+  stageId: string;
+  ticked: Set<string>;
+  skipped: boolean;
+  shown: boolean;
+  progress: any;
+  at: { stage: number; stages: number; task: number; tasks: number };
+}
+const { sitting: s, stageTitle, stageId, ticked, skipped, shown, progress, at } = Astro.props;
+const steps: any[] = Array.isArray(s.steps) ? s.steps : [];
+const haveReady: string[] = Array.isArray(s.haveReady) ? s.haveReady : [];
+const waitsOn: string[] = Array.isArray(s.waitsOn) ? s.waitsOn : [];
+const headingId = `sitting-${s.id}`;
+const done = steps.filter((st) => ticked.has(st.id)).length;
+const minutesLeft = sittingLeft(s, progress);
+const left = skipped ? 'Skipped' : minutesLeft === 0 ? 'Done' : taskTime(s.minutes, minutesLeft);
+// The first unticked step is where she is; the page script moves it.
+const here = skipped ? null : steps.find((st) => !ticked.has(st.id))?.id ?? null;
+const skipLabel = s.skipLabel ?? 'Skip this task';
+// Values in the words copy on a click (sitting.ts marks them); say so once
+// per task that has any, since a dotted line alone explains nothing.
+const rendered = [s.context ? block(s.context) : '', ...steps.map((st) => block(st.text))].join('');
+const hasCopyable = /<code[\s>]/.test(rendered.replace(/<pre[\s\S]*?<\/pre>/g, ''));
+const SKIP_NOTE = "Doesn't apply to you? Skipping counts it as done, and you can undo it.";
+const SKIPPED_NOTE = 'You skipped this task, so it counts as done.';
+---
+<article
+  class="sitting"
+  aria-labelledby={headingId}
+  hidden={!shown}
+  data-sitting={s.id}
+  data-stage={stageId}
+  data-title={s.title}
+  data-minutes={s.minutes}
+  data-where={s.where}
+  data-kind={s.kind}
+  data-alongside={s.alongside === true ? 'true' : 'false'}
+  data-skippable={s.skippable === true ? 'true' : 'false'}
+  data-waits={waitsOn.join(' ')}
+>
+  <header class="sitting-head">
+    <h3 id={headingId} tabindex="-1">{s.title}</h3>
+    <p class="sitting-tally">
+      <span class="sitting-done" data-sitting-done>{done} of {steps.length} {steps.length === 1 ? 'step' : 'steps'} done</span>
+      <span class="sitting-left" data-sitting-left>{left}</span>
+    </p>
+  </header>
+  {/* Where this task is and where it sits in the plan, so nothing on the
+      page needs knowing beforehand. */}
+  <p class="sitting-facts">
+    <span data-task-facts>{taskFacts({ where: s.where, minutes: s.minutes, steps: steps.length, begun: done > 0 })}</span>
+    <span>{stageFacts({ ...at, title: stageTitle, anyTime: s.alongside === true })}</span>
+  </p>
+  {s.context && <div class="md context" set:html={block(s.context)} />}
+  {haveReady.length > 0 && (
+    <div class="ready">
+      <h4 class="cue">Have ready</h4>
+      <ul>
+        {haveReady.map((h) => <li set:html={inline(h)} />)}
+      </ul>
+    </div>
+  )}
+  {hasCopyable && <p class="copy-hint"><span class="copy-click">Click</span><span class="copy-tap">Tap</span> any dotted-underlined value to copy it.</p>}
+  <ol class="steps">
+    {steps.map((st) => (
+      <li data-step-li={st.id} aria-current={st.id === here ? 'step' : undefined}>
+        {/* Step text can hold paragraphs and lists, which a label may not
+            wrap, so the text names the box by id and a click on it is
+            passed to the box by the page script. */}
+        <div class="step" data-step-row>
+          <input type="checkbox" id={`step-${st.id}`} data-step={st.id} value={st.id} autocomplete="off" checked={ticked.has(st.id)} aria-labelledby={`step-${st.id}-text`} />
+          <div class="step-text md" id={`step-${st.id}-text`} set:html={block(st.text)} />
+        </div>
+        {/* Named once, described by the step's own text: the words are
+            never repeated in an attribute. */}
+        <button type="button" class="step-help" data-step-help={st.id} aria-expanded="false" aria-label="Stuck on this step" aria-describedby={`step-${st.id}-text`}><span class="help-long">Stuck on this step?</span><span class="help-short" aria-hidden="true">Stuck?</span></button>
+        {st.code && (
+          <div class="code">
+            <pre tabindex="0" aria-label="Text to paste"><code>{st.code}</code></pre>
+            <button type="button" class="copy" aria-describedby={`step-${st.id}-text`}>Copy this text</button>
+          </div>
+        )}
+      </li>
+    ))}
+  </ol>
+  {s.skippable === true && (
+    <p class="skip-row">
+      <button type="button" class="quiet-btn skip" data-skip-label={skipLabel}>{skipped ? 'Undo skip' : skipLabel}</button>
+      <span class="skip-note" data-skip-note data-open-note={SKIP_NOTE} data-skipped-note={SKIPPED_NOTE}>{skipped ? SKIPPED_NOTE : SKIP_NOTE}</span>
+    </p>
+  )}
+</article>

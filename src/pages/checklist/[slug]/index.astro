@@ -1,0 +1,186 @@
+---
+export const prerender = false;
+import '../../../styles/global.css';
+import '@fontsource/arimo/latin-400.css';
+import '@fontsource/arimo/latin-700.css';
+import '@fontsource/montserrat/latin-700.css';
+import '../../../styles/checklist.css';
+import site from '../../../data/site.json';
+import { requestDeps } from '../../../../netlify/functions/lib/checklist/routes.mjs';
+import { notFound, lockTime } from '../../../../netlify/functions/lib/checklist/gate.mjs';
+import { pageState, dashboardView } from '../../../../netlify/functions/lib/checklist/page.mjs';
+import { planPositions } from '../../../../netlify/functions/lib/checklist/plan.mjs';
+import Sitting from '../../../components/checklist/Sitting.astro';
+import Road from '../../../components/checklist/Road.astro';
+import Beside from '../../../components/checklist/Beside.astro';
+import Browse from '../../../components/checklist/Browse.astro';
+import { KEYS } from '../../../../netlify/functions/lib/checklist/keys.mjs';
+
+type Page =
+  | { kind: 'missing' }
+  | { kind: 'pin'; slug: string; t: string; locked: boolean; untilMs: number | null; wrongLeft: number | null }
+  | { kind: 'open'; slug: string; t: string; content: any; progress: any };
+
+const slug = Astro.params.slug ?? '';
+const r = (await pageState(Astro.request, slug, requestDeps(Astro.locals))) as Page;
+if (r.kind === 'missing') return notFound();
+const t = r.t;
+const locked = r.kind === 'pin' && r.locked;
+const left = r.kind === 'pin' ? r.wrongLeft : null;
+const wrong = left != null;
+const title = r.kind === 'open' ? `${r.content.name} checklist` : 'Enter your PIN';
+
+const list = (v: unknown): any[] => (Array.isArray(v) ? v : []);
+const view: any = r.kind === 'open' ? dashboardView(r) : null;
+const positions: Map<string, any> = view ? planPositions(view.sk) : new Map();
+const waiting = view ? Object.values(view.states).includes('waiting') : false;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>{title} | {site.brand}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {/* Without scripts More cannot unfold, so the tools lie open in its place. */}
+    {r.kind === 'open' && <noscript><style is:inline>@media (max-width: 73.74em) { .cl .more-btn { display: none; } .cl .road-tools[hidden] { display: block !important; position: static; width: auto; border: 0; padding: 0; } }</style></noscript>}
+  </head>
+  <body>
+    {r.kind === 'open' ? (
+      <main id="main" class="cl" data-mode="sitting">
+        <Road
+          name={view.content.name}
+          sum={view.sum}
+          skeleton={view.sk}
+          stages={view.stages}
+          progress={view.progress}
+          currentStage={view.current ? view.stageOf.get(view.current) : null}
+          sharedLinks={view.sharedLinks}
+          hasReference={list(view.content.reference).length > 0}
+          hasHabits={list(view.content.habits).length > 0}
+        />
+
+        <div class="work">
+          {/* At this level so a message is still announced while browse hides the sitting. */}
+          <p class="status" data-status aria-live="polite"></p>
+          {/* What a picked time did to the side list, said out loud; here, so
+              it is in the page even when the time slots are not. */}
+          <p class="visually-hidden" data-fit-said aria-live="polite"></p>
+
+          {/* Shown until she presses Got it on this device; the tools open it again. */}
+          <section class="intro" data-intro hidden aria-labelledby="h-intro">
+            <h2 id="h-intro" class="intro-title" tabindex="-1">How this works</h2>
+            <ul class="intro-lines">
+              <li>Your website fixes are split into short tasks, listed in the order to do them.</li>
+              <li>Do the task shown below and tick each step as you go. Your ticks save by themselves and follow you to your other devices.</li>
+              <li>Short on time? Pick how long you have under “Short on time?”<span class="intro-below"> (below the steps)</span> and we'll list tasks that fill it.</li>
+              <li>Stuck? Email <a href={`mailto:${view.content.helpEmail}`}>{view.content.helpEmail}</a> and we'll help.</li>
+            </ul>
+            <p class="intro-close"><button type="button" class="quiet-btn" data-intro-close>Got it</button></p>
+          </section>
+
+          <section class="next" aria-labelledby="h-next">
+            {/* Why this task is the one on screen, said before its title. */}
+            <div class="role-row" hidden={view.current === null}>
+              <h2 id="h-next" class="role" data-role>Do this now</h2>
+              <button type="button" class="link-btn" data-go-suggested hidden>Go to the task we suggest instead</button>
+              <button type="button" class="link-btn" data-back hidden>Back to the whole plan</button>
+            </div>
+            {view.all.map(({ s, stage }: any) => (
+              <Sitting
+                sitting={s}
+                stageTitle={stage.title}
+                stageId={stage.id}
+                ticked={view.ticked}
+                skipped={view.states[s.id] === 'skipped'}
+                shown={s.id === view.current}
+                progress={view.progress}
+                at={positions.get(s.id)}
+              />
+            ))}
+            {/* One panel for every "Stuck?", moved under whichever asked. */}
+            <div class="help-panel" data-help-panel hidden>
+              <p>Write to <span class="select" data-help-address>{view.content.helpEmail}</span> and say where you got stuck. You won't be bothering us.</p>
+              <p class="help-actions">
+                <a class="help-mail" data-help-mail href={`mailto:${view.content.helpEmail}`}>Write an email</a>
+                <button type="button" class="quiet-btn" data-help-copy data-email={view.content.helpEmail}>Copy address</button>
+              </p>
+            </div>
+            <div class="after" data-after hidden>
+              <p class="done-line" data-done-line hidden></p>
+              <p><button type="button" class="btn" data-next hidden></button></p>
+            </div>
+            <div class="all-done" data-all-done hidden={view.current !== null}>
+              <div data-end="done" hidden={waiting}>
+                <p class="all-done-line">Every task is done.</p>
+                <p>If something still needs doing, write to <a href={`mailto:${view.content.helpEmail}`}>{view.content.helpEmail}</a>.</p>
+              </div>
+              <div data-end="waiting" hidden={!waiting}>
+                <p class="all-done-line">Nothing is open right now.</p>
+                <p>The tasks left are each waiting on something else. <button type="button" class="link-btn" data-browse-open>See the whole plan</button> to find out what each one needs, or write to <a href={`mailto:${view.content.helpEmail}`}>{view.content.helpEmail}</a>.</p>
+              </div>
+            </div>
+            <div class="sitting-foot" data-foot hidden={view.current === null}>
+              <nav class="goes" aria-label="The tasks before and after this one" data-goes>
+                <button type="button" class="go go-prev" data-go="prev" hidden><span class="go-cue">Previous task</span><span class="go-title" data-go-title></span><span class="go-min" data-go-min></span></button>
+                <button type="button" class="go go-next" data-go="next" hidden><span class="go-cue">Next task</span><span class="go-title" data-go-title></span><span class="go-min" data-go-min></span></button>
+              </nav>
+              <p class="foot-help"><button type="button" class="link-btn" data-step-help="" aria-expanded="false">Stuck on this task?</button></p>
+            </div>
+          </section>
+
+          <Browse rows={view.all.map(({ s, stage }: any) => ({ s, stage, state: view.states[s.id] }))} stages={view.stages} skeleton={view.sk} suggestedId={view.current} progress={view.progress} />
+        </div>
+
+        <Beside reference={list(view.content.reference)} habits={list(view.content.habits)} />
+
+        <dialog class="sheet" data-sheet aria-labelledby="h-keys">
+          <h2 id="h-keys" class="sheet-title">Keyboard shortcuts</h2>
+          <dl class="keys">
+            {KEYS.map((k) => (
+              <div class="key-row"><dt>{k.keys.map((key, i) => <>{i > 0 && ' or '}<kbd>{key}</kbd></>)}</dt><dd>{k.label}</dd></div>
+            ))}
+          </dl>
+          <p class="sheet-note">With a step's box focused, ↓ and ↑ move between steps and Space ticks it. Anywhere else they scroll the page. The letter keys do nothing while you type in a box.</p>
+          <label class="sheet-toggle"><input type="checkbox" data-shortcuts checked /> Use keyboard shortcuts</label>
+          <p class="sheet-note">When this is off, only Esc and your browser's own keys work. This device remembers your choice.</p>
+          <form method="dialog"><button class="quiet-btn" data-sheet-close>Close</button></form>
+        </dialog>
+
+        <script is:inline type="application/json" id="checklist-data" set:html={view.boot}></script>
+      </main>
+    ) : (
+      <main id="main" class="pin">
+        <p class="label brand">{site.brand}</p>
+        <h1>Enter your PIN</h1>
+        {locked && (
+          <p class="message" role="alert">Too many tries. Try again at {lockTime((r as any).untilMs)}, or write to <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
+        )}
+        {wrong && <p class="message" role="alert">That PIN isn't right. {left} {left === 1 ? 'try' : 'tries'} left.</p>}
+        <form method="POST" action="/checklist/api/pin">
+          <input type="hidden" name="slug" value={slug} />
+          <input type="hidden" name="t" value={t} />
+          <fieldset disabled={locked}>
+            <label class="field">
+              <span>Your PIN</span>
+              <input name="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="4" pattern="[0-9]{4}" required autofocus={!locked} />
+            </label>
+            <p><button type="submit" class="btn">Open checklist</button></p>
+          </fieldset>
+        </form>
+        <p class="field-hint">You only need to enter it once on this device.</p>
+      </main>
+    )}
+    {r.kind === 'open' && <script>import '../../../scripts/checklist.ts';</script>}
+    <style>
+      .pin { max-width: 22rem; margin: 0 auto; padding: var(--space-5) var(--space-3); }
+      .brand { color: var(--color-muted); margin-bottom: var(--space-3); }
+      .pin fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+      .pin input[name='pin'] { font-size: 1.5rem; letter-spacing: 0.4em; text-align: center; font-variant-numeric: tabular-nums; }
+      .pin .btn { width: 100%; }
+      .pin fieldset:disabled { opacity: 0.5; }
+      .message { padding: var(--space-2) var(--space-3); border: 1.5px solid var(--color-brand); border-radius: var(--radius); }
+    </style>
+  </body>
+</html>

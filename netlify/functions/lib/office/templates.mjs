@@ -10,7 +10,7 @@ const PLACEHOLDER = /\{\{\s*([a-zA-Z][a-zA-Z0-9_.-]*)\s*\}\}/g;
 
 export const KNOWN_PLACEHOLDERS = [
   'client.name', 'client.firstName', 'client.business', 'client.email',
-  'links.intro', 'links.brand', 'links.build', 'links.demo', 'links.sign',
+  'links.intro', 'links.brand', 'links.build', 'links.discovery', 'links.voice', 'links.demo', 'links.sign',
   'site.brand', 'site.url', 'site.email', 'site.phone',
   'admin.email',
   'questionnaire.title', 'questionnaire.link',

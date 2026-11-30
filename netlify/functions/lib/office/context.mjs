@@ -14,6 +14,8 @@ const TITLES = {
   brand: 'brand and demo questionnaire',
   build: 'site build questionnaire',
   review: 'site review',
+  discovery: 'business and SEO discovery questionnaire',
+  voice: 'voice samples form',
 };
 
 export const siteUrl = () => process.env.URL || 'https://www.keepsitemedia.com';
@@ -37,6 +39,8 @@ export function buildContext({ client, admin, secret, form, meeting, agreement, 
       intro: questionnaireLink(secret, client.slug, 'intro'),
       brand: questionnaireLink(secret, client.slug, 'brand', demo),
       build: questionnaireLink(secret, client.slug, 'build'),
+      discovery: questionnaireLink(secret, client.slug, 'discovery'),
+      voice: questionnaireLink(secret, client.slug, 'voice'),
       demo: `${url}/demo/${demo}/`,
     },
     site: { brand: site.brand, url, email: site.email, phone: site.phone },

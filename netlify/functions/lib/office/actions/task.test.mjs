@@ -186,3 +186,32 @@ test('done on a non-repeating task and on a legacy task creates no successor', a
   assert.equal(legacy.done, true);
   assert.equal(list.some((t) => t.id !== id && t.id !== legacyId), false);
 });
+
+test('a step adds its waiting task and opens its email', async () => {
+  const s = await make();
+  const res = await task(post({ csrf, op: 'step', slug: 'lova', step: 'discovery' }), ctx(), s);
+  assert.equal(res.headers.get('Location'), '/office/send/lova/discovery/');
+  const [t] = await s.tasks.list('lova');
+  assert.equal(t.questionnaire, 'discovery');
+  assert.equal(t.step, 'discovery');
+});
+
+test('a step with no email returns to the Tasks tab', async () => {
+  const s = await make();
+  const res = await task(post({ csrf, op: 'step', slug: 'lova', step: 'research' }), ctx(), s);
+  assert.equal(res.headers.get('Location'), '/office/clients/lova/?tab=tasks');
+});
+
+test('a step whose email is missing from saved Settings says so and keeps the task', async () => {
+  const s = await make();
+  await s.settings.put('templates', []);
+  const res = await task(post({ csrf, op: 'step', slug: 'lova', step: 'voice' }), ctx(), s);
+  assert.match(res.headers.get('Location'), /^\/office\/clients\/lova\/\?tab=tasks&error=/);
+  assert.equal((await s.tasks.list('lova')).length, 1);
+});
+
+test('an unknown step and the office list are refused', async () => {
+  const s = await make();
+  assert.equal((await task(post({ csrf, op: 'step', slug: 'lova', step: 'nope' }), ctx(), s)).status, 400);
+  assert.equal((await task(post({ csrf, op: 'step', slug: 'office', step: 'voice' }), ctx(), s)).status, 400);
+});

@@ -1,0 +1,293 @@
+{
+  "slug": "sample-bakery",
+  "name": "Sample Bakery",
+  "helpEmail": "help@example.com",
+  "sharedLinks": [
+    {
+      "label": "Sample Bakery site",
+      "url": "https://example.com"
+    }
+  ],
+  "reference": [
+    {
+      "id": "ref-glossary",
+      "title": "Glossary",
+      "body": "**Task**: one short block of work.\n\n| Page | Title | Words | Photos | Owner | Key |\n|---|---|---|---|---|---|\n| Home | Welcome | 250 | 3 | You | x9Q2kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk |\n| Menu | Our bakes | 400 | 12 | Us | short |\n"
+    }
+  ],
+  "habits": [
+    {
+      "id": "hab-monthly",
+      "title": "Monthly check",
+      "body": "Review last month's orders."
+    }
+  ],
+  "stages": [
+    {
+      "id": "st-cleanup",
+      "title": "Cleanup sprint",
+      "summary": "Fix the small things that show on every page.",
+      "sittings": [
+        {
+          "id": "si-first",
+          "title": "Footer and menu",
+          "minutes": 15,
+          "where": "Whole site",
+          "kind": "Words",
+          "alongside": false,
+          "skippable": false,
+          "haveReady": [
+            "Your portal URL"
+          ],
+          "context": "Start here.\n\n| Page | Title | Words | Photos | Owner | Key |\n|---|---|---|---|---|---|\n| Home | Welcome | 250 | 3 | You | x9Q2kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk |\n| Menu | Our bakes | 400 | 12 | Us | short |\n",
+          "steps": [
+            {
+              "id": "s-footer",
+              "text": "Add the hours and the TikTok link to the footer."
+            },
+            {
+              "id": "s-menu",
+              "text": "Reorder the menu."
+            },
+            {
+              "id": "s-hours-check",
+              "text": "Check the opening hours.\n\nThen fix any that are wrong:\n\n- weekday hours\n- weekend hours\n- holiday closures"
+            },
+            {
+              "id": "s-phone",
+              "text": "Check the phone number in the header."
+            },
+            {
+              "id": "s-email",
+              "text": "Check the email address in the footer."
+            }
+          ]
+        },
+        {
+          "id": "si-photos",
+          "title": "Gather photos",
+          "minutes": 30,
+          "where": "Product pages",
+          "kind": "Photos and alt text",
+          "alongside": true,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-photos",
+              "text": "Collect ten product photos."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "st-listings",
+      "title": "Listings",
+      "summary": "Get your Google listing verified and its opening hours right.",
+      "sittings": [
+        {
+          "id": "si-verify",
+          "title": "Verify your listing",
+          "minutes": 10,
+          "where": "Google profile",
+          "kind": "Listings",
+          "alongside": false,
+          "skippable": true,
+          "skipLabel": "I have no Google listing",
+          "steps": [
+            {
+              "id": "s-claim",
+              "text": "Claim the listing."
+            },
+            {
+              "id": "s-postcard",
+              "text": "Enter the postcard code."
+            }
+          ]
+        },
+        {
+          "id": "si-hours",
+          "title": "Update listing hours",
+          "minutes": 10,
+          "where": "Google profile",
+          "kind": "Listings",
+          "alongside": false,
+          "skippable": false,
+          "waitsOn": [
+            "si-verify"
+          ],
+          "waitsNote": "Waits for the listing to be verified.",
+          "steps": [
+            {
+              "id": "s-hours",
+              "text": "Copy the hours into the listing.",
+              "code": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "st-launch",
+      "title": "Launch",
+      "summary": "Read the whole site through once more, then tell people about it.",
+      "sittings": [
+        {
+          "id": "si-review",
+          "title": "Final read-through",
+          "minutes": 20,
+          "where": "Whole site",
+          "kind": "Words",
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-read",
+              "text": "Read every page once."
+            }
+          ]
+        },
+        {
+          "id": "si-announce",
+          "title": "Announce it",
+          "minutes": 15,
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-post",
+              "text": "Post the announcement."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "st-extras",
+      "title": "Extras",
+      "summary": "Nice extras for when the main work is done.",
+      "sittings": [
+        {
+          "id": "si-extra-1",
+          "title": "Write the about page",
+          "minutes": 20,
+          "where": "Whole site",
+          "kind": "Words",
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-extra-1",
+              "text": "Write the about page."
+            }
+          ]
+        },
+        {
+          "id": "si-extra-2",
+          "title": "Pick a hero photo",
+          "minutes": 10,
+          "where": "Whole site",
+          "kind": "Words",
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-extra-2",
+              "text": "Pick a hero photo."
+            }
+          ]
+        },
+        {
+          "id": "si-extra-3",
+          "title": "List your best sellers",
+          "minutes": 15,
+          "where": "Whole site",
+          "kind": "Words",
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-extra-3",
+              "text": "List your best sellers."
+            }
+          ]
+        },
+        {
+          "id": "si-extra-4",
+          "title": "Write three product blurbs",
+          "minutes": 25,
+          "where": "Whole site",
+          "kind": "Words",
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-extra-4",
+              "text": "Write three product blurbs."
+            }
+          ]
+        },
+        {
+          "id": "si-extra-5",
+          "title": "Add a contact form note",
+          "minutes": 10,
+          "where": "Whole site",
+          "kind": "Words",
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-extra-5",
+              "text": "Add a contact form note."
+            }
+          ]
+        },
+        {
+          "id": "si-extra-6",
+          "title": "Check the menu prices",
+          "minutes": 15,
+          "where": "Whole site",
+          "kind": "Words",
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-extra-6",
+              "text": "Check the menu prices."
+            }
+          ]
+        },
+        {
+          "id": "si-extra-7",
+          "title": "Proofread the footer",
+          "minutes": 5,
+          "where": "Whole site",
+          "kind": "Words",
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-extra-7",
+              "text": "Proofread the footer."
+            }
+          ]
+        },
+        {
+          "id": "si-extra-8",
+          "title": "Name your seasonal range",
+          "minutes": 10,
+          "where": "Whole site",
+          "kind": "Words",
+          "alongside": false,
+          "skippable": false,
+          "steps": [
+            {
+              "id": "s-extra-8",
+              "text": "Name your seasonal range."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

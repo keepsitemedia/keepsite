@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { decide, applyHeaders, OFFICE_HEADERS, isOffice, isPublic, isApi } from './guard.mjs';
+import { decide, applyHeaders, OFFICE_HEADERS, isOffice, isPublic, isApi, isChecklist } from './guard.mjs';
 
 const ok = { ok: true, user: { email: 'me@keepsitemedia.com' }, cookies: [], csrf: 'c.s' };
 const refused = { ok: false, cookies: [] };
@@ -62,6 +62,14 @@ test('sign paths are public and get the office headers', () => {
   assert.deepEqual(decide('/sign/', { ok: false, cookies: [] }), { kind: 'public' });
   assert.deepEqual(decide('/sign/api/submit', { ok: false, cookies: [] }), { kind: 'public' });
   assert.deepEqual(decide('/signup', { ok: false, cookies: [] }), { kind: 'skip' });
+});
+
+test('isChecklist matches the checklist page and api only', () => {
+  assert.equal(isChecklist('/checklist/acme/'), true);
+  assert.equal(isChecklist('/checklist/api/pin'), true);
+  assert.equal(isChecklist('/checklist'), true);
+  assert.equal(isChecklist('/checklists'), false);
+  assert.equal(isChecklist('/office/checklist/'), false);
 });
 
 test('the calendar feed is public to the middleware and checks its own token', () => {

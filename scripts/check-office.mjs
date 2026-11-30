@@ -45,6 +45,13 @@ for (const p of seed) {
     }
   }
 }
+// A step's email or form that does not exist fails only when the admin adds it.
+for (const step of JSON.parse(fs.readFileSync('src/data/office/steps.json', 'utf8'))) {
+  if (step.email && !templateIds.has(step.email)) errors.push(`step ${step.id}: email "${step.email}" has no template`);
+  for (const t of step.tasks) {
+    if (t.questionnaire && !forms.has(t.questionnaire)) errors.push(`step ${step.id}: questionnaire "${t.questionnaire}" has no definition`);
+  }
+}
 // A hidden input and a button sharing a name is exactly the bug the two
 // stage/task forms shipped with: FormData.get() returns whichever control
 // comes first in the DOM, silently discarding the button the admin clicked.

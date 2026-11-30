@@ -30,6 +30,9 @@ export const isApi = (pathname) => pathname.startsWith('/office/api/');
 // The client signing page: no session, so it never reaches requireAdmin,
 // but it still needs the office response headers (CSP, no-store, noindex).
 export const isSign = (pathname) => /^\/sign(\/|$)/.test(pathname);
+// The client checklist: its own link, PIN and cookie, no session, and the
+// same office headers so a client's tasks are never cached or indexed.
+export const isChecklist = (pathname) => /^\/checklist(\/|$)/.test(pathname);
 
 // auth is a requireAdmin() result; only read when the path is office and
 // not public, so decide() never needs it for skip/public paths.

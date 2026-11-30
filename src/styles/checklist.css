@@ -1,0 +1,1332 @@
+/* The client checklist: PIN screen and dashboard.
+
+   A run sheet on a desk. The road (the stages as one route with stops)
+   stands at the left, the open sitting is the page, and what she would
+   otherwise hunt for stands beside it. At half a screen the road lies
+   across the top and the beside column folds under the sitting; on a
+   phone it is one column.
+
+   The three stripes of the mark each carry one meaning here and nowhere
+   else: rust is "this one" (the stop she is at, the step she is on, the
+   action to take), slate is "settled" (road travelled, stages finished),
+   mustard is "found" (words a search matched). Ink does the work; ruled
+   lines in border tones hold it together. Depth is borders only. */
+
+/* global.css has no dark theme yet. These are the same roles at night:
+   ink and paper swap, rust lightens until it clears 4.5:1 on the dark
+   ground. Scoped to this page by being imported only here. */
+:root {
+  color-scheme: light dark;
+  /* The edge of a control (button, field) against the page: 3.6:1 on white.
+     --color-border stays for dividers, which need not be seen to be used. */
+  --color-control-border: #8C877F;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #151412;
+    --color-surface: #1C1B18;
+    --color-surface-alt: #211F1C;
+    --color-ink: #EDEAE4;
+    --color-muted: #A8A39A;
+    --color-brand: #E68A63;
+    --color-brand-deep: #F2AB8C;
+    --color-border: #3A3732;
+    --color-control-border: #78736A; /* 3.9:1 on the dark ground */
+    --color-slate: #7FA3B0;          /* the stripe, lifted to 3:1 as a mark at night */
+    --color-mustard: #D9A440;
+  }
+}
+
+/* Tokens, named for what they are on this sheet. */
+.cl {
+  /* The sheet and what is set into it. Same hue throughout; an inset is a
+     few points darker, never a new colour. */
+  --sheet: var(--color-bg);
+  --sheet-inset: var(--color-surface-alt);
+  --sheet-hover: color-mix(in srgb, var(--color-ink) 4%, var(--sheet));
+  --sheet-press: color-mix(in srgb, var(--color-ink) 8%, var(--sheet));
+
+  /* Ink, four strengths: the work, what supports it, the margin notes,
+     and what is out of play. */
+  --ink: var(--color-ink);
+  --ink-soft: color-mix(in srgb, var(--color-ink) 80%, var(--sheet));
+  --ink-note: var(--color-muted);
+  --ink-faint: var(--color-control-border);
+
+  /* Ruled lines, faint to firm. */
+  --rule-faint: color-mix(in srgb, var(--color-border) 60%, var(--sheet));
+  --rule: var(--color-border);
+  --rule-firm: color-mix(in srgb, var(--color-ink) 24%, var(--sheet));
+  --rule-ink: var(--color-ink);
+
+  /* Controls. */
+  --control-ground: var(--sheet);
+  --control-ground-hover: var(--sheet-hover);
+  --control-ground-press: var(--sheet-press);
+  --control-edge: var(--color-control-border);
+  --control-edge-hover: var(--color-ink);
+  /* A chosen option is pressed in, not lit up: a darker ground and an ink
+     edge, so the choice reads without outshouting the sitting. */
+  --control-chosen: var(--sheet-press);
+  --control-chosen-edge: var(--color-ink);
+  /* The chosen edge, drawn as a 3px rule along one side. */
+  --chosen-under: linear-gradient(var(--control-chosen-edge), var(--control-chosen-edge)) bottom / 100% 3px no-repeat, var(--control-chosen);
+  --chosen-beside: linear-gradient(var(--control-chosen-edge), var(--control-chosen-edge)) left / 3px 100% no-repeat, var(--control-chosen);
+
+  /* The three stripes' meanings. */
+  --this-one: var(--color-brand);
+  --settled: var(--color-slate);
+  --found: var(--color-mustard);
+
+  /* The route. */
+  --track: 2px;
+  --stop: 0.875rem;
+
+  /* Shape. Small for controls, the brand's own for sheets that float. */
+  --r-control: 6px;
+  --r-sheet: var(--radius);
+
+  /* Measure and columns. */
+  --measure: 40rem;
+  --road-w: clamp(15rem, 18vw, 18rem);
+  --beside-w: 16rem;
+  --gutter: var(--space-2);
+  --row-y: 0.75rem;
+}
+
+body { background: var(--color-bg); }
+/* A step scrolled to, or tabbed to, lands below the sitting's sticky head. */
+html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
+
+/* Several rows below set display, which would otherwise beat [hidden]. */
+[hidden] { display: none !important; }
+
+/* global.css writes white on ink, which is light on light in the dark theme. */
+.btn,
+.btn:hover { color: var(--color-bg); }
+
+/* Type -------------------------------------------------------------- */
+
+.cl h1::before { content: none; }
+.cl h2::before { content: none; }
+.cl h1, .cl h2, .cl h3 { max-width: none; }
+/* global.css holds lists and paragraphs to a prose measure; here each
+   column sets its own. */
+.cl :where(ul, ol, p) { max-width: none; }
+
+/* The small structural labels: the house label face, sentence case. */
+.cue {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: var(--ink-note);
+}
+
+.cl :focus-visible { box-shadow: 0 0 0 2px var(--sheet), 0 0 0 4px var(--rule-ink); }
+
+/* Layout ------------------------------------------------------------ */
+
+/* Three widths, each its own layout rather than a squeezed desk:
+   - a phone (under 42.5em, 680px): one column, the road as a strip on top;
+   - half a screen (42.5em up): the road as a strip across the top, the
+     sitting, and beside it a column with how long she has and what comes
+     next, so "where do I go if not this one" is always in view;
+   - a desk (73.75em up): the road as a rail at the left, the sitting, and
+     the beside column taking whatever room is left, so the slack goes to
+     what she reads beside the work (and to the dock) and never to a dead
+     band between them. */
+.cl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 100rem;
+  margin: 0 auto;
+}
+.work { min-width: 0; padding: var(--space-2) var(--gutter) var(--space-4); }
+.beside { min-width: 0; padding: 0 var(--gutter) var(--space-5); }
+
+@media (min-width: 30em) { .cl { --gutter: var(--space-3); } }
+
+@media (min-width: 42.5em) {
+  .cl {
+    /* The sitting's track is its reading measure and gutters, no more. */
+    --sit-w: calc(var(--measure) + 2 * var(--gutter));
+    --beside-w: clamp(15rem, 28vw, 17rem);
+    grid-template-columns: minmax(0, var(--sit-w)) minmax(var(--beside-w), 1fr);
+  }
+  .road { grid-column: 1 / -1; grid-row: 1; }
+  .work { grid-column: 1; grid-row: 2; border-right: 1px solid var(--rule); }
+  .beside {
+    grid-column: 2;
+    grid-row: 2;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    max-height: 100vh;
+    max-height: 100dvh;
+    overflow-y: auto;
+    padding: var(--space-4) var(--gutter) var(--space-4) var(--space-3);
+  }
+  /* Browse takes the sitting's column and the one beside it. */
+  .cl[data-mode="browse"] .work { grid-column: 1 / -1; border-right: 0; }
+  .cl[data-mode="browse"] .beside { display: none; }
+  /* The dock asks for more room than the run list. */
+  .cl[data-dock] { grid-template-columns: minmax(0, 1fr) minmax(var(--beside-w), 0.85fr); }
+  .cl[data-dock-size="wide"] { grid-template-columns: minmax(18rem, 0.8fr) minmax(0, 1.2fr); }
+}
+
+@media (min-width: 73.75em) {
+  .cl {
+    --gutter: var(--space-4);
+    --beside-w: 16rem;
+    grid-template-columns: var(--road-w) minmax(0, var(--sit-w)) minmax(var(--beside-w), 1fr);
+  }
+  .road {
+    grid-column: 1;
+    grid-row: 1;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    border-right: 1px solid var(--rule);
+  }
+  /* The three columns start on one line: the road's mark, the sitting's
+     stage line (under the sticky head's own padding) and the beside cue. */
+  .work { grid-column: 2; grid-row: 1; padding-top: calc(var(--space-4) - var(--space-2)); }
+  .beside { grid-column: 3; grid-row: 1; padding: var(--space-4) var(--space-4) var(--space-4) var(--space-3); }
+  .cl[data-mode="browse"] .work { grid-column: 2 / -1; }
+  .cl[data-dock] { grid-template-columns: var(--road-w) minmax(0, var(--sit-w)) minmax(var(--beside-w), 1fr); }
+  .cl[data-dock-size="wide"] { grid-template-columns: var(--road-w) minmax(24rem, 1fr) minmax(0, 1.3fr); }
+}
+
+/* The plan ---------------------------------------------------------- */
+
+/* A strip across the top: the name with the tools and the saved line,
+   then the plan: its heading and the way to the whole plan, the stages in
+   order, and a sentence on the stage she is in. */
+.road {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "name   saved  more"
+    "route  route  route";
+  column-gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2) var(--gutter) var(--space-1);
+  border-bottom: 1px solid var(--rule);
+}
+.road-name { grid-area: name; }
+.saved { grid-area: saved; }
+.route { grid-area: route; min-width: 0; }
+.more { grid-area: more; position: relative; }
+
+.route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "head   open   whole-btn"
+    "stops  stops  stops"
+    "summ   summ   summ"
+    "whole  whole  whole";
+  column-gap: var(--space-3);
+  align-items: center;
+  margin-top: var(--space-1);
+}
+.plan-head { grid-area: head; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); min-width: 0; }
+.stops { grid-area: stops; }
+.stage-summary { grid-area: summ; }
+.stage-now { grid-area: now; display: none; margin: 0; color: var(--ink); font-size: var(--step--1); }
+.plan-actions { display: contents; }
+.plan-open { grid-area: open; }
+.plan-actions > .fold-btn { grid-area: whole-btn; }
+.whole-list { grid-area: whole; }
+
+.road-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  font-size: var(--step-2);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+/* The mark opens the page, as it opens every page of the house. */
+.cl .road-name::before {
+  content: "";
+  flex: none;
+  display: block;
+  width: 14px;
+  height: 18px;
+  margin: 0;
+  background: var(--stripe);
+}
+
+.saved {
+  display: flex;
+  align-items: baseline;
+  gap: 0 0.375rem;
+  margin: 0;
+  color: var(--ink-note);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-align: right;
+}
+.saved-mark {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--settled);
+  background: var(--settled);
+  align-self: center;
+}
+.saved[data-kind="saving"] .saved-mark { background: transparent; }
+/* Trouble is said in words, in ink and bold; the mark goes hollow. */
+.saved[data-kind="offline"] .saved-mark,
+.saved[data-kind="unsaved"] .saved-mark,
+.saved[data-kind="stopped"] .saved-mark { border-color: var(--ink); background: transparent; }
+.saved[data-kind="offline"],
+.saved[data-kind="unsaved"],
+.saved[data-kind="stopped"] { color: var(--ink); font-weight: 700; }
+
+/* The plan's heading names it; the hint says what a stage does. */
+.cl .plan-cue { margin: 0; color: var(--ink); font-size: 0.875rem; }
+.plan-hint { margin: 0; color: var(--ink-note); font-size: 0.8125rem; }
+.plan-open { white-space: nowrap; }
+.stage-summary { margin: 0 0 var(--space-1); color: var(--ink-soft); font-size: var(--step--1); }
+
+/* A quiet fold: a word, and a sign that says it opens. */
+.fold-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fold-btn::after { content: "+"; color: var(--ink-note); font-size: 1rem; line-height: 1; }
+.fold-btn[aria-expanded="true"]::after { content: "\2212"; }
+.fold-btn:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
+.whole-list { margin: 0 0 var(--space-1); color: var(--ink-soft); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.whole-list p { margin: 0; }
+
+/* The tools, folded into one button below the desk. */
+.more-btn {
+  padding: 0 0.75rem;
+  border: 1.5px solid var(--control-edge);
+  border-radius: var(--r-control);
+  color: var(--ink);
+  font-weight: 700;
+}
+.more-btn:hover { border-color: var(--control-edge-hover); background: var(--control-ground-hover); text-decoration: none; }
+.more-btn[aria-expanded="true"] { background: var(--control-chosen); border-color: var(--control-chosen-edge); }
+.road-tools {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.25rem);
+  z-index: 5;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 2 * var(--gutter)));
+  margin: 0;
+  padding: var(--space-0) var(--space-2);
+  border: 1px solid var(--rule-firm);
+  border-radius: var(--r-sheet);
+  background: var(--sheet);
+}
+/* Below the desk the button that opens the list already names it. */
+.tools-cue { display: none; }
+.road-tools ul { list-style: none; margin: 0; padding: 0; }
+.road-tools li + li { border-top: 1px solid var(--rule-faint); }
+.tool {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.375rem 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--step--1);
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tool-note { color: var(--ink-note); font-size: 0.8125rem; }
+.tool:hover .tool-name { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
+.tool:active .tool-name { text-decoration-thickness: 2px; }
+@media (pointer: coarse) { .tool { min-height: 44px; } }
+.link-field {
+  display: block;
+  width: 100%;
+  min-width: 14rem;
+  margin: 0 0 var(--space-1);
+  padding: 0.375rem 0.5rem;
+  border: 1.5px solid var(--control-edge);
+  border-radius: var(--r-control);
+  background: var(--control-ground);
+  color: var(--ink);
+  font: inherit;
+  font-size: max(16px, var(--step--1));
+}
+
+/* The stages along one line, each under its mark, numbered. */
+.stops { list-style: none; display: flex; margin: 0; padding: 0; overflow-x: auto; }
+.stop { position: relative; flex: 1 1 0; min-width: 4.5rem; }
+.stop-btn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  row-gap: 0.125rem;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-0);
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+}
+.stop-btn:hover { background: var(--sheet-hover); }
+.stop-btn:active { background: var(--sheet-press); }
+.stop-btn:hover .stop-name { text-decoration: underline; text-underline-offset: 0.2em; }
+.stop-mark {
+  position: relative;
+  z-index: 1;
+  width: var(--stop);
+  height: var(--stop);
+  border: var(--track) solid var(--rule-firm);
+  border-radius: 50%;
+  background: var(--sheet);
+}
+.stop-title, .stop-count, .stop-here { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stop-title { color: var(--ink); }
+.stop-n { font-variant-numeric: tabular-nums; }
+.stop-here { color: var(--ink); font-weight: 700; }
+.stop-count { color: var(--ink-note); font-variant-numeric: tabular-nums; }
+/* Hours for the stage she is in only, and only where the rail has room. */
+.stop-left { display: none; }
+/* Below the desk the strip has room for one summary, said under it. */
+.stop-summary { display: none; }
+
+/* The track between one stage and the next: travelled is a solid slate
+   line, ahead is a dashed one. */
+.stop:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(var(--space-1) + var(--stop) / 2 - var(--track) / 2);
+  width: 100%;
+  border-top: var(--track) dashed var(--rule-firm);
+}
+.stop[data-state="done"]:not(:last-child)::before { border-top-style: solid; border-color: var(--settled); }
+.stop[data-state="done"] .stop-mark { border-color: var(--settled); background: var(--settled); }
+.stop[data-state="begun"] .stop-mark { border-color: var(--settled); }
+.stop[data-state="here"] .stop-mark { border-color: var(--this-one); }
+.stop[data-state="here"] .stop-mark::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  background: var(--this-one);
+}
+.stop-btn[aria-current] .stop-title { font-weight: 700; }
+
+/* A phone: the name and the tools share a line, the saved line sits under
+   it, and the strip keeps each stage's number and its mark; the stage's
+   name is still read out, and the task itself names its stage. */
+@media (max-width: 29.99em) {
+  .road {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name   more"
+      "saved  saved"
+      "route  route";
+  }
+  .route {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "head      open"
+      "now       now"
+      "whole-btn whole-btn"
+      "whole     whole";
+  }
+  /* Numbered marks alone would need explaining: one line names her stage. */
+  .plan-hint, .stage-summary, .stops { display: none; }
+  .stage-now:not([hidden]) { display: block; }
+  .road-name { font-size: var(--step-1); }
+  .saved { justify-content: flex-start; text-align: left; }
+}
+
+/* A desk: the plan stands at the left as a rail, the stages down it with
+   what each is for, and the tools at its foot with no fold. */
+@media (min-width: 73.75em) {
+  .road { display: flex; flex-direction: column; align-items: stretch; padding: var(--space-4) var(--space-3); border-bottom: 0; }
+  .road-name { display: block; margin-bottom: var(--space-1); }
+  .road-name::before { margin-bottom: var(--space-2); }
+  .saved { justify-content: flex-start; text-align: left; }
+  .route { display: flex; flex-direction: column; align-items: stretch; margin-top: var(--space-3); }
+  .plan-head { display: block; margin-bottom: var(--space-1); }
+  .stops { display: block; overflow: visible; }
+  .stop-btn {
+    grid-template-columns: var(--stop) minmax(0, 1fr);
+    column-gap: 0.75rem;
+    justify-items: start;
+    align-items: baseline;
+    padding: var(--space-1) var(--space-1) var(--space-0) 0;
+    font-size: var(--step--1);
+    line-height: 1.35;
+    text-align: left;
+  }
+  .stop-mark { grid-row: 1 / 4; align-self: start; margin-top: 0.2em; }
+  .stop-title, .stop-count, .stop-here { grid-column: 2; white-space: normal; overflow: visible; }
+  .stop-count, .stop-here { font-size: 0.8125rem; }
+  .stop-left { display: inline; }
+  .stop-summary {
+    display: block;
+    margin: 0 0 var(--space-1) calc(var(--stop) + 0.75rem);
+    color: var(--ink-note);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+  }
+  .stage-summary { display: none !important; }
+  .stop:not(:last-child)::before {
+    left: calc(var(--stop) / 2 - var(--track) / 2);
+    top: calc(var(--space-1) + 0.2em + var(--stop) / 2);
+    width: 0;
+    height: 100%;
+    border-top: 0;
+    border-left: var(--track) dashed var(--rule-firm);
+  }
+  .stop[data-state="done"]:not(:last-child)::before { border-left-style: solid; border-color: var(--settled); }
+  .plan-actions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-0); margin: var(--space-1) 0 var(--space-1); }
+  .more { margin-top: auto; padding-top: var(--space-3); }
+  .more-btn { display: none; }
+  .road-tools { position: static; width: auto; max-width: none; padding: var(--space-2) 0 0; border: 0; border-top: 1px solid var(--rule-faint); border-radius: 0; background: none; }
+  .tools-cue { display: block; margin-bottom: var(--space-0); }
+  .road-tools li + li { border-top: 0; }
+  /* On the rail the tools never fold, even before the page script runs. */
+  .road-tools[hidden] { display: block !important; }
+  .tool { min-height: 2.25rem; padding: 0.25rem 0; }
+  .tool-name { color: var(--ink-soft); }
+}
+
+/* Status and the first-visit note ------------------------------------ */
+
+.status:empty { margin: 0; }
+.status:not(:empty) {
+  max-width: var(--measure);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  border-left: 3px solid var(--rule-ink);
+  font-weight: 700;
+}
+
+.intro {
+  max-width: var(--measure);
+  margin: var(--space-2) 0 var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sheet);
+  font-size: var(--step--1);
+}
+.cl .intro-title { margin: 0 0 var(--space-1); font-size: var(--step-0); }
+.intro-title:focus { outline: none; }
+.intro-title:focus-visible { box-shadow: none; text-decoration: underline; text-underline-offset: 0.2em; }
+.intro-lines { margin: 0; padding-left: 1.25em; }
+/* On a phone the time slots come after the task, not beside it. */
+.intro-below { display: none; }
+@media (max-width: 42.49em) { .intro-below { display: inline; } }
+.intro-lines li + li { margin-top: 0.25rem; }
+.intro .intro-close { margin: var(--space-1) 0 0; }
+
+/* Above the title, why this task is the one on screen; beside it, the
+   way back when she chose it herself. */
+.role-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  max-width: var(--measure);
+  margin: 0;
+  padding-top: var(--space-2);
+}
+.cl .role { margin: 0; font-family: var(--font-label); font-size: 0.875rem; font-weight: 700; line-height: 1.3; color: var(--ink); }
+.role-row .link-btn { min-height: 0; font-size: var(--step--1); }
+
+/* The sitting ------------------------------------------------------- */
+
+/* The head stays in view while a long sitting scrolls: where she is, the
+   title, and the tally in a column of its own like a run sheet's times. */
+.sitting-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  align-items: end;
+  padding: var(--space-1) 0;
+  max-width: var(--measure);
+  border-bottom: 1px solid var(--rule);
+  background: var(--sheet);
+}
+/* Under the title: where the task is and where it sits in the plan. */
+.sitting-facts { max-width: var(--measure); margin: var(--space-1) 0 var(--space-3); color: var(--ink-soft); font-size: var(--step--1); line-height: 1.45; }
+.sitting-facts > span { display: block; }
+.sitting h3 {
+  margin: 0;
+  font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+.sitting h3:focus { outline: none; }
+.sitting h3:focus-visible { box-shadow: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.sitting-tally {
+  display: grid;
+  justify-items: end;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+.sitting-done { font-weight: 700; font-size: var(--step--1); }
+.sitting-left { color: var(--ink-note); font-size: 0.8125rem; }
+@media (max-width: 29.99em) {
+  .sitting h3 { font-size: 1.3rem; }
+}
+
+.md > :last-child { margin-bottom: 0; }
+.md p, .md li { overflow-wrap: break-word; }
+.context, .ready, .steps, .skip-row { max-width: var(--measure); }
+.context { margin-bottom: var(--space-3); color: var(--ink-soft); }
+/* A table or code block may take the column's full width, and past that
+   it scrolls inside itself; the page never scrolls sideways. */
+.md table {
+  display: block;
+  max-width: 100%;
+  width: max-content;
+  overflow-x: auto;
+  margin: 0 0 var(--space-2);
+  border-collapse: collapse;
+  font-size: var(--step--1);
+}
+.context:has(table),
+.steps:has(.code) { max-width: none; }
+.context:has(table) > :not(table),
+.steps:has(.code) .step { max-width: var(--measure); }
+.md th,
+.md td { padding: 0.375rem 0.75rem 0.375rem 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+.md th { font-weight: 700; border-bottom-color: var(--rule-firm); }
+/* Links in the content are ink with a firm underline: rust is kept for
+   the one thing she is on. */
+:where(.cl) a { color: var(--ink); text-decoration-color: var(--rule-firm); }
+:where(.cl) a:hover { color: var(--ink); text-decoration-color: currentColor; }
+.md pre { max-width: 100%; overflow-x: auto; }
+
+/* Inline values (a title, an address, a setting): text that copies on
+   click. A dotted rule under it says so at rest, on touch as well. */
+.md code {
+  padding: 0 0.15em;
+  border-radius: 3px;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+.copyable {
+  cursor: copy;
+  text-decoration: underline dotted var(--rule-firm);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.25em;
+  transition: background-color 120ms ease;
+}
+.copyable:hover { background: var(--sheet-press); text-decoration-color: var(--ink-note); }
+.copyable:active { background: var(--rule); }
+.copyable:focus-visible { background: var(--sheet-hover); }
+/* Said once above the steps of a task that has any copyable value. */
+.copy-hint { max-width: var(--measure); margin: 0 0 var(--space-1); color: var(--ink-note); font-size: 0.8125rem; }
+.copy-tap { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .copy-click { display: none; }
+  .copy-tap { display: inline; }
+}
+.copyable[data-copied]::after {
+  content: "Copied";
+  margin-left: 0.4em;
+  padding: 0 0.35em;
+  border: 1px solid var(--rule-firm);
+  border-radius: 3px;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.ready { margin-bottom: var(--space-3); }
+.ready .cue { margin-bottom: var(--space-0); }
+.ready ul { margin: 0; padding-left: 1.25em; }
+.ready li { margin-bottom: var(--space-0); }
+
+.steps { list-style: none; margin: 0 0 var(--space-3); padding: 0; }
+.steps > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-1);
+  border-bottom: 1px solid var(--rule-faint);
+  min-width: 0;
+  scroll-margin-top: calc(var(--head-h, 0px) + var(--space-1));
+}
+.steps > li:last-child { border-bottom: 0; }
+.steps > li > .code, .steps > li > .help-panel { grid-column: 1 / -1; }
+.step {
+  display: flex;
+  gap: 0.875rem;
+  align-items: flex-start;
+  min-height: 44px;
+  padding: var(--row-y) 0;
+  cursor: pointer;
+}
+.step input {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0.15rem 0 0;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+.step-text { min-width: 0; }
+/* A one-paragraph step looks as it did as a single line of text; more
+   paragraphs and lists sit a small step apart. */
+.step-text > * { margin: 0 0 var(--space-1); }
+.step-text > :last-child { margin-bottom: 0; }
+.step-text ul, .step-text ol { padding-left: 1.25em; }
+.step-text li + li { margin-top: 0.125rem; }
+/* Ticked: settled, quieter, still readable. Never struck through. */
+.step input:checked + .step-text { color: var(--ink-note); }
+
+/* The step she is on: a rust mark in the margin, the same rust as her
+   stop on the road. */
+.steps > li[aria-current="step"]::before {
+  content: "";
+  position: absolute;
+  left: calc(-1 * min(var(--gutter), var(--space-3)) + 0.25rem);
+  top: var(--row-y);
+  width: 3px;
+  height: 1.5rem;
+  border-radius: 2px;
+  background: var(--this-one);
+}
+
+/* Help on one step: there at rest on the step she is on and on a touch
+   screen; elsewhere when the row is pointed at or the button tabbed to. */
+.step-help {
+  align-self: start;
+  margin-top: calc(var(--row-y) - 0.25rem);
+  min-height: 2rem;
+  padding: 0 var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--ink-note);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  opacity: 0;
+}
+.steps > li:hover .step-help,
+.steps > li[aria-current="step"] .step-help,
+.step-help:focus-visible,
+.step-help[aria-expanded="true"] { opacity: 1; }
+.step-help:hover { border-color: var(--control-edge); color: var(--ink); }
+.step-help:active { background: var(--control-ground-press); }
+@media (hover: none), (any-pointer: coarse) { .step-help { opacity: 1; } }
+/* The whole question where the column has room; a phone keeps it short. */
+.help-short { display: none; }
+@media (max-width: 42.49em) {
+  .help-long { display: none; }
+  .help-short { display: inline; }
+}
+
+.help-panel {
+  margin: 0 0 var(--space-2) calc(1.375rem + 0.875rem);
+  padding: var(--space-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sheet);
+  font-size: var(--step--1);
+}
+.help-panel p { margin: 0 0 var(--space-1); }
+.help-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin: 0 !important; }
+
+.code { display: grid; gap: var(--space-1); justify-items: start; margin: 0 0 0.875rem calc(1.375rem + 0.875rem); min-width: 0; }
+.code pre {
+  width: 100%;
+  margin: 0;
+  padding: 0.75rem;
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-control);
+  background: var(--sheet-inset);
+  font: 0.9375rem/1.5 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  /* Text to paste is read before it is copied: it wraps to the column
+     rather than running out of sight. Copy takes it exactly as written. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Buttons ------------------------------------------------------------ */
+
+.quiet-btn,
+.copy {
+  min-height: 2.25rem;
+  padding: 0.375rem 0.875rem;
+  border: 1.5px solid var(--control-edge);
+  border-radius: var(--r-control);
+  background: var(--control-ground);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.quiet-btn:hover,
+.copy:hover { border-color: var(--control-edge-hover); background: var(--control-ground-hover); }
+.quiet-btn:active,
+.copy:active { background: var(--control-ground-press); }
+.quiet-btn:disabled { color: var(--ink-faint); border-color: var(--rule); cursor: default; }
+.quiet-btn[aria-pressed="true"] { background: var(--control-chosen); border-color: var(--control-chosen-edge); }
+@media (pointer: coarse) { .quiet-btn, .copy { min-height: 44px; } }
+
+.link-btn {
+  min-height: 2.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--rule-firm);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.link-btn:hover { color: var(--ink); text-decoration-color: currentColor; }
+.link-btn:active { text-decoration-thickness: 2px; }
+.link-btn:disabled { color: var(--ink-faint); cursor: default; text-decoration: none; }
+@media (pointer: coarse) { .link-btn { min-height: 44px; } }
+
+.skip-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-bottom: var(--space-3); }
+.skip-note { color: var(--ink-note); font-size: var(--step--1); }
+
+/* The moment a sitting is done: a slate rule (slate is "settled"), the
+   words, and the one thing to do next. */
+.after { max-width: var(--measure); margin: var(--space-3) 0 0; padding-top: var(--space-2); border-top: 2px solid var(--settled); }
+.done-line { font-weight: 700; margin-bottom: var(--space-2); }
+.after .btn { padding: 0.625rem 1.125rem; border-radius: var(--r-control); font-family: inherit; font-size: var(--step--1); letter-spacing: normal; text-transform: none; }
+/* The site's .btn turns rust on hover; here rust is only "this one". */
+.after .btn:hover { background: var(--ink-soft); border-color: var(--ink-soft); }
+@media (prefers-reduced-motion: no-preference) {
+  .after.fade { animation: cl-fade 300ms ease-out; }
+}
+@keyframes cl-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.all-done-line { font-size: var(--step-3); font-weight: 700; line-height: 1.15; margin-bottom: var(--space-2); }
+
+/* The foot of a sitting: where the road goes either side, then help.
+   Quiet and in ink; the run list beside it is where she chooses. */
+.sitting-foot { max-width: var(--measure); margin-top: var(--space-3); }
+.goes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.go {
+  display: grid;
+  align-content: start;
+  gap: 0.125rem;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-2) var(--space-2) 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.go-next { grid-column: 2; padding: var(--space-2) 0 var(--space-2) var(--space-2); text-align: right; border-left: 1px solid var(--rule-faint); }
+.go-prev { grid-column: 1; }
+/* Alone, either one takes the row and reads from the left. */
+.go-prev[hidden] + .go-next { grid-column: 1 / -1; padding-left: 0; text-align: left; border-left: 0; }
+.go-prev:has(+ .go-next[hidden]) { grid-column: 1 / -1; }
+.go { min-width: 0; }
+.go-cue { font-family: var(--font-label); font-weight: 700; font-size: 0.8125rem; color: var(--ink-note); }
+.go-title { min-width: 0; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.go-min { color: var(--ink-note); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.go:hover { background: var(--sheet-hover); }
+.go:hover .go-title { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
+.go:active { background: var(--sheet-press); }
+
+/* Neither side to go to: no empty pair of rules. */
+.goes:not(:has(.go:not([hidden]))) { display: none; }
+/* Beside the sitting, Up next's first row is the same piece as Next, so
+   Next goes; Previous stays. With the dock open that row is out of view. */
+@media (min-width: 42.5em) {
+  .cl:not([data-dock]) .go-next[data-queued] { display: none; }
+  .cl:not([data-dock]) .go-prev:has(+ .go-next[data-queued]) { grid-column: 1 / -1; }
+  .cl:not([data-dock]) .goes:has(> .go-prev[hidden]):has(> .go-next[data-queued]) { display: none; }
+}
+.nothing { margin: 0; color: var(--ink-note); font-size: var(--step--1); }
+.foot-help { margin: var(--space-1) 0 0; font-size: var(--step--1); }
+.sitting-foot > .help-panel { margin-left: 0; }
+.select { user-select: all; font-weight: 700; }
+
+/* Beside ----------------------------------------------------------- */
+
+.beside > * + * { margin-top: var(--space-4); }
+.beside-work > * + * { margin-top: var(--space-4); }
+/* A hidden note ahead of the time slots takes no room above them. */
+.beside-work > .nothing[hidden] + * { margin-top: 0; }
+/* A phone: under the sitting, ruled off from it. */
+@media (max-width: 42.49em) {
+  .beside { padding-top: var(--space-2); }
+  .beside-work { max-width: var(--measure); padding-top: var(--space-3); border-top: 1px solid var(--rule); }
+}
+/* Beside the sitting the column is tighter, and its run list a short one,
+   so how long she has and the next three stay in view together. */
+@media (min-width: 42.5em) {
+  .beside-work { max-width: 24rem; }
+  .beside .fit-choices, .beside .fit-note { max-width: none; }
+  .beside-work > * + * { margin-top: var(--space-3); }
+}
+
+/* Four time slots, like the blocks on a run sheet. */
+.fit-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 22rem; }
+.fit-btn {
+  display: grid;
+  justify-items: center;
+  min-height: 3.25rem;
+  padding: var(--space-0) 0;
+  border: 1.5px solid var(--control-edge);
+  background: var(--control-ground);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.1;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.fit-btn + .fit-btn { border-left-width: 0; }
+.fit-btn:first-child { border-radius: var(--r-control) 0 0 var(--r-control); }
+.fit-btn:last-child { border-radius: 0 var(--r-control) var(--r-control) 0; }
+.fit-n { font-size: var(--step-1); font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.fit-btn:hover { background: var(--control-ground-hover); }
+.fit-btn:active { background: var(--control-ground-press); }
+.fit-btn[aria-pressed="true"] { background: var(--chosen-under); color: var(--ink); }
+/* How many tasks fit, under each time; a time nothing fits is out of play. */
+.fit-count { display: block; margin-top: 0.125rem; color: var(--ink-soft); font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* A time with nothing in it: set into the sheet, still readable, never
+   pressable. The words "no tasks" say why. */
+.fit-choices .fit-btn:disabled { background: var(--sheet-inset); color: var(--ink-note); cursor: not-allowed; }
+.fit-choices .fit-btn:disabled .fit-n { color: var(--ink-note); font-weight: 400; }
+.fit-choices .fit-btn:disabled .fit-count { color: var(--ink-note); font-weight: 400; }
+/* Where the column is narrow, two by two, so a three-figure count never wraps. */
+.fit { container-type: inline-size; }
+@container (max-width: 21rem) {
+  .fit-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fit-btn:nth-child(3) { border-left-width: 1.5px; }
+  .fit-btn:nth-child(n+3) { border-top-width: 0; }
+  .fit-btn:nth-child(1) { border-radius: var(--r-control) 0 0 0; }
+  .fit-btn:nth-child(2) { border-radius: 0 var(--r-control) 0 0; }
+  .fit-btn:nth-child(3) { border-radius: 0 0 0 var(--r-control); }
+  .fit-btn:nth-child(4) { border-radius: 0 0 var(--r-control) 0; }
+}
+.fit-none { margin: 0; color: var(--ink-soft); font-size: var(--step--1); }
+.fit-run { margin: var(--space-1) 0 0; color: var(--ink-soft); font-size: var(--step--1); }
+.queue-back { margin: 0 0 var(--space-1); font-size: var(--step--1); }
+.queue-back .link-btn { min-height: 0; }
+.run-now { grid-column: 1 / -1; color: var(--ink); font-size: 0.8125rem; font-weight: 700; }
+.queue-more [data-fit-all]:not([hidden]) + .link-btn { margin-left: var(--space-2); }
+.fit-note { margin: var(--space-1) 0 0; font-size: var(--step--1); color: var(--ink-soft); max-width: 22rem; }
+/* One line under a heading, saying what the control does: small, quiet,
+   never a box. */
+.helper { margin: calc(-1 * var(--space-0)) 0 var(--space-1); color: var(--ink-note); font-size: 0.8125rem; line-height: 1.35; }
+.fit-note:empty { display: none; }
+
+/* The queue folds into "Not this one today" until there is room for it. */
+.queue > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  color: var(--ink);
+  text-decoration-color: var(--rule-firm);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  list-style: none;
+}
+.queue > summary::-webkit-details-marker { display: none; }
+.queue > summary:hover { text-decoration-color: currentColor; }
+.summary-note { margin-left: var(--space-1); color: var(--ink-note); font-size: var(--step--1); text-decoration: none; }
+.queue[open] > summary { margin-bottom: var(--space-1); }
+.queue-more { margin: var(--space-1) 0 0; font-size: var(--step--1); }
+/* Beside the task, the list is ruled off from the time slots, so "after
+   this task" never reads as "after picking a time". */
+@media (min-width: 42.5em) {
+  .beside-work > .queue { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--rule); }
+}
+@media (min-width: 42.5em) {
+  .queue > summary { display: none; }
+}
+/* On a phone a picked time's fold already says what the list is; the
+   heading stays for screen readers only. */
+@media (max-width: 42.49em) {
+  .queue[data-picked] .queue-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* Run-sheet rows: what, then how long in its own column, then where. */
+.run { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.run > li { border-bottom: 1px solid var(--rule-faint); }
+.run-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--step--1);
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.run-title { overflow-wrap: anywhere; }
+.run-min { color: var(--ink-note); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.run-where { grid-column: 1; color: var(--ink-note); font-size: 0.8125rem; }
+.run-row:hover { background: var(--sheet-hover); }
+.run-row:hover .run-title { text-decoration: underline; text-underline-offset: 0.2em; }
+.run-row:active { background: var(--sheet-press); }
+
+/* The dock: reference beside the sitting. Narrower, the same panels sit
+   folded at the foot of the page. */
+.dock-head { display: none; }
+.panel { border-top: 1px solid var(--rule); max-width: var(--measure); }
+.panel:last-child { border-bottom: 1px solid var(--rule); }
+.panel > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-1) 0;
+  cursor: pointer;
+  list-style: none;
+}
+.panel > summary::-webkit-details-marker { display: none; }
+.panel > summary::after { content: "+"; margin-left: auto; color: var(--ink-note); font-size: 1.25rem; line-height: 1; }
+.panel[open] > summary::after { content: "\2212"; }
+.panel > summary:hover .panel-title { text-decoration: underline; text-underline-offset: 0.2em; }
+.panel-title { margin: 0; font-size: var(--step-1); }
+.panel-item { padding-bottom: var(--space-2); }
+.panel-item h3 { font-size: var(--step-1); margin-bottom: var(--space-1); }
+.panel-item h3:focus { outline: none; }
+.panel-item h3:focus-visible { box-shadow: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.dock-jump { display: none; }
+::highlight(ref-match) { background-color: var(--color-mustard); color: #111111; }
+
+@media (min-width: 42.5em) {
+  .dock { display: none; }
+  .cl[data-dock] .beside-work { display: none; }
+  .cl[data-dock] .dock { display: block; }
+  .cl[data-dock] .beside { padding-top: 0; }
+  .cl[data-dock] .dock { margin-top: 0; }
+  .dock-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-1);
+    align-items: center;
+    /* The tabs' words start on the columns' shared top line. */
+    padding: calc(var(--space-4) - 0.5rem) 0 var(--space-1);
+    background: var(--sheet);
+    border-bottom: 1px solid var(--rule);
+  }
+  /* Tabs across the top; the filter with Widen and Close beside it, so
+     the head stays two rows even in a narrow column. */
+  .dock-tabs { grid-column: 1 / -1; display: flex; gap: 0 var(--space-3); white-space: nowrap; }
+  .dock-tab {
+    min-height: 2.25rem;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--ink-note);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .dock-tab:hover { color: var(--ink); }
+  .dock-tab[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--rule-ink); }
+  .dock-tools { grid-column: 2; grid-row: 2; display: flex; gap: var(--space-1); }
+  .dock-filter { grid-column: 1; grid-row: 2; min-width: 0; }
+  .dock-filter input { width: 100%; }
+  .dock-count { grid-column: 1 / -1; margin: 0; color: var(--ink-note); font-size: 0.8125rem; }
+  .dock-count:empty { display: none; }
+  .dock .panel { border: 0; max-width: none; }
+  .dock .panel > summary { display: none; }
+  .cl[data-dock="reference"] [data-panel="habits"],
+  .cl[data-dock="habits"] [data-panel="reference"] { display: none; }
+  /* Each entry a place to land: a firm rule above a larger title. */
+  .dock .panel-item { padding: var(--space-3) 0 var(--space-2); border-top: 1px solid var(--rule-firm); }
+  .dock .panel-item:first-child { border-top: 0; }
+  /* Room after the last entry, so Jump to can bring any entry to the top. */
+  .cl[data-dock] .dock { padding-bottom: calc(100vh - 14rem); padding-bottom: calc(100dvh - 14rem); }
+  .dock .panel-item[hidden] + .panel-item { border-top-color: var(--rule-firm); }
+  .cl[data-dock="reference"] [data-jump="reference"],
+  .cl[data-dock="habits"] [data-jump="habits"] { display: block; }
+  .dock-jump { padding: var(--space-2) 0 var(--space-1); border-bottom: 1px solid var(--rule); }
+  .dock-jump .cue { margin-bottom: var(--space-0); }
+  .dock-jump ul { list-style: none; margin: 0; padding: 0; columns: 2 11rem; column-gap: var(--space-3); }
+  .dock-jump li { break-inside: avoid; }
+  /* A list of places, not a paragraph of links: quiet until pointed at. */
+  .dock-jump a { display: inline-block; padding: 0.25rem 0; color: var(--ink-soft); font-size: var(--step--1); line-height: 1.3; text-decoration: none; }
+  .dock-jump a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
+}
+
+/* Fields ------------------------------------------------------------- */
+
+.cl .field input,
+.cl .field select,
+.dock-filter input { border-color: var(--control-edge); background: var(--control-ground); }
+.pin .field input { border-color: var(--color-control-border); }
+.cl .field input:hover,
+.cl .field select:hover,
+.dock-filter input:hover { border-color: var(--control-edge-hover); }
+/* A field in focus takes the same ink ring as every other control. */
+.cl .field input:focus,
+.cl .field select:focus,
+.dock-filter input:focus { border-color: var(--control-edge-hover); border-width: 1.5px; }
+.pin .field input:focus { border-color: var(--color-brand); }
+.dock-filter input {
+  min-height: 2.5rem;
+  padding: 0.375rem 0.75rem;
+  border: 1.5px solid var(--control-edge);
+  border-radius: var(--r-control);
+  color: var(--ink);
+  font: inherit;
+  font-size: max(16px, var(--step--1));
+}
+.cl .field input, .cl .field select { border-radius: var(--r-control); }
+.cl .field input:focus-visible,
+.cl .field select:focus-visible,
+.dock-filter input:focus-visible { outline: 2px solid transparent; }
+.cl input::placeholder { color: var(--ink-faint); }
+/* The browser's own clear button, out of the page's one accent. */
+.cl input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1); cursor: pointer; }
+
+/* The whole plan --------------------------------------------------- */
+
+.browse { max-width: 56rem; padding-top: var(--space-2); }
+.browse-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-1); }
+.cl .browse-title { margin: 0; font-size: var(--step-2); }
+.browse-title:focus { outline: none; }
+.browse-title:focus-visible { box-shadow: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.browse-intro { max-width: var(--measure); margin: 0 0 var(--space-3); color: var(--ink-soft); font-size: var(--step--1); }
+
+/* The search and the choices sit above the outline they narrow. */
+.facets { margin-bottom: var(--space-2); padding-bottom: var(--space-1); border-bottom: 1px solid var(--rule); }
+.selects { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0 var(--space-2); align-items: start; }
+.browse-search, .status-group, .order-field { grid-column: span 2; }
+/* On a phone a column is too narrow for "15 minutes or less". */
+@media (max-width: 42.49em) { .time-field { grid-column: 1 / -1; } }
+.browse .field input, .browse .field select { font-size: max(16px, var(--step--1)); }
+.find-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); }
+.find-head .cue { margin: 0 0 var(--space-1); }
+.find-btn { display: none; }
+@media (max-width: 42.49em) {
+  .find-btn { display: inline-flex; }
+  .facets:not([data-open]) .selects { display: none; }
+}
+.browse .field { margin-bottom: var(--space-2); gap: 0.25rem; min-width: 0; }
+.browse .field > span,
+.status-group legend { font-size: var(--step--1); font-weight: 700; color: var(--ink); }
+.browse select { appearance: auto; padding-block: 0.5rem; text-overflow: ellipsis; }
+
+.status-group { border: 0; padding: 0; margin: 0 0 var(--space-2); min-width: 0; }
+.status-group legend { padding: 0; margin-bottom: 0.25rem; }
+.segmented { display: flex; }
+.segmented button {
+  flex: 1 1 0;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.5rem;
+  border: 1.5px solid var(--control-edge);
+  background: var(--control-ground);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--step--1);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.segmented button:hover { background: var(--control-ground-hover); }
+.segmented button + button { border-left: 0; }
+.segmented button:first-child { border-radius: var(--r-control) 0 0 var(--r-control); }
+.segmented button:last-child { border-radius: 0 var(--r-control) var(--r-control) 0; }
+.segmented button[aria-pressed="true"] { background: var(--chosen-under); font-weight: 700; }
+
+.browse-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+  padding: var(--space-0) 0;
+  background: var(--sheet);
+}
+.browse-count { margin: 0; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+/* The outline: each stage a heading that opens its tasks, in order. */
+.plan { list-style: none; margin: 0 0 var(--space-2); padding: 0; border-bottom: 1px solid var(--rule); }
+.plan-stage { border-top: 1px solid var(--rule); }
+.cl .plan-stage-head { margin: 0; font-size: inherit; }
+.plan-stage-btn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.plan-stage-btn:hover { background: var(--sheet-hover); }
+.plan-stage-btn:hover .plan-stage-title { text-decoration: underline; text-underline-offset: 0.2em; }
+.plan-stage-btn:active { background: var(--sheet-press); }
+.plan-stage-here { font-size: 0.8125rem; }
+.plan-stage-count { margin-left: auto; color: var(--ink-note); font-weight: 400; font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+/* The sign says the stage opens and closes, like every fold here. */
+.plan-stage-btn::after { content: "+"; width: 1rem; color: var(--ink-note); font-weight: 400; font-size: 1.125rem; line-height: 1; text-align: center; }
+.plan-stage-btn[aria-expanded="true"]::after { content: "\2212"; }
+.plan-stage-summary { max-width: var(--measure); margin: 0 0 var(--space-2); color: var(--ink-soft); font-size: var(--step--1); }
+.plan-stage .results { margin-bottom: var(--space-2); }
+
+.results { list-style: none; margin: 0 0 var(--space-2); padding: 0; border-top: 1px solid var(--rule-faint); }
+.result { border-bottom: 1px solid var(--rule-faint); }
+.result:last-child { border-bottom: 0; }
+.result-open,
+.result-waiting {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  column-gap: 0.5rem;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-0) var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+.result-open { cursor: pointer; }
+.result-open:hover { background: var(--sheet-hover); }
+.result-open:active { background: var(--sheet-press); }
+.result-open:hover .result-title { text-decoration: underline; text-underline-offset: 0.2em; }
+.result-title { grid-column: 2; min-width: 0; overflow-wrap: anywhere; }
+.result-n { color: var(--ink-note); font-variant-numeric: tabular-nums; }
+.browse[data-layout="list"] .result-n,
+.browse[data-narrowed] .result-n { display: none; }
+.result-min { grid-column: 3; grid-row: 1; color: var(--ink-note); font-size: var(--step--1); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.result-meta { grid-column: 2 / -1; font-size: 0.8125rem; color: var(--ink-note); }
+/* The task we suggest says so in ink; every other state stays quiet. */
+.result[data-now] .result-state { color: var(--ink); font-weight: 700; }
+.result-snippet { grid-column: 2 / -1; margin-top: 0.125rem; font-size: var(--step--1); color: var(--ink-soft); }
+.result-snippet mark { background: var(--found); color: #111111; padding: 0 0.1em; border-radius: 2px; }
+[data-state="done"] .result-title,
+[data-state="skipped"] .result-title { color: var(--ink-note); }
+.result-waiting .result-title { color: var(--ink-note); }
+.tick { grid-row: 1; align-self: center; visibility: hidden; color: var(--settled); }
+[data-state="done"] .tick,
+[data-state="skipped"] .tick { visibility: visible; }
+.empty { margin: var(--space-2) 0; }
+
+/* The keyboard sheet ----------------------------------------------- */
+
+.sheet {
+  width: min(26rem, calc(100vw - 2rem));
+  padding: var(--space-3);
+  border: 1px solid var(--rule-firm);
+  border-radius: var(--r-sheet);
+  background: var(--sheet);
+  color: var(--ink);
+}
+.sheet::backdrop { background: color-mix(in srgb, var(--color-bg) 70%, transparent); }
+.sheet-title { font-size: var(--step-1); margin-bottom: var(--space-2); }
+.keys { margin: 0 0 var(--space-2); }
+.key-row { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: var(--space-2); padding: 0.375rem 0; border-bottom: 1px solid var(--rule-faint); }
+.key-row dt { color: var(--ink-note); font-size: var(--step--1); }
+.key-row dd { margin: 0; }
+kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 0.35em;
+  border: 1px solid var(--rule-firm);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  text-align: center;
+  color: var(--ink);
+}
+.sheet-note { margin: 0 0 var(--space-2); color: var(--ink-note); font-size: var(--step--1); }
+.sheet-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 44px;
+  margin: 0;
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--rule);
+  font-weight: 700;
+  cursor: pointer;
+}
+.sheet-toggle input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--ink); cursor: pointer; }
+
+/* Anything that can be pressed can also be out of play. */
+:is(.stop-btn, .tool, .go, .run-row, .fit-btn, .plan-stage-btn, .dock-tab, .step-help, .segmented button, .result-open):disabled {
+  color: var(--ink-faint);
+  background: none;
+  cursor: default;
+  text-decoration: none;
+}
+.dock-tab:active, .segmented button:active { background: var(--control-ground-press); }
+
+/* Motion answers her, briefly, and not at all if she asks for none. */
+@media (prefers-reduced-motion: reduce) {
+  .cl *, .cl *::before, .cl *::after { transition: none !important; animation: none !important; }
+}
