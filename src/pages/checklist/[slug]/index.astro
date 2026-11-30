@@ -40,6 +40,8 @@ const view: any = r.kind === 'open' ? dashboardView(r) : null;
     <meta name="robots" content="noindex,nofollow" />
     <title>{title} | {site.brand}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {/* Without scripts More cannot unfold, so the tools lie open in its place. */}
+    {r.kind === 'open' && <noscript><style is:inline>@media (max-width: 73.74em) { .cl .more-btn { display: none; } .cl .road-tools[hidden] { display: block !important; position: static; width: auto; border: 0; padding: 0; } }</style></noscript>}
   </head>
   <body>
     {r.kind === 'open' ? (

@@ -472,6 +472,8 @@ html { scroll-padding-top: calc(var(--head-h, 0px) + var(--space-2)); }
   .more-btn { display: none; }
   .road-tools { position: static; width: auto; max-width: none; padding: var(--space-1) 0 0; border: 0; border-top: 1px solid var(--rule-faint); border-radius: 0; background: none; }
   .road-tools li + li { border-top: 0; }
+  /* On the rail the tools never fold, even before the page script runs. */
+  .road-tools[hidden] { display: block !important; }
   .tool { min-height: 2.25rem; color: var(--ink-soft); }
 }
 

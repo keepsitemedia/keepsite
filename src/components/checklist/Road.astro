@@ -74,7 +74,10 @@ const line = headLine(at === -1 ? null : {
 
   <div class="more">
     <button type="button" class="fold-btn more-btn" data-more-btn aria-expanded="false" aria-controls="road-tools">More</button>
-    <ul class="road-tools" id="road-tools" data-tools aria-label="Tools">
+    {/* Folded from the start below the desk, so the list never shows open
+        before the page script runs; the stylesheet shows it on the rail,
+        and the page's noscript style shows it everywhere without scripts. */}
+    <ul class="road-tools" id="road-tools" data-tools aria-label="Tools" hidden>
       <li><button type="button" class="tool" data-browse-open>Browse all</button></li>
       {hasReference && <li><button type="button" class="tool" data-dock-open="reference">Reference</button></li>}
       {hasHabits && <li><button type="button" class="tool" data-dock-open="habits">Ongoing habits</button></li>}
