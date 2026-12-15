@@ -38,22 +38,22 @@ test('defaultFields prefill Schedule 1 from the client and the tier', () => {
   assert.equal(f.pages, 8);
   assert.equal(f.discountApplied, false);
   const other = defaultFields({ ...client, tier: '' }, findAgreementTemplate('presence'));
-  assert.equal(other.buildFee, 240000);
+  assert.equal(other.buildFee, 170000);
   assert.equal(other.pages, 5);
 });
 
 test('defaultFields prefills from the tier when it matches the template, and carries the plan and arms', () => {
   const growthClient = { ...client, tier: 'Growth' };
   const f = defaultFields(growthClient, findAgreementTemplate('growth'));
-  assert.equal(f.buildFee, 360000);
-  assert.equal(f.monthlyFee, 22500);
+  assert.equal(f.buildFee, 230000);
+  assert.equal(f.monthlyFee, 17500);
   assert.equal(f.paymentPlan, 'Half and half');
   assert.equal(f.arms, '');
   const r = defaultFields({ ...client, tier: 'Range' }, findAgreementTemplate('range'));
   assert.equal(r.buildFee, 420000);
   assert.equal(r.pages, 16);
   const mismatch = defaultFields({ ...client, tier: 'Presence' }, findAgreementTemplate('growth'));
-  assert.equal(mismatch.buildFee, 360000);
+  assert.equal(mismatch.buildFee, 230000);
 });
 
 test('createAgreement stores a draft with both signers named', async () => {

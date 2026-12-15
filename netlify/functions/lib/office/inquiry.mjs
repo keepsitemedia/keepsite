@@ -8,8 +8,6 @@ import { newClient, slugify, uniqueSlug, TIERS, EMAIL } from './clients.mjs';
 import { todayIn } from './dates.mjs';
 import { validate } from '../validate.mjs';
 import intro from '../../../../src/data/questionnaires/intro.json' with { type: 'json' };
-import lockii from '../../../../src/data/lockii.json' with { type: 'json' };
-import { offerSummary } from '../../../../src/scripts/lockii-offer.mjs';
 
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
 // A web address as people type it into a paragraph: with or without a scheme,
@@ -22,14 +20,9 @@ const websiteIn = (text) => {
   return /^https?:\/\//i.test(found) ? found : `https://${found}`;
 };
 
-// Partner landing pages link to /start/?offer=<id>; the page carries the id
-// in a hidden field so the note lands on the client without a textarea to
-// prefill.
-const OFFERS = { __proto__: null, lockii: () => `${lockii.offer.notesPrefill}: ${offerSummary(lockii.offer)}.` };
-
 // Fields the Start page posts that are not intro questions: Netlify's own
-// form id, and the two the page adds around the questionnaire.
-const EXTRA = new Set(['form-name', 'package', 'offer']);
+// form id, and the package select the page adds around the questionnaire.
+const EXTRA = new Set(['form-name', 'package']);
 
 // Netlify hands a multi-pick over under its []-suffixed name, as an array
 // for several ticks and a string for one; the validator wants the flat
@@ -53,7 +46,6 @@ export function introEnvelope(data, now) {
 const note = (data, when, missing, again = false) =>
   [
     `[${when} inquiry]${again ? ' answered the intro again' : ''}`,
-    OFFERS[str(data.offer)]?.() ?? '',
     missing.length ? `Intro left blank: ${missing.join(', ')}` : '',
   ].filter(Boolean).join('\n');
 

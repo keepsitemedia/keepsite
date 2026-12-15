@@ -1,0 +1,389 @@
+{
+  "footerHeading": "What we do",
+  "pages": [
+    {
+      "slug": "website-management",
+      "label": "Website management",
+      "title": "Website Management Services | Keepsite Media",
+      "description": "Website management for small businesses. We build your site, host it, maintain it and make the changes you send, so it stays off your list.",
+      "serviceName": "Website management services",
+      "serviceType": "Website management",
+      "area": {
+        "type": "State",
+        "name": "Utah"
+      },
+      "heading": "Website management, done for you.",
+      "lead": "We build your website, then we look after it. You send the new hours or the new photo, we put it in, and you never learn a website builder.",
+      "sections": [
+        {
+          "heading": "What we handle every month",
+          "lead": "The monthly covers the jobs that usually land on you at 10pm.",
+          "items": [
+            {
+              "title": "Keeping it online",
+              "body": "Hosting, maintenance and monitoring. If something breaks, finding it and fixing it is our job."
+            },
+            {
+              "title": "Making your changes",
+              "body": "New prices, a new photo, different hours. You email us, we make the change. Presence covers one a month, and the other packages cover a few."
+            },
+            {
+              "title": "Telling you what happened",
+              "body": "A summary every quarter in plain words: what the site did, what we changed, and what we'd do next. There's no dashboard to log into."
+            }
+          ]
+        },
+        {
+          "heading": "What stays yours",
+          "lead": "Handing off the work doesn't mean handing over the business.",
+          "items": [
+            {
+              "title": "Your domain",
+              "body": "It's registered in your name, on your account, whatever happens with us."
+            },
+            {
+              "title": "Your content",
+              "body": "The words and photos belong to you. If you ever leave, we help you move them and hand over the code."
+            },
+            {
+              "title": "Your tools",
+              "body": "Keep your booking link, your inquiry email and your CRM. We build around what's already working."
+            }
+          ]
+        }
+      ],
+      "statement": {
+        "heading": "You don't get a login.",
+        "body": [
+          "That's on purpose. A login is how a website turns back into your job. You send us the change and we make it, so there's nothing to learn and nothing to break.",
+          "This comes with a site we build. Already have one you want to keep and run yourself? Then you don't need us to manage it, but we can tell you what to fix so people find it."
+        ],
+        "link": {
+          "label": "See SEO advising",
+          "href": "/seo-utah/"
+        }
+      },
+      "tiers": [
+        "presence",
+        "growth"
+      ],
+      "costNote": "Every package is a one-time build plus a monthly that keeps the site working. These are the two most small businesses choose between.",
+      "faqTopics": [
+        "what-monthly-covers",
+        "just-hosting",
+        "edit-myself",
+        "locked-in",
+        "if-i-stop"
+      ]
+    },
+    {
+      "slug": "seo-web-design",
+      "label": "SEO web design",
+      "title": "SEO Web Design for Small Businesses | Keepsite Media",
+      "description": "SEO and web design as one job. We study what your customers search for first, then build the pages of your website around what we find.",
+      "serviceName": "SEO web design",
+      "serviceType": "Search engine optimization and website design",
+      "area": {
+        "type": "State",
+        "name": "Utah"
+      },
+      "heading": "SEO and web design, as one job.",
+      "lead": "Most sites get designed first and fixed up for Google later. We do the research first, and it decides which pages your website has.",
+      "sections": [
+        {
+          "heading": "How the research shapes the site",
+          "lead": "You don't need to understand SEO. Here's what we do with it.",
+          "items": [
+            {
+              "title": "We look at real searches.",
+              "body": "We start with what your customers type into Google, then study who shows up for it now and why."
+            },
+            {
+              "title": "The results pick the pages.",
+              "body": "When two searches bring up the same businesses, one page can answer both. When they don't, each needs its own. That's how we settle your page list."
+            },
+            {
+              "title": "We write to the plan.",
+              "body": "We write your core pages around the research, in your tone, after one call with you. You see every word before it goes live."
+            }
+          ]
+        },
+        {
+          "heading": "What happens after launch",
+          "lead": "Launch is when we start finding out what's working.",
+          "items": [
+            {
+              "title": "We watch the searches.",
+              "body": "We keep an eye on how the site performs for the searches you care about."
+            },
+            {
+              "title": "We update the pages.",
+              "body": "When the numbers point somewhere useful, we change the page. You don't have to ask."
+            },
+            {
+              "title": "We report in plain words.",
+              "body": "Every quarter you get a summary tied to the goals we set at the start."
+            }
+          ]
+        }
+      ],
+      "statement": {
+        "heading": "We won't promise you the top spot.",
+        "body": [
+          "Nobody controls Google's results, including us. What we control is whether your site has the right pages, says the right things, and works well for the person who lands on it.",
+          "And if you already have all the work you want, you don't need this. Presence has no search work in it, and it costs less.",
+          "Happy with the site you have, but nobody finds it? You may not need a new one."
+        ],
+        "link": {
+          "label": "See SEO advising",
+          "href": "/seo-utah/"
+        }
+      },
+      "tiers": [
+        "growth",
+        "agile"
+      ],
+      "costNote": "Growth is for searches people already make. Agile is for something so new that nobody has a tidy phrase for it yet.",
+      "faqTopics": [
+        "which-package",
+        "ai-writing",
+        "why-agile-costs-more",
+        "who-writes-copy",
+        "new-page"
+      ]
+    },
+    {
+      "slug": "seo-utah",
+      "label": "SEO advising",
+      "title": "SEO Company in Utah for Small Businesses | Keepsite Media",
+      "description": "SEO advising for Utah small businesses. Keep the site you have. We research your customers' searches and hand you one checklist of what to fix.",
+      "serviceName": "SEO advising",
+      "serviceType": "Search engine optimization consulting",
+      "area": {
+        "type": "State",
+        "name": "Utah"
+      },
+      "heading": "SEO help for the site you already have.",
+      "lead": "Keep your website and keep running it. We work out what your customers search for, check your site against it, and tell you exactly what to change.",
+      "cta": {
+        "label": "Email us",
+        "href": "mailto:keepsitemedia@gmail.com?subject=SEO%20advising"
+      },
+      "sections": [
+        {
+          "heading": "What you get",
+          "lead": "One checklist, in order, written for the website builder you use.",
+          "items": [
+            {
+              "title": "The searches worth winning",
+              "body": "What your customers type into Google, how often, and who shows up for it now."
+            },
+            {
+              "title": "A plan for every page",
+              "body": "Which words belong on which page, which to leave off, and which new pages are worth making, so your pages don't compete with each other."
+            },
+            {
+              "title": "What's broken, and how to fix it",
+              "body": "The links, headings and settings holding your site back, each with steps you can follow."
+            }
+          ]
+        },
+        {
+          "heading": "What happens after the checklist",
+          "lead": "You make the changes in your own time. We stay close.",
+          "items": [
+            {
+              "title": "We check your work.",
+              "body": "Tell us when you've finished. We go through the site again, send you anything left over, and ask Google to take a fresh look."
+            },
+            {
+              "title": "We keep watch.",
+              "body": "Every month we check what you've changed and tell you how to fix anything that slipped. Every quarter you get a report on the numbers."
+            },
+            {
+              "title": "We look at the searches again.",
+              "body": "Twice a year we redo the keyword check, because what people search for moves."
+            }
+          ]
+        }
+      ],
+      "statement": {
+        "heading": "You make the changes.",
+        "body": [
+          "That's the trade. You keep your site, your login and your website builder, and you do the typing. If a step doesn't work, we sort it out and send you a corrected one.",
+          "If reading that made you tired, have us build and run the site instead."
+        ],
+        "link": {
+          "label": "See the packages",
+          "href": "/packages/"
+        }
+      },
+      "tiers": [],
+      "costNote": "A one-time review, then a monthly fee for keeping watch.",
+      "costBody": [
+        "We quote both in writing before any work starts, so you know the whole cost up front.",
+        "The review is paid in four installments. The monthly starts after Google has picked up your updated pages, and runs for twelve months, then month to month."
+      ],
+      "questions": [
+        {
+          "q": "Do I need to switch website builders?",
+          "a": "No. We write the steps for the one you use. Some builders won't allow every fix, and the checklist says which ones those are."
+        },
+        {
+          "q": "Will you make the changes for me?",
+          "a": "Advising means you make them. If you'd like us to do a particular one, ask, and we'll quote it in writing first."
+        },
+        {
+          "q": "Will this get me to the top of Google?",
+          "a": "Nobody can promise that. We can make sure your site has the right pages, says the right things, and isn't being held back by something broken."
+        }
+      ],
+      "faqTopics": [
+        "existing-site",
+        "which-package"
+      ]
+    },
+    {
+      "slug": "web-design-utah-county",
+      "label": "Web design in Utah County",
+      "title": "Web Design in Utah County | Keepsite Media",
+      "description": "Custom web design for Utah County small businesses, from Eagle Mountain and Lehi to Provo and Orem. We build your website and keep it running.",
+      "serviceName": "Web design in Utah County",
+      "serviceType": "Website design and maintenance",
+      "area": {
+        "type": "AdministrativeArea",
+        "name": "Utah County, Utah"
+      },
+      "heading": "Web design in Utah County.",
+      "lead": "We're a small Utah County studio. We build custom websites for local businesses, then keep them running so you can get back to yours.",
+      "sections": [
+        {
+          "heading": "Where your customers come from",
+          "lead": "That's the first thing we ask, because it decides how much website you need.",
+          "items": [
+            {
+              "title": "They already know you.",
+              "body": "Referrals, events, Instagram, the sign out front. You need a site that looks as good as your work does. That's Presence."
+            },
+            {
+              "title": "They're searching nearby.",
+              "body": "Someone in Lehi or Orem is typing what you do into Google. We study those results and build the pages to match. That's Growth."
+            },
+            {
+              "title": "They come from several towns.",
+              "body": "We check whether each town needs its own page or whether one page covers them all. Often one good page is enough."
+            }
+          ]
+        },
+        {
+          "heading": "The towns we work in",
+          "lead": "We work with businesses across the county. The build runs on email and a few short forms, so your town doesn't change the price or the wait.",
+          "items": [
+            {
+              "title": "West of the lake",
+              "body": "Eagle Mountain and Saratoga Springs."
+            },
+            {
+              "title": "The north end",
+              "body": "Lehi and American Fork."
+            },
+            {
+              "title": "Central Utah County",
+              "body": "Orem and Provo."
+            }
+          ]
+        }
+      ],
+      "statement": {
+        "heading": "Small on purpose.",
+        "body": [
+          "Keepsite is two people who run businesses too. The people who answer your email are the people who build your site.",
+          "If you need a big agency with a department for everything, that isn't us. If you need the website handled, it is."
+        ]
+      },
+      "tiers": [
+        "presence",
+        "growth"
+      ],
+      "costNote": "The price is the same in every town. Most local businesses need one of these two.",
+      "faqTopics": [
+        "business-types",
+        "how-long",
+        "do-we-meet",
+        "what-we-need",
+        "burned-before"
+      ]
+    },
+    {
+      "slug": "web-design-salt-lake-city",
+      "label": "Web design in Salt Lake City",
+      "title": "Website Design in Salt Lake City | Keepsite Media",
+      "description": "Website design for Salt Lake City small businesses. Custom built, with search research on Growth and up, and looked after every month.",
+      "serviceName": "Website design in Salt Lake City",
+      "serviceType": "Website design and maintenance",
+      "area": {
+        "type": "City",
+        "name": "Salt Lake City"
+      },
+      "heading": "Website design in Salt Lake City.",
+      "lead": "Custom websites for Salt Lake City businesses with no hours left for one. We design it, build it, and look after it once it's live.",
+      "sections": [
+        {
+          "heading": "Getting found in a bigger city",
+          "lead": "More businesses are after the same searches here, so it pays to choose carefully.",
+          "items": [
+            {
+              "title": "Start with the results.",
+              "body": "We look at who shows up for each search now. Some are full of directories and national brands. Others have room for a local business."
+            },
+            {
+              "title": "Pick the ones worth winning.",
+              "body": "A narrower search can bring you a better customer. We'd rather aim at that than at the biggest number on the list."
+            },
+            {
+              "title": "Build a page for each.",
+              "body": "Each page answers one kind of search well, so people land on the thing they were looking for."
+            }
+          ]
+        },
+        {
+          "heading": "Working together from a distance",
+          "lead": "We're down in Utah County. You won't notice, because the build never needed a conference room.",
+          "items": [
+            {
+              "title": "You pick a look.",
+              "body": "We send one page with four home page designs on it. You choose the one that fits your business."
+            },
+            {
+              "title": "You check the pages.",
+              "body": "We lay out the whole site in placeholder text, so you can see whether anything is missing."
+            },
+            {
+              "title": "You read it through.",
+              "body": "The words and photos go in, you send your changes in one go, and we launch."
+            }
+          ]
+        }
+      ],
+      "statement": {
+        "heading": "We don't have a downtown office.",
+        "body": [
+          "If sitting across a table every week matters to you, hire someone in the city. There are good people there.",
+          "If you'd rather make three decisions and get on with your day, that's how we work with everyone."
+        ]
+      },
+      "tiers": [
+        "growth",
+        "presence"
+      ],
+      "costNote": "Growth if you want people to find you on Google. Presence if they already find you another way.",
+      "faqTopics": [
+        "how-build-works",
+        "do-we-meet",
+        "rounds-of-changes",
+        "cheaper-option",
+        "pay-over-time"
+      ]
+    }
+  ]
+}

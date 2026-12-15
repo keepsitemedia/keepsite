@@ -138,7 +138,7 @@ img { max-width: 100%; height: auto; }
 /* An email address inside a sentence is a 19px-tall target on a phone.
    Padding it out to 24px, and pulling the same amount back with margin
    so the line box does not grow, keeps the paragraph's rhythm. */
-a[href^="mailto:"] {
+a[href^="mailto:"]:not(.btn) {
   display: inline-block;
   padding-block: 0.2em;
   margin-block: -0.2em;

@@ -32,7 +32,6 @@ import definition from '../../data/questionnaires/intro.json';
             </select>
           </label>
         </fieldset>
-        <input type="hidden" name="offer" value="" />
         <p class="reply-time muted">Your four directions usually take about a week.</p>
       </Questionnaire>
 
@@ -44,15 +43,10 @@ import definition from '../../data/questionnaires/intro.json';
 </BaseLayout>
 
 <script is:inline>
-  // Preselects the tier when a package card links here with ?tier=, and
-  // carries a partner offer through when a landing page links with ?offer=,
-  // so the inquiry reaches the office already tagged.
+  // Preselects the tier when a package card links here with ?tier=.
   // Without JS the select simply stays on "Not sure yet".
   (function () {
     var params = new URLSearchParams(window.location.search);
-    var offer = params.get('offer');
-    var offerField = document.querySelector('input[name="offer"]');
-    if (offer && /^[a-z]+$/.test(offer) && offerField) offerField.value = offer;
     var wanted = params.get('tier');
     if (!wanted) return;
     var select = document.querySelector('select[name="package"]');

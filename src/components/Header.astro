@@ -109,16 +109,13 @@ const cta = navItems.find((item) => item.cta);
   }
   .nav-cta:hover { background: var(--color-brand); color: #FFFFFF; }
 
-  /* Wide: the links in the row, as before. The gap tightens under 900px so
-     six items (five links and the button, once Work exists) still fit. */
+  /* Wide: the links in the row. Five links and the button need 900px
+     before "How it works" stops wrapping. */
   .nav-wide { display: flex; align-items: center; gap: var(--space-3); }
-  @media (max-width: 899px) {
-    .nav-wide { gap: var(--space-2); }
-  }
   .row-cta,
   .menu { display: none; }
 
-  @media (max-width: 799px) {
+  @media (max-width: 899px) {
     .nav-wide { display: none; }
     .menu { display: block; }
 
@@ -171,7 +168,7 @@ const cta = navItems.find((item) => item.cta);
 
   /* From 480px the call to action fits in the row beside the toggle, so
      the panel holds only the links. Below that it rides in the panel. */
-  @media (min-width: 480px) and (max-width: 799px) {
+  @media (min-width: 480px) and (max-width: 899px) {
     .row-cta { display: inline-flex; }
     .panel-cta { display: none; }
   }

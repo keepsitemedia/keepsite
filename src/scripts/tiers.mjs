@@ -78,6 +78,14 @@ export function faqItems(faq, topics) {
   });
 }
 
+export function tiersById(tiers, ids) {
+  return ids.map((id) => {
+    const tier = tiers.find((t) => t.id === id);
+    if (!tier) throw new Error(`unknown package id: ${id}`);
+    return tier;
+  });
+}
+
 export function notIfLinks(tier, tiers) {
   return (tier.page?.notIf ?? []).map((n) => {
     const target = tiers.find((t) => t.id === n.tier);

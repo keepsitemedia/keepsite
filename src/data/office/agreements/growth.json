@@ -2,10 +2,10 @@
  "id": "growth",
  "name": "Growth Package",
  "tier": "Growth",
- "version": "c5c852b38211",
+ "version": "68f77496e8ca",
  "defaults": {
-  "buildFee": "$3,600",
-  "monthlyFee": "$225",
+  "buildFee": "$2,300",
+  "monthlyFee": "$175",
   "pages": 8
  },
  "blocks": [
@@ -189,7 +189,7 @@
   },
   {
    "type": "p",
-   "text": "The build costs three thousand six hundred dollars ($3,600), less any discount in Exhibit D. Schedule 1 says how you're paying it:"
+   "text": "The build costs two thousand three hundred dollars ($2,300), less any discount in Exhibit D. Schedule 1 says how you're paying it:"
   },
   {
    "type": "p",
@@ -213,7 +213,7 @@
   },
   {
    "type": "p",
-   "text": "The subscription costs two hundred twenty-five dollars ($225) per month, less any discount in Exhibit D. The first payment is due on the Launch Date and every payment after that on the same day of the month."
+   "text": "The subscription costs one hundred seventy-five dollars ($175) per month, less any discount in Exhibit D. The first payment is due on the Launch Date and every payment after that on the same day of the month."
   },
   {
    "type": "h3",
@@ -734,7 +734,7 @@
   },
   {
    "type": "p",
-   "text": "Through the Term we watch how the site performs for the searches we built it around, and we update existing pages — copy, headings, metadata, internal linking, structure — when the data points somewhere useful. The goals are the ones set in Section 4.4; we don't reinvent the strategy through the year."
+   "text": "Through the Term we watch how the site performs for the searches we built it around, and we update existing pages — copy, headings, metadata, internal linking, structure — when the data points somewhere useful. When the data justifies a new page or a blog post, we tell you and quote it at the Exhibit C price; we never add one without your written approval. The goals are the ones set in Section 4.4; we don't reinvent the strategy through the year."
   },
   {
    "type": "h3",
@@ -1059,7 +1059,7 @@
   },
   {
    "type": "p",
-   "text": "One-time build fee: $3,600"
+   "text": "One-time build fee: $2,300"
   },
   {
    "type": "table",
@@ -1108,7 +1108,7 @@
   },
   {
    "type": "p",
-   "text": "Monthly subscription fee: $225 per month"
+   "text": "Monthly subscription fee: $175 per month"
   },
   {
    "type": "table",
@@ -1173,6 +1173,10 @@
     [
      "Additional search page",
      "$225 per page — Growth, Agile, and Range only; a new research-informed service or location page"
+    ],
+    [
+     "Blog post",
+     "$125 per post — Growth, Agile, and Range only; a post written around the search research when the data points to a topic"
     ],
     [
      "Copy written from scratch",
@@ -1240,7 +1244,7 @@
     ],
     [
      "Standard Build Fee",
-     "$3,600"
+     "$2,300"
     ],
     [
      "Adjusted Build Fee",
@@ -1272,7 +1276,7 @@
     ],
     [
      "Standard Monthly Fee",
-     "$225 per month"
+     "$175 per month"
     ],
     [
      "Discounted Monthly Fee",

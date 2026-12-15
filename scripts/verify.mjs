@@ -30,7 +30,12 @@ if (!fs.existsSync('dist')) {
   process.exit(1);
 }
 
+// Search landing pages, one per entry in landing.json.
+const LANDING = data('landing.json').pages.map((p) => `${p.slug}/index.html`);
+
 const PAGES = [
+  ...LANDING,
+  'work/index.html',
   'index.html',
   'packages/index.html',
   'packages/presence/index.html',
@@ -41,7 +46,6 @@ const PAGES = [
   'faq/index.html',
   'about/index.html',
   'privacy/index.html',
-  'lockii/index.html',
   'start/index.html',
   'start/thanks/index.html',
   'questionnaire/intro/index.html',
@@ -65,7 +69,7 @@ check('every expected route is emitted', () => {
   }
 });
 check('renamed routes are gone', () => {
-  for (const p of ['pricing', 'contact', 'portfolio']) {
+  for (const p of ['pricing', 'contact', 'portfolio', 'lockii']) {
     if (fs.existsSync(path.join('dist', p))) throw new Error('still emitted: ' + p);
   }
 });
@@ -103,7 +107,7 @@ check('private routes are disallowed and unlisted', () => {
 
 section('Copy residue');
 check('no old-model residue', () => {
-  const needles = ['no lock-in', '$0 a month', 'nothing to pay', '$500', '$750', 'snic9004', 'search plus', 'search-plus', 'foundational articles', '$1,100', '$1,750', '$2,000'];
+  const needles = ['no lock-in', '$0 a month', 'nothing to pay', '$500', '$750', 'snic9004', 'search plus', 'search-plus', 'foundational articles', '$1,100', '$1,750', '$2,000', '$2,400', '$3,600'];
   for (const p of PAGES) {
     const h = read(p).toLowerCase();
     for (const n of needles) {
@@ -139,13 +143,13 @@ check('FAQ answers stay in the plural voice', () => {
 });
 check('nothing links a retired route', () => {
   for (const p of PAGES) {
-    const hit = read(p).match(/(?:href|action)="\/(?:contact|pricing|portfolio)\b/);
+    const hit = read(p).match(/(?:href|action)="\/(?:contact|pricing|portfolio|lockii)\b/);
     if (hit) throw new Error(`${hit[0]} in ${p}`);
   }
 });
 check('prices are the new ones', () => {
   const h = read('packages/index.html');
-  for (const p of ['$2,400', '$85', '$3,600', '$225', '$4,200', '$595', '$490']) {
+  for (const p of ['$1,700', '$85', '$2,300', '$175', '$4,200', '$595', '$490']) {
     if (!h.includes(p)) throw new Error('missing price ' + p);
   }
 });
@@ -213,9 +217,9 @@ check('noindex on 404, thanks, and every questionnaire route', () => {
 // touching the alt band.
 check('slate bands: one where the spec says, ink only, never beside alt', () => {
   const one = new Set([
+    ...LANDING,
     'index.html', 'packages/index.html', 'packages/presence/index.html', 'packages/growth/index.html',
     'packages/agile/index.html', 'packages/range/index.html', 'about/index.html', 'how-it-works/index.html',
-    'lockii/index.html',
   ]);
   for (const p of PAGES) {
     const bad = slateViolations(read(p), one.has(p) ? 1 : 0);
@@ -233,13 +237,16 @@ check('no indexed page has a meta description over 160 characters', () => {
     if (m[1].length > 160) throw new Error(`${p}: ${m[1].length} characters`);
   }
 });
-// The Lockii page is shared by link and found by search, never navigated to.
-check('nothing links the unlisted Lockii page', () => {
-  for (const p of PAGES) {
-    if (p === 'lockii/index.html') continue;
-    if (/href="\/lockii\//.test(read(p))) throw new Error('link to /lockii/ in ' + p);
+check('every landing page and /work/ is in the sitemap', () => {
+  const s = read('sitemap-0.xml');
+  for (const p of [...LANDING, 'work/index.html']) {
+    if (!s.includes(`/${p.replace('index.html', '')}`)) throw new Error(p + ' missing from the sitemap');
   }
-  if (!read('sitemap-0.xml').includes('/lockii/')) throw new Error('/lockii/ missing from the sitemap');
+});
+check('every work screenshot exists', () => {
+  for (const m of read('work/index.html').matchAll(/<img[^>]*class="[^"]*work-shot[^"]*"[^>]*src="([^"]+)"/g)) {
+    if (!fs.existsSync(path.join('dist', m[1]))) throw new Error('missing ' + m[1]);
+  }
 });
 check('no broken internal links', () => {
   const bad = [];
@@ -269,9 +276,9 @@ section('JavaScript budget');
 // token-capture/save-and-resume module script; brand additionally carries
 // its demo index, a third script tag.
 check('only JSON-LD, plus the prefill, resume and stage-scroll scripts', () => {
-  // Analytics, when a Measurement ID is set, is two more tags on every page
-  // the layout renders: the gtag loader and its inline config.
-  const analytics = JSON.parse(fs.readFileSync('src/data/site.json', 'utf8')).analyticsId ? 2 : 0;
+  // Analytics, when a Measurement ID is set, is one more tag on every page
+  // the layout renders: an inline script that adds gtag on the live domain.
+  const analytics = JSON.parse(fs.readFileSync('src/data/site.json', 'utf8')).analyticsId ? 1 : 0;
   const expect = {
     'index.html': 1,
     // The layout's JSON-LD plus the four Service nodes. Rows are open; no script.
@@ -287,7 +294,9 @@ check('only JSON-LD, plus the prefill, resume and stage-scroll scripts', () => {
     'faq/index.html': 2,
     'about/index.html': 1,
     'privacy/index.html': 1,
-    'lockii/index.html': 1,
+    'work/index.html': 1,
+    // The layout's JSON-LD plus the page's own Service node.
+    ...Object.fromEntries(LANDING.map((p) => [p, 2])),
     'start/index.html': 2,
     'start/thanks/index.html': 1,
     'questionnaire/intro/index.html': 2,
@@ -319,7 +328,7 @@ check('business node is complete and address-free', () => {
 });
 check('Service prices match the rendered prices', () => {
   const services = ld('packages/index.html')[1]['@graph'];
-  const expect = { presence: ['2400.00', '85.00'], growth: ['3600.00', '225.00'], agile: ['4200.00', '595.00'], range: ['4200.00', '490.00'] };
+  const expect = { presence: ['1700.00', '85.00'], growth: ['2300.00', '175.00'], agile: ['4200.00', '595.00'], range: ['4200.00', '490.00'] };
   if (services.length !== 4) throw new Error('services: ' + services.length);
   for (const s of services) {
     const id = s['@id'].split('#')[1];
@@ -333,7 +342,7 @@ check('Service prices match the rendered prices', () => {
 // Each package page carries the same Service entity as the overview, with
 // its url pointed at the page itself.
 check('each package page carries its Service with the page url', () => {
-  const expect = { presence: ['2400.00', '85.00'], growth: ['3600.00', '225.00'], agile: ['4200.00', '595.00'], range: ['4200.00', '490.00'] };
+  const expect = { presence: ['1700.00', '85.00'], growth: ['2300.00', '175.00'], agile: ['4200.00', '595.00'], range: ['4200.00', '490.00'] };
   for (const [id, [b, m]] of Object.entries(expect)) {
     const s = ld(`packages/${id}/index.html`)[1];
     if (s['@type'] !== 'Service') throw new Error(`${id}: type ${s['@type']}`);

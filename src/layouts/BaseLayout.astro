@@ -30,10 +30,14 @@ const ogImageUrl = new URL(ogImage, siteUrl).href;
 // site.social is an empty array in JSON, which TypeScript infers as
 // never[]. Type it so .map() over it compiles once entries exist.
 const social = site.social as { name: string; url: string }[];
-// Google Analytics 4 loads only once a Measurement ID is in site.json; the
+// Google Analytics 4 loads only once a Measurement ID is in site.json, and
+// only on the live domain: previews, local runs and the deploy's Lighthouse
+// pass would otherwise count as visits, and Google's script alone moves the
+// performance score enough to fail that gate at random. The
 // content security policy in netlify.toml already allows Google's tag and
-// collection domains, and scripts/verify.mjs adds the two tags to its budget.
+// collection domains, and scripts/verify.mjs adds the tag to its budget.
 const analyticsId = /^G-[A-Z0-9]+$/.test(site.analyticsId ?? '') ? site.analyticsId : '';
+const liveHosts = [siteUrl.hostname, siteUrl.hostname.replace(/^www\./, '')];
 const sameAs = [site.googleBusinessProfileUrl, ...social.map((s) => s.url)].filter(Boolean);
 
 const siteJsonLd = {
@@ -91,10 +95,7 @@ const siteJsonLd = {
     <script type="application/ld+json" set:html={JSON.stringify(siteJsonLd).replace(/</g, '\\u003c')} is:inline />
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} is:inline />}
     {analyticsId && (
-      <>
-        <script async src={`https://www.googletagmanager.com/gtag/js?id=${analyticsId}`} is:inline></script>
-        <script is:inline set:html={`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${analyticsId}');`}></script>
-      </>
+      <script is:inline set:html={`if(${JSON.stringify(liveHosts)}.includes(location.hostname)){window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config','${analyticsId}');var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=${analyticsId}';document.head.appendChild(s)}`}></script>
     )}
   </head>
   <body>

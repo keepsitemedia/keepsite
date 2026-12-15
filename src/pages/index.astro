@@ -81,7 +81,7 @@ const featuredWork = (await getCollection('work'))
     <section class="section">
       <div class="container">
         <h2>{home.work.heading}</h2>
-        <div class="grid grid-3 work-strip">
+        <div class:list={['grid', 'work-strip', featuredWork.length === 2 ? 'grid-2' : 'grid-3']}>
           {featuredWork.map((entry) => <WorkCard entry={entry} />)}
         </div>
         <p><a class="link-arrow" href={home.work.linkHref}>{home.work.linkLabel}</a></p>
@@ -144,6 +144,6 @@ const featuredWork = (await getCollection('work'))
   .tier-link:hover h3 { color: var(--color-brand); }
   .tier-line { color: var(--color-brand); font-size: var(--step-1); margin: 0; }
 
-  .work-strip { margin-top: var(--space-4); }
+  .work-strip { margin: var(--space-4) 0 var(--space-3); }
 
 </style>
