@@ -117,6 +117,15 @@
       seo = 1.0
 
   [[plugins.inputs.audits]]
+    path = "seo-utah/index.html"
+    output_path = "reports/lighthouse-seo-utah.html"
+    [plugins.inputs.audits.thresholds]
+      performance = 0.95
+      accessibility = 1.0
+      best-practices = 0.9
+      seo = 1.0
+
+  [[plugins.inputs.audits]]
     path = "seo-web-design/index.html"
     output_path = "reports/lighthouse-seo-web-design.html"
     [plugins.inputs.audits.thresholds]

@@ -107,7 +107,7 @@ check('private routes are disallowed and unlisted', () => {
 
 section('Copy residue');
 check('no old-model residue', () => {
-  const needles = ['no lock-in', '$0 a month', 'nothing to pay', '$500', '$750', 'snic9004', 'search plus', 'search-plus', 'foundational articles', '$1,100', '$1,750', '$2,000'];
+  const needles = ['no lock-in', '$0 a month', 'nothing to pay', '$500', '$750', 'snic9004', 'search plus', 'search-plus', 'foundational articles', '$1,100', '$1,750', '$2,000', '$2,400', '$3,600'];
   for (const p of PAGES) {
     const h = read(p).toLowerCase();
     for (const n of needles) {
@@ -149,7 +149,7 @@ check('nothing links a retired route', () => {
 });
 check('prices are the new ones', () => {
   const h = read('packages/index.html');
-  for (const p of ['$2,400', '$85', '$3,600', '$225', '$4,200', '$595', '$490']) {
+  for (const p of ['$1,700', '$85', '$2,300', '$175', '$4,200', '$595', '$490']) {
     if (!h.includes(p)) throw new Error('missing price ' + p);
   }
 });
@@ -328,7 +328,7 @@ check('business node is complete and address-free', () => {
 });
 check('Service prices match the rendered prices', () => {
   const services = ld('packages/index.html')[1]['@graph'];
-  const expect = { presence: ['2400.00', '85.00'], growth: ['3600.00', '225.00'], agile: ['4200.00', '595.00'], range: ['4200.00', '490.00'] };
+  const expect = { presence: ['1700.00', '85.00'], growth: ['2300.00', '175.00'], agile: ['4200.00', '595.00'], range: ['4200.00', '490.00'] };
   if (services.length !== 4) throw new Error('services: ' + services.length);
   for (const s of services) {
     const id = s['@id'].split('#')[1];
@@ -342,7 +342,7 @@ check('Service prices match the rendered prices', () => {
 // Each package page carries the same Service entity as the overview, with
 // its url pointed at the page itself.
 check('each package page carries its Service with the page url', () => {
-  const expect = { presence: ['2400.00', '85.00'], growth: ['3600.00', '225.00'], agile: ['4200.00', '595.00'], range: ['4200.00', '490.00'] };
+  const expect = { presence: ['1700.00', '85.00'], growth: ['2300.00', '175.00'], agile: ['4200.00', '595.00'], range: ['4200.00', '490.00'] };
   for (const [id, [b, m]] of Object.entries(expect)) {
     const s = ld(`packages/${id}/index.html`)[1];
     if (s['@type'] !== 'Service') throw new Error(`${id}: type ${s['@type']}`);

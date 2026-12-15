@@ -11,7 +11,7 @@
     { "title": "Pick a direction.", "body": "We send you one page with four different home page designs on it. You pick the one that looks like your business, then answer two short questionnaires: one on your brand, one to drive the build. From Growth up, research into what your customers search for runs at the same time and shapes what comes next." },
     { "title": "We lay out every page.", "body": "You see every page the site will have and how each one is put together. The words and photos come later." },
     { "title": "We add the words and photos.", "body": "Your copy on Presence, ours from Growth up. You look it over, send your changes in one go, and we launch." },
-    { "title": "We keep it working.", "body": "Hosting, maintenance, monitoring, and a summary every quarter. From Growth up, we keep watching search and adjusting. On Agile, we keep meeting." }
+    { "title": "We keep it working.", "body": "Hosting, maintenance, monitoring, and a summary every quarter. From Growth up, we watch Google Analytics and Search Console, adjust, and tell you when the numbers justify a new page or post. On Agile, we keep meeting." }
   ],
   "pullLine": "Keep it simple.",
   "meetings": {
@@ -52,7 +52,7 @@
         "note": "The placeholder text is on purpose. If we filled it in with real words, you'd read them instead of looking at the page, and they aren't written yet.",
         "tiers": [
           { "name": "Presence", "body": "The pages you asked for, in the order that makes sense for them." },
-          { "name": "Growth", "body": "The page list comes out of the research, so there are usually service or location pages you hadn't thought to ask for." },
+          { "name": "Growth", "body": "The page list comes out of the research, so there are usually service or location pages you hadn't thought to ask for. It can still tighten at stage three, once the words are written and two pages turn out to be one." },
           { "name": "Agile", "body": "More research shapes each page, and the site is built so the strategy can be swapped later without breaking what works." },
           { "name": "Range", "body": "One section per arm, structured so the arms don't compete with each other on Google." }
         ],

@@ -441,8 +441,12 @@ collections:
                 fields:
                   - { name: "heading", label: "Statement", widget: "string" }
                   - { name: "body", label: "Paragraphs", widget: "list", field: { name: "p", label: "Paragraph", widget: "text" } }
-              - { name: "tiers", label: "Packages shown", widget: "select", multiple: true, options: ["presence", "growth", "agile", "range"] }
+                  - { name: "link", label: "Link (optional)", widget: "object", required: false, collapsed: true, fields: [{ name: "label", label: "Label", widget: "string", required: false }, { name: "href", label: "Link", widget: "string", required: false }] }
+              - { name: "cta", label: "Button, if not Start your site", widget: "object", required: false, collapsed: true, fields: [{ name: "label", label: "Label", widget: "string", required: false }, { name: "href", label: "Link", widget: "string", required: false }] }
+              - { name: "tiers", label: "Packages shown", widget: "select", multiple: true, required: false, options: ["presence", "growth", "agile", "range"] }
               - { name: "costNote", label: "Line above the prices", widget: "text" }
+              - { name: "costBody", label: "Cost paragraphs, when no package is shown", widget: "list", required: false, field: { name: "p", label: "Paragraph", widget: "text" } }
+              - { name: "questions", label: "Questions only this page answers", widget: "list", required: false, fields: [{ name: "q", label: "Question", widget: "string" }, { name: "a", label: "Answer", widget: "text" }] }
               - { name: "faqTopics", label: "FAQ topics", widget: "list", field: { name: "topic", label: "Topic", widget: "string" }, hint: "An unknown topic fails the build." }
 
   - name: "work"

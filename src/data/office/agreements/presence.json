@@ -2,9 +2,9 @@
  "id": "presence",
  "name": "Presence Package",
  "tier": "Presence",
- "version": "60f3b710b8de",
+ "version": "3b4598a7278d",
  "defaults": {
-  "buildFee": "$2,400",
+  "buildFee": "$1,700",
   "monthlyFee": "$85",
   "pages": 5
  },
@@ -189,7 +189,7 @@
   },
   {
    "type": "p",
-   "text": "The build costs two thousand four hundred dollars ($2,400), less any discount in Exhibit D. Schedule 1 says how you're paying it:"
+   "text": "The build costs one thousand seven hundred dollars ($1,700), less any discount in Exhibit D. Schedule 1 says how you're paying it:"
   },
   {
    "type": "p",
@@ -710,7 +710,7 @@
   },
   {
    "type": "p",
-   "text": "Presence includes basic technical setup — title tags, meta descriptions, sitemap, indexability, mobile responsiveness, and page speed fundamentals — plus analytics installation and hooking up your Google Business Profile and social links."
+   "text": "Presence includes basic technical setup — title tags, meta descriptions, sitemap, indexability, mobile responsiveness, and page speed fundamentals — plus Google Analytics and Google Search Console set up in your name, and hooking up your Google Business Profile and social links."
   },
   {
    "type": "h3",
@@ -1019,7 +1019,7 @@
   },
   {
    "type": "p",
-   "text": "One-time build fee: $2,400"
+   "text": "One-time build fee: $1,700"
   },
   {
    "type": "table",
@@ -1042,34 +1042,38 @@
     ],
     [
      "4",
-     "Analytics installation and configuration"
+     "Google Analytics installation and configuration"
     ],
     [
      "5",
-     "Google Business Profile connection and social profile links"
+     "Google Search Console setup"
     ],
     [
      "6",
-     "Inquiry page and form routed to Client's email address or existing CRM (simple embed)"
+     "Google Business Profile connection and social profile links"
     ],
     [
      "7",
-     "Editing and placement of copy supplied by Client"
+     "Inquiry page and form routed to Client's email address or existing CRM (simple embed)"
     ],
     [
      "8",
-     "SSL certificate and DNS configuration"
+     "Editing and placement of copy supplied by Client"
     ],
     [
      "9",
-     "Pre-launch testing across current major browsers and mobile devices"
+     "SSL certificate and DNS configuration"
     ],
     [
      "10",
-     "Selection from four (4) house design directions at Stage One"
+     "Pre-launch testing across current major browsers and mobile devices"
     ],
     [
      "11",
+     "Selection from four (4) house design directions at Stage One"
+    ],
+    [
+     "12",
      "One (1) round of changes at each of the three stages"
     ]
    ]
@@ -1155,6 +1159,10 @@
      "$225 per page — Growth, Agile, and Range only; a new research-informed service or location page"
     ],
     [
+     "Blog post",
+     "$125 per post — Growth, Agile, and Range only; a post written around the search research when the data points to a topic"
+    ],
+    [
      "Copy written from scratch",
      "Quoted in writing before work starts — for when there is no source material to work from"
     ],
@@ -1220,7 +1228,7 @@
     ],
     [
      "Standard Build Fee",
-     "$2,400"
+     "$1,700"
     ],
     [
      "Adjusted Build Fee",

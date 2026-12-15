@@ -15,6 +15,7 @@
       "weDo": [
         "Design and build a custom site around what you do and who walks in the door",
         "Host it, maintain it, and watch it for problems",
+        "Set up Google Analytics and Search Console in your name, so the numbers are there when you want them",
         "Make a change when you ask, once a month, from the copy or photo you send",
         "Send a plain-English summary every quarter, so you can see what's working",
         "Keep the tools you already use. We build around them"
@@ -24,7 +25,7 @@
         "Advice on what to write or post",
         "A login for you. You send us the change, we make it"
       ],
-      "buildPrice": "$2,400",
+      "buildPrice": "$1,700",
       "buildPriceNote": "one-time build",
       "monthlyPrice": "$85",
       "monthlyPriceNote": "per month",
@@ -38,7 +39,7 @@
       "ctaLabel": "Start with Presence",
       "page": {
         "title": "Presence | Keepsite Media",
-        "description": "A custom site we build and keep running, for businesses that already find clients in person or on social. $2,400 to build, $85 a month.",
+        "description": "A custom site we build and keep running, for businesses that already find clients in person or on social. $1,700 to build, $85 a month.",
         "notIf": [
           {
             "tier": "growth",
@@ -65,8 +66,9 @@
         "Study the actual search results for the searches you want to win",
         "Build your site's page list from that research, so the structure itself is built to show up",
         "Write the words on your core pages around it, after one call to get your tone right",
-        "Host it, maintain it, and watch how it performs in search",
+        "Host it, maintain it, and watch Google Analytics and Search Console every month",
         "Update pages when the numbers point somewhere useful, and send you a summary every quarter",
+        "Tell you when the numbers justify a new page or post, and what it costs",
         "A kickoff call, and a check-in at each stage"
       ],
       "weDont": [
@@ -74,21 +76,21 @@
         "Ongoing strategy meetings. The strategy is set at the start and built into the site",
         "Paid advertising"
       ],
-      "buildPrice": "$3,600",
+      "buildPrice": "$2,300",
       "buildPriceNote": "one-time build",
-      "monthlyPrice": "$225",
+      "monthlyPrice": "$175",
       "monthlyPriceNote": "per month",
       "quoted": false,
       "monthlySummary": [
         "Everything in Presence",
-        "Search monitoring",
+        "Google Analytics and Search Console, watched every month",
         "Updates to pages and structure tied to your search goals",
         "A summary every quarter, tied to those goals"
       ],
       "ctaLabel": "Start with Growth",
       "page": {
         "title": "Growth | Keepsite Media",
-        "description": "A site built from research into the searches you want to win, then kept showing up. $3,600 to build, $225 a month.",
+        "description": "A site built from research into the searches you want to win, then kept showing up. $2,300 to build, $175 a month.",
         "notIf": [
           {
             "tier": "presence",
@@ -187,7 +189,7 @@
       "quoted": true,
       "monthlySummary": [
         "Everything in Growth",
-        "Search monitoring per facet of your business",
+        "Google Analytics and Search Console watched per facet of your business",
         "Updates tied to growth"
       ],
       "ctaLabel": "Talk about Range",
@@ -278,7 +280,7 @@
     { "group": "Meetings", "feature": "Strategy meetings after launch", "presence": "false", "growth": "false", "agile": "Monthly", "range": "false" },
     { "group": "Monthly", "feature": "Hosting, maintenance, and monitoring", "presence": "true", "growth": "true", "agile": "true", "range": "true" },
     { "group": "Monthly", "feature": "Changes from the copy or photos you send", "presence": "One a month", "growth": "true", "agile": "true", "range": "true" },
-    { "group": "Monthly", "feature": "Search monitoring", "presence": "false", "growth": "true", "agile": "true", "range": "Per arm" },
+    { "group": "Monthly", "feature": "Google Analytics and Search Console", "presence": "Set up in your name", "growth": "Set up and watched monthly", "agile": "Set up and watched monthly", "range": "Per arm" },
     { "group": "Monthly", "feature": "Updates tied to your search goals", "presence": "false", "growth": "true", "agile": "true", "range": "Per arm" },
     { "group": "Monthly", "feature": "Ongoing research and tests", "presence": "false", "growth": "false", "agile": "true", "range": "false" },
     { "group": "Monthly", "feature": "Plain-English summary", "presence": "Quarterly", "growth": "Quarterly", "agile": "Quarterly", "range": "Quarterly" }
@@ -289,6 +291,7 @@
       { "name": "Extra change request", "price": "$60 per request", "note": "Beyond what your monthly covers. You send the copy or the photo, we make the change." },
       { "name": "Additional standard page", "price": "$150 per page", "note": "Uses your existing site style and your copy. No new research." },
       { "name": "Additional search page", "price": "$225 per page", "note": "Growth, Agile and Range. A new research-informed service or location page." },
+      { "name": "Blog post", "price": "$125 per post", "note": "Growth, Agile and Range. Written around the research when the numbers point to a topic." },
       { "name": "Copy written from scratch", "price": "Quoted first", "note": "For when there isn't source material to work from. We tell you the price in writing before we start." },
       { "name": "Integrations and custom work", "price": "Quoted first", "note": "Booking platforms, multi-step forms, custom routing, or CRM work beyond a simple embed." },
       { "name": "Major expansion", "price": "Custom quote", "note": "New service lines, large content migrations, or anything that really changes the original scope." }

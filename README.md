@@ -32,8 +32,8 @@ Then open `http://localhost:4321/admin/`. `local_backend: true` in `public/admin
 
 Two other files quote prices as plain copy, and neither updates on its own:
 
-- `src/data/home.json` — the meta description mentions the starting price ("Packages from $2,400").
-- `src/data/faq.json` — answers quote the add-on prices ($60, $150, $225) and Range's floor ($4,200, $490).
+- `src/data/home.json` — the meta description mentions the starting price ("Packages from $1,700").
+- `src/data/faq.json` — answers quote the add-on prices ($60, $125, $150, $225) and Range's floor ($4,200, $490).
 
 Add-on prices in `packages.json` are display-only copy: editing one changes the add-ons list and nothing else. So when any price changes, check those two files too. Add-on prices are flat or "Quoted first". The verifier fails the build if any page states an hourly rate.
 
@@ -84,7 +84,7 @@ still names the retired faces or palette.
 
 ## Search pages
 
-`/website-management/`, `/seo-web-design/`, `/web-design-utah-county/` and `/web-design-salt-lake-city/` are entries in `src/data/landing.json`, rendered by `src/pages/[landing].astro` and linked from the footer. Prices and FAQ answers are pulled from `packages.json` and `faq.json`, so neither is typed into a page. A new entry also needs a Lighthouse block in `netlify.toml`.
+`/website-management/`, `/seo-web-design/`, `/seo-utah/`, `/web-design-utah-county/` and `/web-design-salt-lake-city/` are entries in `src/data/landing.json`, rendered by `src/pages/[landing].astro` and linked from the footer. Prices and FAQ answers are pulled from `packages.json` and `faq.json`, so neither is typed into a page. SEO advising (`/seo-utah/`) is not a package: it shows `costBody` in place of tier prices, and its button opens an email because the Start form is written for builds. A new entry also needs a Lighthouse block in `netlify.toml`.
 
 ## The Work page
 

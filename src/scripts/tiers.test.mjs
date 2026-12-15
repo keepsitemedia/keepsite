@@ -6,7 +6,7 @@ import {
 
 const tiers = [
   { id: 'presence', name: 'Presence', sub: 'For businesses that already find clients.', buildPrice: '$2,400', monthlyPrice: '$85', page: { notIf: [{ tier: 'growth', text: 'You want Google.' }] } },
-  { id: 'growth', name: 'Growth', sub: 'For search.', buildPrice: '$3,600', monthlyPrice: '$225', page: { notIf: [{ tier: 'presence', text: 'a' }, { tier: 'agile', text: 'b' }] } },
+  { id: 'growth', name: 'Growth', sub: 'For search.', buildPrice: '$3,600', monthlyPrice: '$175', page: { notIf: [{ tier: 'presence', text: 'a' }, { tier: 'agile', text: 'b' }] } },
   { id: 'agile', name: 'Agile', sub: 'For new things.', buildPrice: '$4,200', monthlyPrice: '$595', page: { notIf: [{ tier: 'nope', text: 'c' }] } },
 ];
 

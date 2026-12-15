@@ -28,8 +28,8 @@ test.after(() => { delete process.env.STRIPE_SECRET_KEY; });
 test('money and tier prices come from packages.json', () => {
   assert.equal(parseMoney('$1,100'), 110000);
   assert.equal(parseMoney('$55'), 5500);
-  assert.deepEqual(tierPrices('Growth'), { build: 360000, monthly: 22500 });
-  assert.deepEqual(tierPrices('Presence'), { build: 240000, monthly: 8500 });
+  assert.deepEqual(tierPrices('Growth'), { build: 230000, monthly: 17500 });
+  assert.deepEqual(tierPrices('Presence'), { build: 170000, monthly: 8500 });
   assert.equal(tierPrices('Gold'), null);
 });
 
