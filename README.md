@@ -41,10 +41,10 @@ Add-on prices in `packages.json` are display-only copy: editing one changes the 
 
 Google Analytics 4 is off until a Measurement ID is set: `analyticsId` in
 `src/data/site.json`, also editable in `/admin` under Site & Navigation.
-With an id present the layout adds the gtag loader and its config on every
-public page; the content security policy in `netlify.toml` already allows
-Google's tag and collection domains, and `scripts/verify.mjs` adds the two
-tags to its script budget when the id is set. The office and the signing
+With an id present the layout loads gtag on every public page, on the live
+domain only, so previews and deploy checks are not counted as visits; the content security policy in `netlify.toml` already allows
+Google's tag and collection domains, and `scripts/verify.mjs` adds the
+tag to its script budget when the id is set. The office and the signing
 page carry no analytics. Google's Analytics terms require a privacy notice
 that names it; `/privacy/`, linked from the footer and edited under
 `privacy.json`, is that notice, and it also covers the inquiry form, the

@@ -276,9 +276,9 @@ section('JavaScript budget');
 // token-capture/save-and-resume module script; brand additionally carries
 // its demo index, a third script tag.
 check('only JSON-LD, plus the prefill, resume and stage-scroll scripts', () => {
-  // Analytics, when a Measurement ID is set, is two more tags on every page
-  // the layout renders: the gtag loader and its inline config.
-  const analytics = JSON.parse(fs.readFileSync('src/data/site.json', 'utf8')).analyticsId ? 2 : 0;
+  // Analytics, when a Measurement ID is set, is one more tag on every page
+  // the layout renders: an inline script that adds gtag on the live domain.
+  const analytics = JSON.parse(fs.readFileSync('src/data/site.json', 'utf8')).analyticsId ? 1 : 0;
   const expect = {
     'index.html': 1,
     // The layout's JSON-LD plus the four Service nodes. Rows are open; no script.
