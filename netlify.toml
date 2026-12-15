@@ -98,6 +98,51 @@
       best-practices = 0.9
       seo = 1.0
 
+  [[plugins.inputs.audits]]
+    path = "work/index.html"
+    output_path = "reports/lighthouse-work.html"
+    [plugins.inputs.audits.thresholds]
+      performance = 0.95
+      accessibility = 1.0
+      best-practices = 0.9
+      seo = 1.0
+
+  [[plugins.inputs.audits]]
+    path = "website-management/index.html"
+    output_path = "reports/lighthouse-website-management.html"
+    [plugins.inputs.audits.thresholds]
+      performance = 0.95
+      accessibility = 1.0
+      best-practices = 0.9
+      seo = 1.0
+
+  [[plugins.inputs.audits]]
+    path = "seo-web-design/index.html"
+    output_path = "reports/lighthouse-seo-web-design.html"
+    [plugins.inputs.audits.thresholds]
+      performance = 0.95
+      accessibility = 1.0
+      best-practices = 0.9
+      seo = 1.0
+
+  [[plugins.inputs.audits]]
+    path = "web-design-utah-county/index.html"
+    output_path = "reports/lighthouse-web-design-utah-county.html"
+    [plugins.inputs.audits.thresholds]
+      performance = 0.95
+      accessibility = 1.0
+      best-practices = 0.9
+      seo = 1.0
+
+  [[plugins.inputs.audits]]
+    path = "web-design-salt-lake-city/index.html"
+    output_path = "reports/lighthouse-web-design-salt-lake-city.html"
+    [plugins.inputs.audits.thresholds]
+      performance = 0.95
+      accessibility = 1.0
+      best-practices = 0.9
+      seo = 1.0
+
   # The three questionnaire pages are deliberately noindex, and verify.mjs
   # asserts they stay that way. That zeroes Lighthouse's is-crawlable audit and
   # caps their SEO score at 0.92, so a 1.0 gate here can never pass. They are
@@ -171,12 +216,16 @@
   status = 301
   force = true
 
-# /work/ is not generated until the collection has entries, so this
-# points at the homepage for now. See README: "Turning on the Work
-# page" for the activation steps that flip this to "/work/".
 [[redirects]]
   from = "/portfolio"
-  to = "/"
+  to = "/work/"
+  status = 301
+  force = true
+
+# The partner page was shared by link, so old links still need somewhere to go.
+[[redirects]]
+  from = "/lockii"
+  to = "/packages/"
   status = 301
   force = true
 

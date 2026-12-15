@@ -1,0 +1,145 @@
+---
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ClosingCta from '../components/ClosingCta.astro';
+import FaqList from '../components/FaqList.astro';
+import landing from '../data/landing.json';
+import packages from '../data/packages.json';
+import faq from '../data/faq.json';
+import { faqItems, tierHref, tiersById } from '../scripts/tiers.mjs';
+
+type Page = (typeof landing.pages)[number];
+type Tier = (typeof packages.tiers)[number];
+
+export const getStaticPaths: GetStaticPaths = () =>
+  landing.pages.map((page) => ({ params: { landing: page.slug }, props: { page } }));
+
+const { page } = Astro.props as { page: Page };
+const tiers: Tier[] = tiersById(packages.tiers, page.tiers);
+const questions = faqItems(faq, page.faqTopics);
+const [first, ...rest] = page.sections;
+
+const siteUrl = Astro.site as URL;
+const pageUrl = new URL(Astro.url.pathname, siteUrl).href;
+// No offers here: the prices belong to the package entities on /packages/.
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Service',
+  '@id': `${pageUrl}#service`,
+  name: page.serviceName,
+  serviceType: page.serviceType,
+  description: page.description,
+  url: pageUrl,
+  areaServed: { '@type': page.area.type, name: page.area.name },
+  provider: { '@id': `${siteUrl}#business` },
+};
+---
+<BaseLayout title={page.title} description={page.description} jsonLd={jsonLd}>
+
+  <section class="section-tight">
+    <div class="container">
+      <h1>{page.heading}</h1>
+      <p class="lead">{page.lead}</p>
+      <p class="ctas">
+        <a class="btn" href="/start/">Start your site</a>
+        <a class="link-arrow" href="/work/">See sites we've built</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="section-tight first">
+    <div class="container">
+      <h2>{first.heading}</h2>
+      <p class="lead">{first.lead}</p>
+      <div class="rule-row thirds">
+        {first.items.map((item) => (
+          <div>
+            <h3>{item.title}</h3>
+            <p class="muted">{item.body}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-slate">
+    <div class="container">
+      <h2 class="statement">{page.statement.heading}</h2>
+      <div class="statement-body">
+        {page.statement.body.map((p) => <p>{p}</p>)}
+      </div>
+    </div>
+  </section>
+
+  <!-- At least one white section has to follow: slate never touches alt. -->
+  {rest.map((s) => (
+    <section class="section">
+      <div class="container">
+        <h2>{s.heading}</h2>
+        <p class="lead">{s.lead}</p>
+        <div class="rule-row thirds">
+          {s.items.map((item) => (
+            <div>
+              <h3>{item.title}</h3>
+              <p class="muted">{item.body}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  ))}
+
+  <section class="section section-alt">
+    <div class="container">
+      <h2>What it costs</h2>
+      <p class="lead">{page.costNote}</p>
+      <div class="rule-row halves">
+        {tiers.map((tier) => (
+          <div>
+            <h3>{tier.name}</h3>
+            <p class="cost-build price">{tier.buildPrice} <span class="cost-note muted">{tier.buildPriceNote}</span></p>
+            <p class="price muted">+ {tier.monthlyPrice}/month</p>
+            <p>{tier.sub}</p>
+            <p><a class="link-arrow" href={tierHref(tier.id)}>More about {tier.name}</a></p>
+          </div>
+        ))}
+      </div>
+      <p class="more"><a class="link-arrow" href="/packages/">Compare all four packages</a></p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <h2>Good questions to ask first</h2>
+      <FaqList items={questions} />
+      <p class="more"><a class="link-arrow" href="/faq/">More questions</a></p>
+    </div>
+  </section>
+
+  <ClosingCta
+    heading={packages.closing.heading}
+    sub={packages.closing.sub}
+    ctaLabel={packages.closing.ctaLabel}
+    ctaHref={packages.closing.ctaHref}
+  />
+
+</BaseLayout>
+
+<style>
+  .ctas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-3); }
+  .first { padding-bottom: var(--section-y); }
+
+  .thirds, .halves { margin-top: var(--space-4); }
+  @media (min-width: 900px) {
+    .thirds { grid-template-columns: repeat(3, 1fr); }
+    .halves { grid-template-columns: repeat(2, 1fr); }
+  }
+  .thirds h3 { font-size: var(--step-1); margin-bottom: var(--space-1); }
+
+  .statement-body { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+  .statement-body p { font-size: var(--step-2); max-width: var(--maxw-lead); margin: 0; }
+
+  .cost-build { font-size: var(--step-3); font-weight: 600; line-height: 1.1; margin-bottom: var(--space-0); }
+  .cost-note { font-size: var(--step--1); font-weight: 400; }
+  .more { margin-top: var(--space-3); }
+</style>

@@ -66,18 +66,6 @@ test('blank required answers are named in the notes so the office knows to chase
   assert.doesNotMatch(c.notes, /unknown field/);
 });
 
-test('a partner offer lands in the notes', async () => {
-  const s = make();
-  await recordInquiry({ ...data, offer: 'lockii' }, s, NOW);
-  assert.match((await s.clients.get('lova-content-creation')).notes, /Lockii customer offer: 10% off the build, first month free\./);
-});
-
-test('an unknown offer is ignored', async () => {
-  const s = make();
-  await recordInquiry({ ...data, offer: 'nope' }, s, NOW);
-  assert.doesNotMatch((await s.clients.get('lova-content-creation')).notes, /offer/i);
-});
-
 test('a repeat inquiry from the same email is noted and its answers replace the first', async () => {
   const s = make();
   await recordInquiry(data, s, NOW);

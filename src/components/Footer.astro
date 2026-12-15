@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import Logo from './Logo.astro';
 import site from '../data/site.json';
+import landing from '../data/landing.json';
 const year = new Date().getFullYear();
 
 // Mirrors the header's nav derivation (spec §3.6): the Work item
@@ -20,6 +21,14 @@ const navItems = hasWork
         <ul class="footer-nav">
           {navItems.map((item) => (
             <li><a href={item.href}>{item.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+
+      <nav aria-label={landing.footerHeading}>
+        <ul class="footer-nav">
+          {landing.pages.map((page) => (
+            <li><a href={`/${page.slug}/`}>{page.label}</a></li>
           ))}
         </ul>
       </nav>
@@ -44,7 +53,11 @@ const navItems = hasWork
   }
   .footer-grid { display: grid; gap: var(--space-4); }
   @media (min-width: 720px) {
-    .footer-grid { grid-template-columns: 2fr 1fr 1fr; gap: var(--space-5); }
+    .footer-grid { grid-template-columns: 1fr 1fr; gap: var(--space-4) var(--space-5); }
+  }
+
+  @media (min-width: 1000px) {
+    .footer-grid { grid-template-columns: 1.6fr 0.8fr 1.4fr 1.2fr; }
   }
 
   .footer-nav { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
@@ -58,7 +71,7 @@ const navItems = hasWork
   .footer-nav a:hover,
   .footer-contact a:hover { text-decoration: underline; }
 
-  .footer-contact { display: grid; font-style: normal; }
+  .footer-contact { display: grid; gap: var(--space-1); align-content: start; font-style: normal; }
 
   /* Inline in the copyright line, so padding rather than min-height
      lifts it to a 24px target without opening the line. */

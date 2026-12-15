@@ -13,9 +13,9 @@ npm run preview  # serve the production build
 
 ## Editing content
 
-Page copy lives in `src/data/*.json`, one file per page: `site.json`, `home.json`, `packages.json`, `process.json`, `faq.json`, `about.json`, `privacy.json`. Work entries are markdown files in `src/content/work/`. All of it is editable in the browser at `/admin` (DecapCMS) once Identity and Git Gateway are enabled.
+Page copy lives in `src/data/*.json`, one file per page: `site.json`, `home.json`, `packages.json`, `process.json`, `faq.json`, `about.json`, `landing.json`, `privacy.json`. Work entries are markdown files in `src/content/work/`. All of it is editable in the browser at `/admin` (DecapCMS) once Identity and Git Gateway are enabled.
 
-The `/admin` sidebar has two collections. **Site Settings** holds the six page files (Site & Navigation, Home Page, Packages Page, How It Works, FAQ, About Page). **Work** is the folder collection you add projects to.
+The `/admin` sidebar has two collections. **Site Settings** holds the seven page files (Site & Navigation, Home Page, Packages Page, How It Works, FAQ, About Page, Search Pages). **Work** is the folder collection you add projects to.
 
 Each package also has its own page at `/packages/<id>/`, built from the tier's fields in `packages.json` plus its **Package page** object (title, description, the "Not this one if" lines and which FAQ topics to show). An unknown package ID or FAQ topic there fails the build.
 
@@ -82,18 +82,20 @@ Android and Linux, and Montserrat for labels. All three fallbacks are SIL
 OFL through fontsource. `scripts/verify.mjs` fails the build if a stylesheet
 still names the retired faces or palette.
 
-## Turning on the Work page
+## Search pages
 
-`/work/`, its nav item, the homepage strip, and the sitemap entry are all generated from the `work` content collection, which is empty at launch. They appear on the next deploy after the first entry exists. Nothing needs a code change.
+`/website-management/`, `/seo-web-design/`, `/web-design-utah-county/` and `/web-design-salt-lake-city/` are entries in `src/data/landing.json`, rendered by `src/pages/[landing].astro` and linked from the footer. Prices and FAQ answers are pulled from `packages.json` and `faq.json`, so neither is typed into a page. A new entry also needs a Lighthouse block in `netlify.toml`.
 
-Adding the first real project:
+## The Work page
+
+`/work/`, its nav item, the homepage strip, and the sitemap entry are all generated from the `work` content collection.
+
+Adding a project:
 
 1. In `/admin` → **Work** → **New Work**, fill in every field. `Screenshot` wants a 1200×750 image; anything else is cropped to that ratio.
-2. Set **Featured** on the first two or three, so the homepage strip has enough cards to look deliberate. The strip renders only at two or more.
-3. In `netlify.toml`, change the `/portfolio` redirect target from `to = "/"` to `to = "/work/"` in the same commit. Until `/work/` exists, that redirect has to point at the homepage.
-4. In `netlify.toml`, add a `work/index.html` audit block to the Lighthouse plugin's `[[plugins.inputs.audits]]` list (copy one of the existing blocks) in the same commit, so `/work/` ships gated like every other route.
-5. Deploy, then confirm `/work/` resolves, the nav shows **Work** second, and `/portfolio` lands on `/work/`.
-6. Removing the **last** project needs a clean rebuild, because Astro's glob loader skips its delete sweep when a collection drops to zero files and leaves the stale page behind. The Netlify build command already clears the store on every build, so a deploy is enough; a local `npm run build` after deleting the last entry may need `rm -rf node_modules/.astro` first.
+2. Set **Featured** to show it on the homepage. The strip renders only at two or more, and shows three at most.
+
+Removing the **last** project needs a clean rebuild, because Astro's glob loader skips its delete sweep when a collection drops to zero files and leaves the stale page behind. The Netlify build command already clears the store on every build; a local `npm run build` may need `rm -rf node_modules/.astro` first. The search pages link to `/work/`, so `scripts/verify.mjs` fails if it disappears.
 
 Never add a project you have not actually built, and never add traffic or ranking numbers to an entry. The schema has no field for them on purpose.
 

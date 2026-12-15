@@ -33,7 +33,7 @@ const entries = (await getCollection('work')).sort(
   <section class="section-tight">
     <div class="container">
       <h2 class="visually-hidden">Built sites</h2>
-      <div class="grid grid-3">
+      <div class:list={['grid', entries.length === 2 ? 'grid-2' : 'grid-3']}>
         {entries.map((entry) => <WorkCard entry={entry} />)}
       </div>
     </div>
