@@ -62,6 +62,16 @@ export function checklistStore(b) {
   return {
     async getContent(slug) { return readJSONOrNull(b, contentKey(slug)); },
     async putContent(slug, doc) { await writeJSON(b, contentKey(slug), doc); },
+    // Only keys that name a valid slug: every other method throws on a bad
+    // one, and a stray upload must not break the office list.
+    async listContent() {
+      const slugs = [];
+      for (const key of await b.list('content/')) {
+        const m = /^content\/(.+)\.json$/.exec(key);
+        if (m && ID.test(m[1])) slugs.push(m[1]);
+      }
+      return slugs.sort();
+    },
     getProgress,
     // Read-then-write with strong consistency and no lock. Two saves landing
     // in the same instant can lose one; the page's poll shows the truth

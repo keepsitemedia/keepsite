@@ -77,3 +77,12 @@ test('the calendar feed is public to the middleware and checks its own token', (
   assert.equal(decide('/office/api/feed', { ok: false }).kind, 'public');
   assert.equal(isPublic('/office/api/feedx'), false);
 });
+
+test('the office checklist list and its unlock action need office sign-in', () => {
+  // Not a client checklist path, so the middleware never routes it past the guard.
+  assert.equal(isChecklist('/office/checklists/'), false);
+  assert.equal(isPublic('/office/checklists/'), false);
+  assert.deepEqual(decide('/office/checklists/', refused), { kind: 'refuse', status: 302, location: '/office/login/?next=%2Foffice%2Fchecklists%2F' });
+  assert.deepEqual(decide('/office/api/checklist', refused), { kind: 'refuse', status: 401 });
+  assert.deepEqual(decide('/office/checklists/', ok), { kind: 'pass', admin: ok.user, csrf: 'c.s' });
+});

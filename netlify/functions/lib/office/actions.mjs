@@ -15,5 +15,6 @@ import { agreement } from './actions/agreement.mjs';
 import { document } from './actions/document.mjs';
 import { feed } from './actions/feed.mjs';
 import { research } from './actions/research.mjs';
+import { checklist } from './actions/checklist.mjs';
 
-export const actions = { __proto__: null, login, logout, client, contact, stage, task, settings, export: exportData, send, meeting, payment, agreement, document, feed, research };
+export const actions = { __proto__: null, login, logout, client, contact, stage, task, settings, export: exportData, send, meeting, payment, agreement, document, feed, research, checklist };
